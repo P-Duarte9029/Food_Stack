@@ -38,3 +38,12 @@ COPY --from=build /repo/apps/web/dist ./web
 USER node
 WORKDIR /app/api
 CMD ["node", "dist/main.js"]
+
+# Render (plano grátis, sem Jobs): aplica as migrations e sobe a API no mesmo container.
+# Precisa ser o último estágio, pois o Render constrói o estágio final. Veja docs/deploy-render.md.
+FROM build AS render
+ENV NODE_ENV=production
+ENV WEB_DIST_DIR=/repo/apps/web/dist
+ENV TRUST_PROXY=1
+WORKDIR /repo/apps/api
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy && node dist/main.js"]

@@ -506,4 +506,7 @@ Estrutura e convenções do scaffold:
   antes de cada release. Atrás do proxy, `TRUST_PROXY=1` (IP real no limite de login) e
   `WEB_ORIGIN` com a URL pública. Mantenha `--max-instances=1`: Socket.IO e o limitador de
   login estão em memória (escalar exige adaptador Redis e limitador compartilhado). Passo a
-  passo em `docs/deploy-gcp.md`.
+  passo em `docs/deploy-gcp.md`. Alternativa grátis e sem cartão: Render (plano Free,
+  `render.yaml` e estágio `render` do `Dockerfile`, que roda `prisma migrate deploy` no start
+  por não haver Jobs) + Neon (PostgreSQL, conexão direta, sem pooler), em
+  `docs/deploy-render.md`; hiberna após ~15 min ocioso.
