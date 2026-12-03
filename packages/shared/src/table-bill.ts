@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+export const billItemSchema = z.object({
+  menuItemId: z.string().min(1),
+  name: z.string().min(1),
+  size: z.string().min(1).nullable(),
+  quantity: z.number().int().positive(),
+  // Preço da época; nulo em pratos sem preço e em pedidos antigos.
+  unitPriceCents: z.number().int().nonnegative().nullable(),
+});
+export type BillItem = z.infer<typeof billItemSchema>;
+
+/** Consumo de uma comanda. `totalCents` soma só os itens com preço (parcial se `hasUnpricedItems`). */
+export const billCheckSchema = z.object({
+  // Nulo no consumo de pedidos anteriores às comandas (agrupado sob o nome de quem abriu a mesa).
+  checkId: z.string().min(1).nullable(),
+  name: z.string().min(1),
+  items: z.array(billItemSchema),
+  totalCents: z.number().int().nonnegative(),
+  hasUnpricedItems: z.boolean(),
+});
+export type BillCheck = z.infer<typeof billCheckSchema>;
+
+/** Consumo da mesa, ou de uma só comanda, calculado pelo servidor antes de fechar. */
+export const tableBillSchema = z.object({
+  sessionId: z.string().min(1),
+  table: z.number().int().positive(),
+  checks: z.array(billCheckSchema),
+  totalCents: z.number().int().nonnegative(),
+  hasUnpricedItems: z.boolean(),
+  // Pedidos do consumo que ainda não foram entregues.
+  undeliveredOrders: z.number().int().nonnegative(),
+});
+export type TableBill = z.infer<typeof tableBillSchema>;

@@ -416,6 +416,15 @@ Estrutura e convenções do scaffold:
   esconde os botões). `table_sessions.openedById` (opcional, sem backfill) é gravado pelo
   servidor a partir da sessão; mesas antigas, sem autor, só o gerente fecha. A regra única
   é `canCloseTableSession` em `packages/shared`, usada pela API e pelo painel do atendente.
+- Consumo ao fechar: antes de confirmar o fechamento da mesa ou da comanda, o atendente vê os
+  itens consumidos e o total. O cálculo é do servidor: `GET /table-sessions/:id/bill`
+  (`?checkId=` para uma comanda; garçom e gerente, filtrado pelo restaurante) soma todos os
+  pedidos, em qualquer status, usando o preço gravado no pedido (`unitPriceCents`).
+  A agregação pura fica em `table-sessions/table-bill.ts` e o contrato em `table-bill.ts` (shared).
+  Itens sem preço (pratos antigos) não entram no total, que vira "parcial" e é sinalizado;
+  pedidos ainda não entregues também geram aviso, mas nenhum dos dois bloqueia o fechamento. O
+  botão de confirmar só habilita com o consumo carregado (`useTableBill` + `BillSummary`,
+  passo `ConfirmClose` do painel); sem conexão não há fechamento, como antes.
 - Autor do pedido e aviso de pronto: `orders.createdById` (opcional, sem backfill)
   é gravado pelo servidor a partir da sessão, nunca do cliente; `Order` expõe
   `createdById` e `createdByName` (nulos nos pedidos antigos) e o histórico mostra o

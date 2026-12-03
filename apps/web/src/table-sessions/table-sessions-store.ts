@@ -1,4 +1,10 @@
-import { REALTIME_EVENTS, tableSessionSchema, type TableSession } from '@food-stack/shared';
+import {
+  REALTIME_EVENTS,
+  tableBillSchema,
+  tableSessionSchema,
+  type TableBill,
+  type TableSession,
+} from '@food-stack/shared';
 import { z } from 'zod';
 import { request } from '../api/client';
 import { socket } from '../realtime/socket';
@@ -38,4 +44,10 @@ export async function closeCheck(sessionId: string, checkId: string): Promise<vo
 export async function closeTableSession(id: string): Promise<void> {
   await request('POST', `/table-sessions/${id}/close`, z.null());
   store.set(store.get().filter((session) => session.id !== id));
+}
+
+/** Consumo da mesa, ou de uma comanda, calculado pelo servidor. */
+export function fetchTableBill(sessionId: string, checkId?: string): Promise<TableBill> {
+  const query = checkId ? `?checkId=${encodeURIComponent(checkId)}` : '';
+  return request('GET', `/table-sessions/${sessionId}/bill${query}`, tableBillSchema);
 }

@@ -401,3 +401,60 @@ describe('TableSessionsService.closeCheck', () => {
     await expect(service.closeCheck(manager, 'session-1', 'check-1')).resolves.toBeUndefined();
   });
 });
+
+describe('TableSessionsService.bill', () => {
+  const sessionRow = {
+    id: 'session-1',
+    table: 4,
+    customerName: 'Ana',
+    checks: [
+      { id: 'check-1', name: 'Ana' },
+      { id: 'check-2', name: 'Beto' },
+    ],
+  };
+  const orderRow = (checkId: string | null, quantity = 1) => ({
+    checkId,
+    status: 'delivered',
+    items: [{ menuItemId: 'm1', name: 'Suco', size: null, quantity, unitPriceCents: 800 }],
+  });
+
+  const run = (checkId?: string, orders = [orderRow('check-1'), orderRow('check-2', 2)], session: unknown = sessionRow) => {
+    const findMany = vi.fn().mockResolvedValue(orders);
+    const { service } = setup({
+      tableSession: { findFirst: vi.fn().mockResolvedValue(session) },
+      order: { findMany },
+    });
+    return { result: service.bill(DEFAULT_RESTAURANT_ID, 'session-1', checkId), findMany };
+  };
+
+  it('devolve o consumo de todas as comandas da mesa, só do restaurante e da mesa', async () => {
+    const { result, findMany } = run();
+    const bill = await result;
+    expect(bill.checks.map((check) => check.name)).toEqual(['Ana', 'Beto']);
+    expect(bill.totalCents).toBe(2400);
+    expect(findMany.mock.calls[0]?.[0].where).toEqual({
+      restaurantId: DEFAULT_RESTAURANT_ID,
+      tableSessionId: 'session-1',
+    });
+  });
+
+  it('com checkId, devolve só aquela comanda', async () => {
+    const { result, findMany } = run('check-2', [orderRow('check-2', 2)]);
+    const bill = await result;
+    expect(bill.checks).toHaveLength(1);
+    expect(bill.checks[0]).toMatchObject({ checkId: 'check-2', totalCents: 1600 });
+    expect(findMany.mock.calls[0]?.[0].where.checkId).toBe('check-2');
+  });
+
+  it('recusa mesa inexistente ou de outro restaurante, e comanda que não é da mesa', async () => {
+    await expect(run(undefined, [], null).result).rejects.toBeInstanceOf(NotFoundException);
+    await expect(run('check-x').result).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('pedidos de antes das comandas entram sob o nome de quem abriu a mesa', async () => {
+    const legacy = { ...sessionRow, checks: [] };
+    const { result } = run(undefined, [orderRow(null, 3)], legacy);
+    const bill = await result;
+    expect(bill.checks).toEqual([expect.objectContaining({ checkId: null, name: 'Ana', totalCents: 2400 })]);
+  });
+});
