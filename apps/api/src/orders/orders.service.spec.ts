@@ -49,6 +49,7 @@ describe('toOrder', () => {
       createdById: null,
       createdByName: null,
       advancedByName: null,
+      counterName: null,
       notes: null,
       items: [
         {
@@ -91,6 +92,13 @@ describe('toOrder (atendente)', () => {
 });
 
 describe('toOrder (nome do cliente)', () => {
+  it('pedido de balcão usa o nome do cliente do balcão', () => {
+    const order = toOrder({ ...record('placed'), table: null, counterName: 'João' });
+    expect(order.table).toBeNull();
+    expect(order.counterName).toBe('João');
+    expect(order.customerName).toBe('João');
+  });
+
   it('prefere o nome da comanda ao de quem abriu a mesa', () => {
     const order = toOrder({
       ...record('placed'),
@@ -108,6 +116,37 @@ describe('toOrder (nome do cliente)', () => {
 
 describe('OrdersService.create', () => {
   const input = { table: 3, items: [{ menuItemId: 'm1', name: 'ignorado', quantity: 2 }] };
+
+  it('pedido de balcão: sem mesa, sem mesa aberta e com o nome do cliente', async () => {
+    const create = vi.fn().mockResolvedValue({ ...record('placed'), table: null, counterName: 'João' });
+    const findFirst = vi.fn();
+    const findUniqueOrThrow = vi.fn();
+    const { service, publish } = setup({
+      restaurant: { findUniqueOrThrow },
+      tableSession: { findFirst },
+      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [], ingredients: [] }]) },
+      order: { create },
+    });
+
+    const order = await service.create(DEFAULT_RESTAURANT_ID, USER_ID, {
+      counterName: 'João',
+      items: input.items,
+    });
+
+    expect(findFirst).not.toHaveBeenCalled();
+    expect(findUniqueOrThrow).not.toHaveBeenCalled();
+    const data = create.mock.calls[0]?.[0].data;
+    expect(data).toMatchObject({
+      table: null,
+      counterName: 'João',
+      tableSessionId: null,
+      checkId: null,
+      createdById: USER_ID,
+    });
+    expect(order.table).toBeNull();
+    expect(order.customerName).toBe('João');
+    expect(publish).toHaveBeenCalled();
+  });
 
   it('rejeita mesa acima da quantidade configurada', async () => {
     const { service } = setup({

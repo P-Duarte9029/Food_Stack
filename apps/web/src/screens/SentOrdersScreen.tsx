@@ -4,6 +4,7 @@ import {
   formatPriceCents,
   orderItemDescription,
   orderItemLabel,
+  orderPlaceLabel,
   orderTotalCents,
   type Order,
   type OrderStatus,
@@ -87,7 +88,7 @@ function SentOrderCard({ order }: { order: Order }) {
     <li className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="min-w-0 break-words text-lg font-bold text-slate-900">
-          Mesa {order.table}
+          {orderPlaceLabel(order)}
           {order.customerName && (
             <span className="font-semibold text-slate-700"> · {order.customerName}</span>
           )}
@@ -130,16 +131,25 @@ function SentOrderCard({ order }: { order: Order }) {
   );
 }
 
+const placeOfSession = (openTables: readonly OpenTable[], sessionId: string): string => {
+  const table = openTables.find((open) => open.id === sessionId)?.table;
+  return table === undefined ? 'Mesa' : orderPlaceLabel({ table });
+};
+
 function describeQueued(
   entry: QueuedEntry,
   openTables: readonly OpenTable[],
-): { table: number | undefined; customerName: string | undefined; summary: string } {
+): { place: string; customerName: string | undefined; summary: string } {
   switch (entry.kind) {
     case 'open_table':
-      return { table: entry.input.table, customerName: entry.input.customerName, summary: 'Abertura de mesa' };
+      return {
+        place: orderPlaceLabel(entry.input),
+        customerName: entry.input.customerName,
+        summary: 'Abertura de mesa',
+      };
     case 'add_check':
       return {
-        table: openTables.find((open) => open.id === entry.input.tableSessionId)?.table,
+        place: placeOfSession(openTables, entry.input.tableSessionId),
         customerName: entry.input.name,
         summary: 'Nova comanda',
       };
@@ -147,8 +157,8 @@ function describeQueued(
       const session = openTables.find((open) => open.id === entry.input.tableSessionId);
       const check = session?.checks.find((candidate) => candidate.id === entry.input.checkId);
       return {
-        table: entry.input.table,
-        customerName: check?.name ?? session?.customerName,
+        place: orderPlaceLabel(entry.input),
+        customerName: check?.name ?? session?.customerName ?? entry.input.counterName,
         summary: entry.input.items
           .map(
             (item) =>
@@ -163,7 +173,7 @@ function describeQueued(
 function QueuedCard({ entry }: { entry: QueuedEntry }) {
   const openTables = useOpenTables();
   const failed = entry.status === 'failed';
-  const { table, customerName, summary } = describeQueued(entry, openTables);
+  const { place, customerName, summary } = describeQueued(entry, openTables);
 
   return (
     <li
@@ -173,7 +183,7 @@ function QueuedCard({ entry }: { entry: QueuedEntry }) {
     >
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="min-w-0 break-words text-lg font-bold text-slate-900">
-          {table === undefined ? 'Mesa' : `Mesa ${table}`}
+          {place}
           {customerName && <span className="font-semibold text-slate-700"> · {customerName}</span>}
         </h3>
         <span className="shrink-0 text-sm text-slate-700">

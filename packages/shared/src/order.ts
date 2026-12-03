@@ -130,10 +130,15 @@ export const orderItemDescription = (
 
 export const ORDER_NOTES_MAX_LENGTH = 200;
 
-export const createOrderInputSchema = z.object({
+export const COUNTER_NAME_MAX_LENGTH = 40;
+
+const orderInputShape = z.object({
   // Gerado no cliente: torna o reenvio de pedidos da fila offline idempotente.
   id: z.string().uuid().optional(),
-  table: z.number().int().positive(),
+  // Pedido de mesa. Pedido de balcão não tem mesa: traz `counterName` no lugar.
+  table: z.number().int().positive().optional(),
+  // Nome do cliente do pedido de balcão (retirada, sem mesa).
+  counterName: z.string().trim().min(1).max(COUNTER_NAME_MAX_LENGTH).optional(),
   // Sem ele, o servidor usa a mesa aberta; clientes antigos continuam funcionando.
   tableSessionId: z.string().uuid().optional(),
   // Comanda do pedido. Sem ela, vale a única comanda aberta da mesa.
@@ -142,10 +147,22 @@ export const createOrderInputSchema = z.object({
   // Observação para a cozinha; ausente ou vazia = sem observação.
   notes: z.string().trim().max(ORDER_NOTES_MAX_LENGTH).nullish(),
 });
+
+// Ou é pedido de mesa (com mesa aberta e comanda) ou de balcão (só o nome do cliente).
+export const createOrderInputSchema = orderInputShape.refine(
+  (input) =>
+    input.counterName === undefined
+      ? input.table !== undefined
+      : input.table === undefined && input.tableSessionId === undefined && input.checkId === undefined,
+  { message: 'Informe a mesa ou, para retirada no balcão, só o nome do cliente' },
+);
 export type CreateOrderInput = z.infer<typeof createOrderInputSchema>;
 
-export const orderSchema = createOrderInputSchema.extend({
+export const orderSchema = orderInputShape.extend({
   id: z.string().min(1),
+  // Nulo nos pedidos de balcão.
+  table: z.number().int().positive().nullable().default(null),
+  counterName: z.string().nullable().default(null),
   status: orderStatusSchema,
   // Nome da comanda (ou de quem abriu a mesa). Pedidos antigos não têm cliente.
   customerName: z.string().nullable().default(null),
@@ -168,3 +185,8 @@ const nextStatusByStatus: Record<OrderStatus, OrderStatus | null> = {
 
 export const nextOrderStatus = (status: OrderStatus): OrderStatus | null =>
   nextStatusByStatus[status];
+
+/** Onde o pedido é atendido: "Mesa 3" ou "Balcão". */
+export const orderPlaceLabel = (order: { table?: number | null }): string =>
+  order.table ? `Mesa ${order.table}` : 'Balcão';
+

@@ -444,6 +444,16 @@ Estrutura e convenções do scaffold:
   avanço de status na cozinha (`PATCH /orders/:id/advance`), gravado pelo servidor a partir da
   sessão. `Order` expõe `advancedByName` (nulo antes do primeiro avanço e nos pedidos antigos) e o
   histórico do Controle mostra "Cozinha: nome". A entrega (`deliver`) não altera esse campo.
+- Pedido de balcão (retirada, sem mesa): o `POST /orders` aceita `counterName` (nome do cliente,
+  até `COUNTER_NAME_MAX_LENGTH` = 40, obrigatório) no lugar de `table`; ou vem um, ou o outro, e o
+  de balcão não traz `tableSessionId` nem `checkId` (`createOrderInputSchema` recusa). Não há mesa
+  aberta, comanda nem fechamento: o pedido termina ao ser entregue (`deliver`, mesma regra). Banco:
+  `orders.table` virou opcional (`DROP NOT NULL`, nulo no balcão) e `orders.counterName` é novo e
+  opcional; pedidos antigos seguem como pedidos de mesa, sem backfill. `Order` expõe `table`
+  (nulo no balcão) e `counterName`, e `customerName` cai no `counterName`. O texto do lugar vem de
+  `orderPlaceLabel` (shared: "Mesa 3" ou "Balcão"), usado na cozinha, nos enviados, no histórico, no
+  aviso de pronto e na fila offline. No atendente, o botão "Balcão" da seção "1. Mesa" pede o nome do
+  cliente. O consumo ao fechar (`/bill`) só soma pedidos de mesa.
 - Super admin e restaurantes: o papel `super_admin` (fora de `staffRoleSchema`, então a
   equipe de um restaurante nunca o cria) administra a plataforma e não opera dentro de
   nenhum restaurante. Ele fica ancorado no restaurante interno `PLATFORM_RESTAURANT_ID`

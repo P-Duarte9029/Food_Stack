@@ -80,15 +80,21 @@ export class OrdersService {
       if (existing) return existing;
     }
 
-    const restaurant = await this.prisma.restaurant.findUniqueOrThrow({
-      where: { id: restaurantId },
-      select: { tablesCount: true },
-    });
-    if (input.table > restaurant.tablesCount) {
-      throw new BadRequestException('Mesa inexistente');
+    // Pedido de balcão não tem mesa, mesa aberta nem comanda.
+    let target: { tableSessionId: string | null; checkId: string | null } = {
+      tableSessionId: null,
+      checkId: null,
+    };
+    if (input.table !== undefined) {
+      const restaurant = await this.prisma.restaurant.findUniqueOrThrow({
+        where: { id: restaurantId },
+        select: { tablesCount: true },
+      });
+      if (input.table > restaurant.tablesCount) {
+        throw new BadRequestException('Mesa inexistente');
+      }
+      target = await this.resolveTarget(restaurantId, input, input.table);
     }
-
-    const target = await this.resolveTarget(restaurantId, input);
 
     const menuItemIds = [...new Set(input.items.map((item) => item.menuItemId))];
     const menuItems = await this.prisma.menuItem.findMany({
@@ -168,7 +174,8 @@ export class OrdersService {
           data: {
             id: input.id,
             restaurantId,
-            table: input.table,
+            table: input.table ?? null,
+            counterName: input.counterName ?? null,
             tableSessionId: target.tableSessionId,
             checkId: target.checkId,
             createdById: userId,
@@ -198,12 +205,13 @@ export class OrdersService {
   private async resolveTarget(
     restaurantId: string,
     input: CreateOrderInput,
+    table: number,
   ): Promise<{ tableSessionId: string; checkId: string | null }> {
     const session = await this.prisma.tableSession.findFirst({
       where: {
         restaurantId,
         closedAt: null,
-        table: input.table,
+        table,
         ...(input.tableSessionId ? { id: input.tableSessionId } : {}),
       },
       select: { id: true, checks: { where: { closedAt: null }, select: { id: true } } },

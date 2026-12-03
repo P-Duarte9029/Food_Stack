@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "orders" ALTER COLUMN "table" DROP NOT NULL;
+ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "counterName" TEXT;

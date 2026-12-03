@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@food-stack/shared';
+import { orderPlaceLabel, type OrderStatus } from '@food-stack/shared';
 import { getAuthState, subscribeAuth } from '../auth/auth-store';
 import { pushNotice } from '../notifications/notices-store';
 import { getOrders, subscribeOrders } from './orders-store';
@@ -18,7 +18,7 @@ subscribeOrders(() => {
       pushNotice({
         id: `ready-${order.id}`,
         title: 'Pedido pronto',
-        message: `Mesa ${order.table}${order.customerName ? ` · ${order.customerName}` : ''}`,
+        message: `${orderPlaceLabel(order)}${order.customerName ? ` · ${order.customerName}` : ''}`,
       });
     }
   }

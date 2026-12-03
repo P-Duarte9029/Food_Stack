@@ -4,6 +4,8 @@ import {
   nextOrderStatus,
   ORDER_NOTES_MAX_LENGTH,
   orderItemAdditions,
+  orderPlaceLabel,
+  orderSchema,
   orderItemDescription,
   orderItemExtras,
   orderItemIsCustomized,
@@ -199,5 +201,44 @@ describe('ingredientes com quantidade', () => {
     expect(orderItemKeptIngredients({ ingredients: ['Pão', 'Cebola'], removedIngredients: ['Cebola'] })).toEqual([
       'Pão',
     ]);
+  });
+});
+
+describe('pedido de balcão', () => {
+  const items = [{ menuItemId: 'm1', name: 'Pudim', quantity: 1 }];
+
+  it('aceita pedido de mesa e pedido de balcão', () => {
+    expect(createOrderInputSchema.safeParse({ table: 3, items }).success).toBe(true);
+    expect(createOrderInputSchema.safeParse({ counterName: ' João ', items }).success).toBe(true);
+    expect(createOrderInputSchema.parse({ counterName: ' João ', items }).counterName).toBe('João');
+  });
+
+  it('exige a mesa ou o nome, nunca os dois nem nenhum', () => {
+    expect(createOrderInputSchema.safeParse({ items }).success).toBe(false);
+    expect(createOrderInputSchema.safeParse({ table: 3, counterName: 'João', items }).success).toBe(false);
+  });
+
+  it('pedido de balcão não tem mesa aberta nem comanda', () => {
+    const uuid = '6f1d2c3e-1111-4222-8333-444455556666';
+    expect(createOrderInputSchema.safeParse({ counterName: 'João', tableSessionId: uuid, items }).success).toBe(false);
+    expect(createOrderInputSchema.safeParse({ counterName: 'João', checkId: uuid, items }).success).toBe(false);
+  });
+
+  it('recusa nome vazio ou acima do limite', () => {
+    expect(createOrderInputSchema.safeParse({ counterName: '   ', items }).success).toBe(false);
+    expect(createOrderInputSchema.safeParse({ counterName: 'x'.repeat(41), items }).success).toBe(false);
+  });
+
+  it('lê pedidos antigos (com mesa) e de balcão (sem mesa)', () => {
+    const base = { id: 'o1', status: 'placed', createdAt: '2026-12-03T12:00:00.000Z', items };
+    expect(orderSchema.parse({ ...base, table: 2 }).counterName).toBeNull();
+    const counter = orderSchema.parse({ ...base, table: null, counterName: 'João' });
+    expect(counter.table).toBeNull();
+    expect(counter.counterName).toBe('João');
+  });
+
+  it('descreve o lugar do pedido', () => {
+    expect(orderPlaceLabel({ table: 3 })).toBe('Mesa 3');
+    expect(orderPlaceLabel({ table: null })).toBe('Balcão');
   });
 });

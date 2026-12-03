@@ -6,6 +6,7 @@ import {
   orderItemKeptIngredients,
   orderItemLabel,
   orderItemRemovals,
+  orderPlaceLabel,
   type Order,
   type OrderItem,
   type OrderStatus,
@@ -72,7 +73,14 @@ function OrderCard({ order }: { order: Order }) {
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-2xl font-bold text-slate-900">Mesa {order.table}</h3>
+        <h3 className="text-2xl font-bold text-slate-900">
+          {orderPlaceLabel(order)}
+          {order.counterName && (
+            <span className="block break-words text-lg font-semibold text-slate-700">
+              {order.counterName}
+            </span>
+          )}
+        </h3>
         {hasChanges && (
           <span className="flex items-center gap-1 rounded-full bg-amber-200 px-2.5 py-1 text-sm font-bold text-amber-950">
             <PencilLine aria-hidden className="size-4" />

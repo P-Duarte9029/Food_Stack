@@ -79,7 +79,10 @@ model Addon {
 model Order {
   id             String      @id @default(uuid())
   restaurantId   String
-  table          Int
+  // Nulo nos pedidos de balcão, que não têm mesa.
+  table          Int?
+  // Nome do cliente do pedido de balcão. Nulo nos pedidos de mesa.
+  counterName    String?
   status         OrderStatus @default(placed)
   createdAt      DateTime    @default(now())
   // Nulo nos pedidos anteriores às mesas abertas.

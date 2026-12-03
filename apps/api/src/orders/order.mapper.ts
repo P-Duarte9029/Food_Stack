@@ -2,7 +2,8 @@ import type { Order, OrderStatus } from '@food-stack/shared';
 
 export interface OrderRecord {
   id: string;
-  table: number;
+  table: number | null;
+  counterName?: string | null;
   status: OrderStatus;
   createdAt: Date;
   createdById?: string | null;
@@ -32,9 +33,11 @@ export interface OrderRecord {
 export const toOrder = (record: OrderRecord): Order => ({
   id: record.id,
   table: record.table,
+  counterName: record.counterName ?? null,
   status: record.status,
   createdAt: record.createdAt.toISOString(),
-  customerName: record.check?.name ?? record.tableSession?.customerName ?? null,
+  customerName:
+    record.check?.name ?? record.tableSession?.customerName ?? record.counterName ?? null,
   createdById: record.createdById ?? null,
   createdByName: record.createdBy?.name ?? null,
   advancedByName: record.advancedBy?.name ?? null,
