@@ -1,5 +1,6 @@
 export * from './health';
 export * from './order';
+export * from './addon';
 export * from './menu';
 export * from './money';
 export * from './table-session';

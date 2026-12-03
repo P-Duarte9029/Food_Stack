@@ -93,6 +93,9 @@ export const sameSize = (a: string, b: string): boolean => categoryKey(a) === ca
 
 export const sameCategory = (a: string, b: string): boolean => categoryKey(a) === categoryKey(b);
 
+/** Nomes iguais ignorando caixa e acento (adicionais, ingredientes). */
+export const sameName = (a: string, b: string): boolean => categoryKey(a) === categoryKey(b);
+
 /** Remove duplicatas ignorando caixa e acentos, mantendo a primeira grafia encontrada. */
 export const distinctCategories = (categories: readonly string[]): string[] => {
   const byKey = new Map<string, string>();

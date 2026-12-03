@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatPriceCents, orderItemLabel, orderTotalCents } from '@food-stack/shared';
+import { formatPriceCents, orderItemDescription, orderTotalCents } from '@food-stack/shared';
 import { StatusBadge } from '../../components/StatusBadge';
 import {
   filterByPeriod,
@@ -141,7 +141,7 @@ export function HistoryScreen() {
                     <StatusBadge status={order.status} />
                   </div>
                   <p className="mt-1 break-words text-sm text-slate-700">
-                    {order.items.map((item) => `${item.quantity}x ${orderItemLabel(item)}`).join(', ')}
+                    {order.items.map((item) => `${item.quantity}x ${orderItemDescription(item)}`).join(', ')}
                   </p>
                   {orderTotalCents(order.items) !== null && (
                     <p className="mt-1 text-sm font-semibold text-slate-900">

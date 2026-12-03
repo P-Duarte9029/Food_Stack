@@ -3,6 +3,18 @@ import { z } from 'zod';
 export const orderStatusSchema = z.enum(['placed', 'in_preparation', 'ready', 'delivered']);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
+export const MAX_ADDON_QUANTITY = 9;
+
+export const orderItemAddonSchema = z.object({
+  addonId: z.string().min(1),
+  quantity: z.number().int().min(1).max(MAX_ADDON_QUANTITY),
+  // Nome e preço da época: preenchidos pelo servidor a partir do catálogo (o que o cliente
+  // enviar é ignorado).
+  name: z.string().min(1).optional(),
+  unitPriceCents: z.number().int().nonnegative().optional(),
+});
+export type OrderItemAddon = z.infer<typeof orderItemAddonSchema>;
+
 export const orderItemSchema = z.object({
   menuItemId: z.string().min(1),
   name: z.string().min(1),
@@ -15,6 +27,10 @@ export const orderItemSchema = z.object({
   // Ingredientes da época, copiados do cardápio pelo servidor (o que o cliente enviar é
   // ignorado). Ausentes em pedidos antigos.
   ingredients: z.array(z.string().min(1)).optional(),
+  // Personalização de uma ou mais unidades idênticas: adicionais (opcionais, com quantidade) e
+  // ingredientes retirados (do prato). Ausentes em pedidos antigos.
+  addons: z.array(orderItemAddonSchema).optional(),
+  removedIngredients: z.array(z.string().min(1)).optional(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
 
@@ -22,16 +38,52 @@ export type OrderItem = z.infer<typeof orderItemSchema>;
 export const orderItemLabel = (item: Pick<OrderItem, 'name' | 'size'>): string =>
   item.size ? `${item.name} (${item.size})` : item.name;
 
-/** Total do pedido em centavos; nulo se algum item não tem preço (total incompleto). */
-export const orderTotalCents = (
-  items: readonly Pick<OrderItem, 'quantity' | 'unitPriceCents'>[],
-): number | null => {
-  let total = 0;
-  for (const { quantity, unitPriceCents } of items) {
-    if (unitPriceCents == null) return null;
-    total += quantity * unitPriceCents;
+interface PricedUnit {
+  unitPriceCents?: number | null;
+  addons?: readonly { quantity: number; unitPriceCents?: number | null }[];
+}
+
+/** Preço de uma unidade do item: prato mais adicionais; nulo se o prato ou um adicional não tem preço. */
+export const orderItemUnitCents = (item: PricedUnit): number | null => {
+  if (item.unitPriceCents == null) return null;
+  let total = item.unitPriceCents;
+  for (const addon of item.addons ?? []) {
+    if (addon.unitPriceCents == null) return null;
+    total += addon.quantity * addon.unitPriceCents;
   }
   return total;
+};
+
+/** Total do pedido em centavos; nulo se algum item não tem preço (total incompleto). */
+export const orderTotalCents = (
+  items: readonly (PricedUnit & { quantity: number })[],
+): number | null => {
+  let total = 0;
+  for (const item of items) {
+    const unit = orderItemUnitCents(item);
+    if (unit === null) return null;
+    total += item.quantity * unit;
+  }
+  return total;
+};
+
+/** Personalização do item para as telas: ["+ 2x Bacon extra", "Sem cebola"]. */
+export const orderItemExtras = (item: {
+  addons?: readonly { name?: string; quantity: number }[];
+  removedIngredients?: readonly string[];
+}): string[] => [
+  ...(item.addons ?? []).map(
+    (addon) => `+ ${addon.quantity > 1 ? `${addon.quantity}x ` : ''}${addon.name ?? 'Adicional'}`,
+  ),
+  ...(item.removedIngredients ?? []).map((ingredient) => `Sem ${ingredient}`),
+];
+
+/** Item em uma linha de texto: "Batata frita (Grande) (+ Bacon extra; Sem sal)". */
+export const orderItemDescription = (
+  item: Pick<OrderItem, 'name' | 'size'> & Parameters<typeof orderItemExtras>[0],
+): string => {
+  const extras = orderItemExtras(item);
+  return extras.length > 0 ? `${orderItemLabel(item)} (${extras.join('; ')})` : orderItemLabel(item);
 };
 
 export const ORDER_NOTES_MAX_LENGTH = 200;

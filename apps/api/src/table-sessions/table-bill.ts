@@ -1,4 +1,10 @@
-import type { BillCheck, BillItem, OrderStatus, TableBill } from '@food-stack/shared';
+import {
+  orderItemUnitCents,
+  type BillCheck,
+  type BillItem,
+  type OrderStatus,
+  type TableBill,
+} from '@food-stack/shared';
 
 export interface BillOrder {
   checkId: string | null;
@@ -11,8 +17,15 @@ export interface BillGroup {
   name: string;
 }
 
+// Mesmo prato, tamanho, preço e personalização viram uma linha só.
 const lineKey = (item: BillItem): string =>
-  `${item.menuItemId}|${item.size ?? ''}|${item.unitPriceCents ?? 'sem-preco'}`;
+  [
+    item.menuItemId,
+    item.size ?? '',
+    item.unitPriceCents ?? 'sem-preco',
+    item.addons.map((addon) => `${addon.addonId}:${addon.quantity}:${addon.unitPriceCents}`).join(','),
+    item.removedIngredients.join(','),
+  ].join('|');
 
 const byNameThenSize = (a: BillItem, b: BillItem): number =>
   a.name.localeCompare(b.name, 'pt-BR') || (a.size ?? '').localeCompare(b.size ?? '', 'pt-BR');
@@ -24,7 +37,7 @@ function billCheck(group: BillGroup, orders: readonly BillOrder[]): BillCheck {
       const key = lineKey(item);
       const line = lines.get(key);
       if (line) line.quantity += item.quantity;
-      else lines.set(key, { ...item });
+      else lines.set(key, { ...item, addons: [...item.addons], removedIngredients: [...item.removedIngredients] });
     }
   }
   const items = [...lines.values()].sort(byNameThenSize);
@@ -32,8 +45,8 @@ function billCheck(group: BillGroup, orders: readonly BillOrder[]): BillCheck {
     checkId: group.checkId,
     name: group.name,
     items,
-    totalCents: items.reduce((sum, item) => sum + item.quantity * (item.unitPriceCents ?? 0), 0),
-    hasUnpricedItems: items.some((item) => item.unitPriceCents === null),
+    totalCents: items.reduce((sum, item) => sum + item.quantity * (orderItemUnitCents(item) ?? 0), 0),
+    hasUnpricedItems: items.some((item) => orderItemUnitCents(item) === null),
   };
 }
 

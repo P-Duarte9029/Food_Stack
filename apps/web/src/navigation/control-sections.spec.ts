@@ -4,6 +4,7 @@ import { controlSectionFromHash } from './control-sections';
 describe('controlSectionFromHash', () => {
   it('resolve cada seção do controle', () => {
     expect(controlSectionFromHash('#/controle/equipe')).toBe('equipe');
+    expect(controlSectionFromHash('#/controle/adicionais')).toBe('adicionais');
     expect(controlSectionFromHash('#/controle/historico')).toBe('historico');
     expect(controlSectionFromHash('#/controle/cardapio')).toBe('cardapio');
   });

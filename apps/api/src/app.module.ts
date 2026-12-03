@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AddonsController } from './addons/addons.controller';
+import { AddonsService } from './addons/addons.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
 import { OriginGuard } from './auth/origin.guard';
@@ -26,6 +28,7 @@ import { UsersService } from './users/users.service';
   imports: [PrismaModule, AuthModule, RealtimeModule],
   controllers: [
     HealthController,
+    AddonsController,
     AuthController,
     MenuController,
     OrdersController,
@@ -37,6 +40,7 @@ import { UsersService } from './users/users.service';
   ],
   providers: [
     BootstrapService,
+    AddonsService,
     MenuService,
     OrdersService,
     PlatformService,

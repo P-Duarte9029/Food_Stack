@@ -18,6 +18,7 @@ import {
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { customizationKey, resolveAddons, resolveRemovedIngredients, type ResolvedAddon } from './order-customization';
 import { toOrder } from './order.mapper';
 
 /** Tamanho gravado no pedido: exigido (e validado) só quando o prato tem tamanhos cadastrados. */
@@ -41,6 +42,11 @@ const orderInclude = {
       quantity: true,
       unitPriceCents: true,
       ingredients: true,
+      removedIngredients: true,
+      addons: {
+        select: { addonId: true, name: true, unitPriceCents: true, quantity: true },
+        orderBy: { name: 'asc' },
+      },
     },
     orderBy: [{ name: 'asc' }, { size: 'asc' }],
   },
@@ -98,7 +104,16 @@ export class OrdersService {
     }
     const menuItemById = new Map(menuItems.map((menuItem) => [menuItem.id, menuItem]));
 
-    // Uma linha por prato e tamanho; o mesmo par repetido soma as quantidades.
+    const catalog = new Map(
+      (
+        await this.prisma.addon.findMany({
+          where: { restaurantId },
+          select: { id: true, name: true, priceCents: true },
+        })
+      ).map((addon) => [addon.id, addon]),
+    );
+
+    // Uma linha por prato, tamanho e personalização; repetidas somam as quantidades.
     const lines = new Map<
       string,
       {
@@ -108,13 +123,20 @@ export class OrdersService {
         quantity: number;
         unitPriceCents: number | null;
         ingredients: string[];
+        removedIngredients: string[];
+        addons: ResolvedAddon[];
       }
     >();
     for (const item of input.items) {
       const menuItem = menuItemById.get(item.menuItemId);
       if (!menuItem) throw new BadRequestException('Item inexistente no cardápio');
       const size = resolveSize(menuItem, item.size ?? null);
-      const key = `${menuItem.id}|${size ?? ''}`;
+      const addons = resolveAddons(item.addons, catalog);
+      const removedIngredients = resolveRemovedIngredients(
+        item.removedIngredients,
+        menuItem.ingredients,
+      );
+      const key = `${menuItem.id}|${size ?? ''}|${customizationKey(addons, removedIngredients)}`;
       const line = lines.get(key);
       if (line) line.quantity += item.quantity;
       else {
@@ -127,6 +149,8 @@ export class OrdersService {
           unitPriceCents: menuItemPriceCents(menuItem, size),
           // Ingredientes da época, como o nome e o preço: vêm sempre do cardápio.
           ingredients: menuItem.ingredients,
+          removedIngredients,
+          addons,
         });
       }
     }
@@ -144,7 +168,10 @@ export class OrdersService {
             createdById: userId,
             notes: input.notes || null,
             items: {
-              create: [...lines.values()],
+              create: [...lines.values()].map(({ addons, ...line }) => ({
+                ...line,
+                addons: { create: addons },
+              })),
             },
           },
           include: orderInclude,

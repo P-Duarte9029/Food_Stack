@@ -1,5 +1,11 @@
 import { TriangleAlert } from 'lucide-react';
-import { formatPriceCents, orderItemLabel, type TableBill } from '@food-stack/shared';
+import {
+  formatPriceCents,
+  orderItemExtras,
+  orderItemLabel,
+  orderItemUnitCents,
+  type TableBill,
+} from '@food-stack/shared';
 
 const NO_PRICE = 'Sem preço';
 
@@ -26,16 +32,21 @@ export function BillSummary({ bill }: { bill: TableBill }) {
               <ul className="mt-1 space-y-1 text-sm text-slate-800">
                 {check.items.map((item) => (
                   <li
-                    key={`${item.menuItemId}|${item.size ?? ''}|${item.unitPriceCents ?? ''}`}
+                    key={`${item.menuItemId}|${item.size ?? ""}|${item.unitPriceCents ?? ""}|${orderItemExtras(item).join(",")}`}
                     className="flex items-baseline justify-between gap-2"
                   >
                     <span className="min-w-0 break-words">
                       {item.quantity}x {orderItemLabel(item)}
+                      {orderItemExtras(item).map((extra) => (
+                        <span key={extra} className="block text-slate-600">
+                          {extra}
+                        </span>
+                      ))}
                     </span>
                     <span className="shrink-0 tabular-nums">
-                      {item.unitPriceCents === null
+                      {orderItemUnitCents(item) === null
                         ? NO_PRICE
-                        : formatPriceCents(item.quantity * item.unitPriceCents)}
+                        : formatPriceCents(item.quantity * (orderItemUnitCents(item) ?? 0))}
                     </span>
                   </li>
                 ))}

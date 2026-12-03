@@ -15,7 +15,14 @@ const item = (sizes: string[], priceCents: number | null = null, sizePrices: num
 describe('menuLines', () => {
   it('prato sem tamanhos gera uma única linha sem tamanho', () => {
     expect(menuLines(item([]))).toEqual([
-      { key: 'm1', menuItemId: 'm1', name: 'Batata frita', size: null, priceCents: null },
+      {
+        key: 'm1',
+        menuItemId: 'm1',
+        name: 'Batata frita',
+        size: null,
+        priceCents: null,
+        ingredients: ['Batata', 'Sal'],
+      },
     ]);
   });
 

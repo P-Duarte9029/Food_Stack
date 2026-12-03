@@ -3,7 +3,10 @@ import {
   createOrderInputSchema,
   nextOrderStatus,
   ORDER_NOTES_MAX_LENGTH,
+  orderItemDescription,
+  orderItemExtras,
   orderItemLabel,
+  orderItemUnitCents,
   orderTotalCents,
 } from './order';
 
@@ -77,5 +80,53 @@ describe('orderTotalCents', () => {
   it('é nulo se algum item não tem preço (pedido antigo ou prato sem preço)', () => {
     expect(orderTotalCents([{ quantity: 1, unitPriceCents: 1500 }, { quantity: 1 }])).toBeNull();
     expect(orderTotalCents([{ quantity: 1, unitPriceCents: null }])).toBeNull();
+  });
+});
+
+describe('adicionais e remoções no item', () => {
+  const bacon = { addonId: 'a1', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 };
+
+  it('o preço da unidade soma o prato e os adicionais com quantidade', () => {
+    expect(orderItemUnitCents({ unitPriceCents: 3000 })).toBe(3000);
+    expect(orderItemUnitCents({ unitPriceCents: 3000, addons: [bacon] })).toBe(4000);
+  });
+
+  it('é nulo se o prato ou um adicional não tem preço', () => {
+    expect(orderItemUnitCents({ unitPriceCents: null, addons: [bacon] })).toBeNull();
+    expect(orderItemUnitCents({ unitPriceCents: 3000, addons: [{ quantity: 1 }] })).toBeNull();
+  });
+
+  it('o total do pedido considera os adicionais de cada unidade', () => {
+    expect(
+      orderTotalCents([
+        { quantity: 3, unitPriceCents: 3000, addons: [bacon] },
+        { quantity: 1, unitPriceCents: 3000 },
+      ]),
+    ).toBe(3 * 4000 + 3000);
+  });
+
+  it('descreve a personalização para as telas', () => {
+    const item = { name: 'Burger', size: null, addons: [bacon], removedIngredients: ['Cebola'] };
+    expect(orderItemExtras(item)).toEqual(['+ 2x Bacon extra', 'Sem Cebola']);
+    expect(orderItemDescription(item)).toBe('Burger (+ 2x Bacon extra; Sem Cebola)');
+    expect(orderItemExtras({ addons: [{ ...bacon, quantity: 1 }] })).toEqual(['+ Bacon extra']);
+  });
+
+  it('item sem personalização, ou de pedido antigo, descreve só o nome', () => {
+    expect(orderItemExtras({})).toEqual([]);
+    expect(orderItemDescription({ name: 'Pudim', size: 'Grande' })).toBe('Pudim (Grande)');
+  });
+
+  it('o cliente envia só id e quantidade; limite de unidades por adicional', () => {
+    const parsed = createOrderInputSchema.safeParse({
+      table: 1,
+      items: [{ menuItemId: 'm1', name: 'Burger', quantity: 1, addons: [{ addonId: 'a1', quantity: 2 }] }],
+    });
+    expect(parsed.success).toBe(true);
+    const tooMany = createOrderInputSchema.safeParse({
+      table: 1,
+      items: [{ menuItemId: 'm1', name: 'Burger', quantity: 1, addons: [{ addonId: 'a1', quantity: 10 }] }],
+    });
+    expect(tooMany.success).toBe(false);
   });
 });

@@ -415,7 +415,17 @@ describe('TableSessionsService.bill', () => {
   const orderRow = (checkId: string | null, quantity = 1) => ({
     checkId,
     status: 'delivered',
-    items: [{ menuItemId: 'm1', name: 'Suco', size: null, quantity, unitPriceCents: 800 }],
+    items: [
+      {
+        menuItemId: 'm1',
+        name: 'Suco',
+        size: null,
+        quantity,
+        unitPriceCents: 800,
+        addons: [],
+        removedIngredients: [],
+      },
+    ],
   });
 
   const run = (checkId?: string, orders = [orderRow('check-1'), orderRow('check-2', 2)], session: unknown = sessionRow) => {
