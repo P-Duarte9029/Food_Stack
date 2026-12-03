@@ -1,4 +1,5 @@
 import { orderItemUnitCents, type CreateOrderInput } from '@food-stack/shared';
+import { generateUuid } from '../lib/uuid';
 import type { MenuLine } from './order-lines';
 
 /**
@@ -11,6 +12,14 @@ export interface CustomUnit {
   addons: ReadonlyArray<{ addonId: string; name: string; unitPriceCents: number; quantity: number }>;
   removedIngredients: readonly string[];
 }
+
+/** Unidade nova do prato, sem adicionais nem remoções. */
+export const newUnit = (line: MenuLine): CustomUnit => ({
+  id: generateUuid(),
+  line,
+  addons: [],
+  removedIngredients: [],
+});
 
 /** Preço da unidade (prato mais adicionais); nulo se o prato não tem preço. */
 export const customUnitCents = (unit: Pick<CustomUnit, 'line' | 'addons'>): number | null =>

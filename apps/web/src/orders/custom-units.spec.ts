@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { customUnitCents, isCustomized, toOrderItem, type CustomUnit } from './custom-units';
+import { customUnitCents, isCustomized, newUnit, toOrderItem, type CustomUnit } from './custom-units';
 
 const unit = (overrides: Partial<CustomUnit> = {}): CustomUnit => ({
   id: 'u1',
@@ -47,3 +47,13 @@ describe('isCustomized', () => {
     expect(isCustomized(unit({ addons: [], removedIngredients: [] }))).toBe(false);
   });
 });
+
+describe('newUnit', () => {
+  it('começa sem personalização e com id próprio', () => {
+    const first = newUnit(unit().line);
+    const second = newUnit(unit().line);
+    expect(isCustomized(first)).toBe(false);
+    expect(first.id).not.toBe(second.id);
+  });
+});
+

@@ -520,8 +520,11 @@ Estrutura e convenções do scaffold:
   cliente enviar de nome/preço é ignorado. Persistência: `order_item_addons` (nome e preço da época,
   `addonId` sem FK, para o adicional poder ser removido sem afetar pedidos) e
   `order_items.removedIngredients`; pedidos antigos ficam sem ambos (sem backfill). A
-  personalização é por unidade: o atendente monta cada unidade em `CustomizePanel` (`CustomUnit`,
-  `orders/custom-units.ts`) e o servidor junta as idênticas numa linha só, com a quantidade somada.
+  personalização é por unidade: o pedido do atendente é uma lista de `CustomUnit`
+  (`orders/custom-units.ts`), uma por unidade; `+`/`−` do prato criam/removem unidades e a
+  quantidade é quantas existem. Cada unidade tem seu `CustomizePanel` (controlado, edita na
+  hora, sem botão de confirmar): o que está no painel já vai no envio. O servidor junta as
+  idênticas numa linha só, com a quantidade somada.
   Preço da unidade = prato + adicionais (`orderItemUnitCents`, shared), usado por `orderTotalCents`,
   pelo consumo ao fechar e pelas telas; remover ingrediente não muda o preço. Texto da
   personalização vem de `orderItemExtras`/`orderItemDescription` (shared). Na cozinha, o item
