@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Minus, Plus, Send } from 'lucide-react';
 import {
   distinctCategories,
+  formatPriceCents,
   ORDER_NOTES_MAX_LENGTH,
   orderItemLabel,
+  orderTotalCents,
   sameCategory,
 } from '@food-stack/shared';
 import { useMenu, useMenuLoaded, useTablesCount } from '../restaurant/restaurant-store';
@@ -43,6 +45,9 @@ export function WaiterScreen() {
   const selected = menu.flatMap(menuLines).filter((line) => (quantities[line.key] ?? 0) > 0);
   const totalUnits = selected.reduce((sum, line) => sum + (quantities[line.key] ?? 0), 0);
   const canSend = session !== undefined && totalUnits > 0;
+  const totalCents = orderTotalCents(
+    selected.map((line) => ({ quantity: quantities[line.key] ?? 0, unitPriceCents: line.priceCents })),
+  );
 
   const change = (key: string, delta: number) =>
     setQuantities((current) => ({ ...current, [key]: Math.max(0, (current[key] ?? 0) + delta) }));
@@ -192,6 +197,9 @@ export function WaiterScreen() {
                           {line.size && (
                             <span className="block text-sm font-medium text-slate-600">{line.size}</span>
                           )}
+                          <span className="block text-sm text-slate-600">
+                            {line.priceCents === null ? 'Sem preço' : formatPriceCents(line.priceCents)}
+                          </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
                           <button
@@ -260,6 +268,13 @@ export function WaiterScreen() {
                 : `Mesa ${table} · abra a mesa para enviar`}
             <br />
             {totalUnits} {totalUnits === 1 ? 'item' : 'itens'}
+            {totalUnits > 0 && (
+              <span className="block font-semibold text-slate-900">
+                {totalCents === null
+                  ? 'Total indisponível: há item sem preço'
+                  : `Total: ${formatPriceCents(totalCents)}`}
+              </span>
+            )}
             {!connected && <span className="block text-amber-800">Offline: será enviado ao reconectar</span>}
           </p>
           <button

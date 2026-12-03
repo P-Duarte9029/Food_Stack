@@ -19,16 +19,52 @@ const sizesSchema = z
     'Tamanhos repetidos',
   );
 
-export const createMenuItemInputSchema = z.object({
+/** Preço em centavos (inteiro): evita erro de ponto flutuante. Teto de R$ 99.999,99. */
+export const MAX_PRICE_CENTS = 9_999_999;
+export const priceCentsSchema = z
+  .number()
+  .int('Preço inválido')
+  .positive('Informe um preço maior que zero')
+  .max(MAX_PRICE_CENTS, 'Preço acima do limite');
+
+const menuItemFieldsSchema = z.object({
   name: z.string().trim().min(1, 'Informe o nome do prato').max(60, 'Máximo de 60 caracteres'),
   category: z.string().trim().min(1, 'Informe a categoria').max(30, 'Máximo de 30 caracteres'),
   // Vazio = prato sem variação de tamanho. Pratos antigos são lidos assim.
   sizes: sizesSchema.default([]),
 });
+
+/**
+ * Entrada ao salvar um prato: o preço é obrigatório. Sem tamanhos vale `priceCents`; com
+ * tamanhos, `sizePrices` traz um preço por tamanho, na mesma ordem de `sizes`.
+ */
+export const createMenuItemInputSchema = menuItemFieldsSchema
+  .extend({
+    priceCents: priceCentsSchema.nullish(),
+    sizePrices: z.array(priceCentsSchema).default([]),
+  })
+  .superRefine((item, ctx) => {
+    if (item.sizes.length === 0) {
+      if (item.priceCents == null) {
+        ctx.addIssue({ code: 'custom', path: ['priceCents'], message: 'Informe o preço' });
+      }
+      if (item.sizePrices.length > 0) {
+        ctx.addIssue({ code: 'custom', path: ['sizePrices'], message: 'Prato sem tamanhos não tem preço por tamanho' });
+      }
+    } else if (item.sizePrices.length !== item.sizes.length) {
+      ctx.addIssue({ code: 'custom', path: ['sizePrices'], message: 'Informe o preço de cada tamanho' });
+    }
+  });
 export type CreateMenuItemInput = z.infer<typeof createMenuItemInputSchema>;
 
-export const menuItemSchema = createMenuItemInputSchema.extend({
+/**
+ * Prato como o cardápio o devolve. Pratos anteriores ao preço não têm nenhum (sem
+ * backfill), então a leitura tolera a ausência: `priceCents` nulo e `sizePrices` vazio.
+ */
+export const menuItemSchema = menuItemFieldsSchema.extend({
   id: z.string().min(1),
+  priceCents: z.number().int().nonnegative().nullable().default(null),
+  sizePrices: z.array(z.number().int().nonnegative()).default([]),
 });
 export type MenuItem = z.infer<typeof menuItemSchema>;
 
@@ -52,3 +88,14 @@ export const canonicalCategory = (existing: readonly string[], input: string): s
 
 export const MAX_TABLES = 99;
 export const tablesCountSchema = z.number().int().min(1).max(MAX_TABLES);
+
+/** Preço unitário do prato no tamanho escolhido; nulo quando o prato ainda não tem preço. */
+export const menuItemPriceCents = (
+  item: Pick<MenuItem, 'sizes' | 'priceCents' | 'sizePrices'>,
+  size: string | null | undefined,
+): number | null => {
+  if (item.sizes.length === 0) return item.priceCents;
+  if (!size) return null;
+  const index = item.sizes.findIndex((candidate) => sameSize(candidate, size));
+  return index === -1 ? null : (item.sizePrices[index] ?? null);
+};

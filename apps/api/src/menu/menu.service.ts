@@ -8,7 +8,20 @@ import {
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
-const MENU_ITEM_SELECT = { id: true, name: true, category: true, sizes: true } as const;
+const MENU_ITEM_SELECT = {
+  id: true,
+  name: true,
+  category: true,
+  sizes: true,
+  priceCents: true,
+  sizePrices: true,
+} as const;
+
+/** Só um dos preços vale: com tamanhos, o de cada tamanho; sem tamanhos, o único. */
+const priceData = (input: CreateMenuItemInput) =>
+  input.sizes.length > 0
+    ? { priceCents: null, sizePrices: input.sizePrices }
+    : { priceCents: input.priceCents ?? null, sizePrices: [] };
 
 @Injectable()
 export class MenuService {
@@ -28,19 +41,19 @@ export class MenuService {
   async create(restaurantId: string, input: CreateMenuItemInput): Promise<MenuItem> {
     const category = await this.canonicalCategoryFor(restaurantId, input.category);
     const item = await this.prisma.menuItem.create({
-      data: { ...input, category, restaurantId },
+      data: { name: input.name, sizes: input.sizes, ...priceData(input), category, restaurantId },
       select: MENU_ITEM_SELECT,
     });
     await this.publishChange(restaurantId);
     return item;
   }
 
-  /** Substitui nome, categoria e tamanhos. Pedidos já feitos guardam o nome da época. */
+  /** Substitui nome, categoria, tamanhos e preços. Pedidos já feitos guardam o nome da época. */
   async update(restaurantId: string, id: string, input: CreateMenuItemInput): Promise<MenuItem> {
     const category = await this.canonicalCategoryFor(restaurantId, input.category);
     const { count } = await this.prisma.menuItem.updateMany({
       where: { id, restaurantId },
-      data: { ...input, category },
+      data: { name: input.name, sizes: input.sizes, ...priceData(input), category },
     });
     if (count === 0) throw new NotFoundException('Prato não encontrado');
     const item = await this.prisma.menuItem.findFirstOrThrow({

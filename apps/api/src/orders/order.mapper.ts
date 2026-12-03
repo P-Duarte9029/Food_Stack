@@ -10,7 +10,13 @@ export interface OrderRecord {
   createdBy?: { name: string } | null;
   tableSession?: { customerName: string } | null;
   check?: { name: string } | null;
-  items: ReadonlyArray<{ menuItemId: string; name: string; size?: string | null; quantity: number }>;
+  items: ReadonlyArray<{
+    menuItemId: string;
+    name: string;
+    size?: string | null;
+    quantity: number;
+    unitPriceCents?: number | null;
+  }>;
 }
 
 export const toOrder = (record: OrderRecord): Order => ({
@@ -22,10 +28,11 @@ export const toOrder = (record: OrderRecord): Order => ({
   createdById: record.createdById ?? null,
   createdByName: record.createdBy?.name ?? null,
   notes: record.notes ?? null,
-  items: record.items.map(({ menuItemId, name, size, quantity }) => ({
+  items: record.items.map(({ menuItemId, name, size, quantity, unitPriceCents }) => ({
     menuItemId,
     name,
     size: size ?? null,
     quantity,
+    unitPriceCents: unitPriceCents ?? null,
   })),
 });

@@ -6,18 +6,25 @@ import type { RealtimeGateway } from '../realtime/realtime.gateway';
 import { MenuService } from './menu.service';
 
 const RESTAURANT_ID = 'restaurant-1';
-const input = { name: 'Batata frita', category: 'porções', sizes: ['Média', 'Grande'] };
+const input = {
+  name: 'Batata frita',
+  category: 'porções',
+  sizes: ['Média', 'Grande'],
+  priceCents: null,
+  sizePrices: [2000, 3000],
+};
 
 function setup(updated: number) {
+  const create = vi.fn().mockResolvedValue({ id: 'm1', ...input });
   const updateMany = vi.fn().mockResolvedValue({ count: updated });
   const findMany = vi.fn().mockResolvedValue([{ category: 'Porções' }]);
   const findFirstOrThrow = vi.fn().mockResolvedValue({ id: 'm1', ...input, category: 'Porções' });
   const publish = vi.fn();
   const service = new MenuService(
-    { menuItem: { updateMany, findMany, findFirstOrThrow } } as unknown as PrismaService,
+    { menuItem: { create, updateMany, findMany, findFirstOrThrow } } as unknown as PrismaService,
     { publish } as unknown as RealtimeGateway,
   );
-  return { service, updateMany, publish };
+  return { service, create, updateMany, publish };
 }
 
 describe('MenuService.update', () => {
@@ -38,5 +45,25 @@ describe('MenuService.update', () => {
 
     await expect(service.update(RESTAURANT_ID, 'm1', input)).rejects.toBeInstanceOf(NotFoundException);
     expect(publish).not.toHaveBeenCalled();
+  });
+});
+
+describe('MenuService preços', () => {
+  it('prato com tamanhos grava só os preços por tamanho', async () => {
+    const { service, create } = setup(1);
+    await service.create(RESTAURANT_ID, { ...input, priceCents: 999 });
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({ priceCents: null, sizePrices: [2000, 3000] });
+  });
+
+  it('prato sem tamanhos grava só o preço único', async () => {
+    const { service, create } = setup(1);
+    await service.create(RESTAURANT_ID, {
+      name: 'Pudim',
+      category: 'Sobremesas',
+      sizes: [],
+      priceCents: 1250,
+      sizePrices: [],
+    });
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({ priceCents: 1250, sizePrices: [] });
   });
 });
