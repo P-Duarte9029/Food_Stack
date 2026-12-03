@@ -49,6 +49,8 @@ model MenuItem {
   // preço por tamanho, na mesma ordem de sizes. Nulo/vazio em pratos anteriores ao preço.
   priceCents   Int?
   sizePrices   Int[]    @default([])
+  // Ingredientes do prato; vazio nos pratos anteriores a este registro (sem backfill).
+  ingredients  String[] @default([])
   createdAt    DateTime @default(now())
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id])
@@ -133,6 +135,8 @@ model OrderItem {
   quantity   Int
   // Preço unitário da época, em centavos; nulo em pratos sem preço e em pedidos antigos.
   unitPriceCents Int?
+  // Ingredientes da época, copiados do cardápio pelo servidor; vazio em pedidos antigos.
+  ingredients    String[] @default([])
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 

@@ -190,6 +190,15 @@ function MenuSection({
                           </span>
                         )}
                         <PriceSummary row={row} />
+                        <span className="block text-sm text-slate-600">
+                          {row.ingredients.length === 0 ? (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                              Sem ingredientes
+                            </span>
+                          ) : (
+                            `Ingredientes: ${row.ingredients.join(', ')}`
+                          )}
+                        </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {(row.state === 'saved' || row.state === 'edited') && (
@@ -285,6 +294,7 @@ export function TablesMenuScreen() {
         sizes: item.sizes,
         priceCents: item.priceCents ?? null,
         sizePrices: item.sizePrices,
+        ingredients: item.ingredients,
         state: 'added',
       }),
     ),
@@ -324,6 +334,7 @@ export function TablesMenuScreen() {
           sizes: item.sizes,
           priceCents: item.priceCents,
           sizePrices: item.sizePrices,
+          ingredients: item.ingredients,
         });
         setAdded((current) => current.filter((entry) => entry.tempId !== item.tempId));
       }
@@ -391,7 +402,8 @@ export function TablesMenuScreen() {
                 original.category === input.category &&
                 original.sizes.join('|') === input.sizes.join('|') &&
                 original.priceCents === (input.priceCents ?? null) &&
-                original.sizePrices.join('|') === input.sizePrices.join('|');
+                original.sizePrices.join('|') === input.sizePrices.join('|') &&
+                original.ingredients.join('|') === input.ingredients.join('|');
               setEdited((current) => {
                 const rest = Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
                 return unchanged ? rest : { ...rest, [id]: input };

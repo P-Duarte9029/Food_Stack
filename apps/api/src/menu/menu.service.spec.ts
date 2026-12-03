@@ -12,6 +12,7 @@ const input = {
   sizes: ['Média', 'Grande'],
   priceCents: null,
   sizePrices: [2000, 3000],
+  ingredients: ['Batata', 'Sal'],
 };
 
 function setup(updated: number) {
@@ -63,7 +64,16 @@ describe('MenuService preços', () => {
       sizes: [],
       priceCents: 1250,
       sizePrices: [],
+      ingredients: ['Leite'],
     });
     expect(create.mock.calls[0]?.[0].data).toMatchObject({ priceCents: 1250, sizePrices: [] });
+  });
+
+  it('grava os ingredientes no cadastro e na edição', async () => {
+    const { service, create, updateMany } = setup(1);
+    await service.create(RESTAURANT_ID, input);
+    await service.update(RESTAURANT_ID, 'm1', input);
+    expect(create.mock.calls[0]?.[0].data.ingredients).toEqual(['Batata', 'Sal']);
+    expect(updateMany.mock.calls[0]?.[0].data.ingredients).toEqual(['Batata', 'Sal']);
   });
 });

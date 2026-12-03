@@ -34,7 +34,14 @@ const resolveSize = (menuItem: { sizes: string[] }, requested: string | null): s
 
 const orderInclude = {
   items: {
-    select: { menuItemId: true, name: true, size: true, quantity: true, unitPriceCents: true },
+    select: {
+      menuItemId: true,
+      name: true,
+      size: true,
+      quantity: true,
+      unitPriceCents: true,
+      ingredients: true,
+    },
     orderBy: [{ name: 'asc' }, { size: 'asc' }],
   },
   tableSession: { select: { customerName: true } },
@@ -77,7 +84,14 @@ export class OrdersService {
     const menuItemIds = [...new Set(input.items.map((item) => item.menuItemId))];
     const menuItems = await this.prisma.menuItem.findMany({
       where: { restaurantId, id: { in: menuItemIds } },
-      select: { id: true, name: true, sizes: true, priceCents: true, sizePrices: true },
+      select: {
+        id: true,
+        name: true,
+        sizes: true,
+        priceCents: true,
+        sizePrices: true,
+        ingredients: true,
+      },
     });
     if (menuItems.length !== menuItemIds.length) {
       throw new BadRequestException('Item inexistente no cardápio');
@@ -93,6 +107,7 @@ export class OrdersService {
         size: string | null;
         quantity: number;
         unitPriceCents: number | null;
+        ingredients: string[];
       }
     >();
     for (const item of input.items) {
@@ -110,6 +125,8 @@ export class OrdersService {
           quantity: item.quantity,
           // O preço vem sempre do cardápio, nunca do cliente.
           unitPriceCents: menuItemPriceCents(menuItem, size),
+          // Ingredientes da época, como o nome e o preço: vêm sempre do cardápio.
+          ingredients: menuItem.ingredients,
         });
       }
     }

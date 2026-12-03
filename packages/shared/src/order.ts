@@ -12,6 +12,9 @@ export const orderItemSchema = z.object({
   // Preço unitário da época, resolvido pelo servidor a partir do cardápio (o que o cliente
   // enviar é ignorado). Nulo em pratos sem preço e em pedidos antigos.
   unitPriceCents: z.number().int().nonnegative().nullish(),
+  // Ingredientes da época, copiados do cardápio pelo servidor (o que o cliente enviar é
+  // ignorado). Ausentes em pedidos antigos.
+  ingredients: z.array(z.string().min(1)).optional(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
 

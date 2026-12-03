@@ -15,6 +15,7 @@ const MENU_ITEM_SELECT = {
   sizes: true,
   priceCents: true,
   sizePrices: true,
+  ingredients: true,
 } as const;
 
 /** Só um dos preços vale: com tamanhos, o de cada tamanho; sem tamanhos, o único. */
@@ -41,19 +42,32 @@ export class MenuService {
   async create(restaurantId: string, input: CreateMenuItemInput): Promise<MenuItem> {
     const category = await this.canonicalCategoryFor(restaurantId, input.category);
     const item = await this.prisma.menuItem.create({
-      data: { name: input.name, sizes: input.sizes, ...priceData(input), category, restaurantId },
+      data: {
+        name: input.name,
+        sizes: input.sizes,
+        ingredients: input.ingredients,
+        ...priceData(input),
+        category,
+        restaurantId,
+      },
       select: MENU_ITEM_SELECT,
     });
     await this.publishChange(restaurantId);
     return item;
   }
 
-  /** Substitui nome, categoria, tamanhos e preços. Pedidos já feitos guardam o nome da época. */
+  /** Substitui nome, categoria, tamanhos, preços e ingredientes. Pedidos já feitos guardam o nome da época. */
   async update(restaurantId: string, id: string, input: CreateMenuItemInput): Promise<MenuItem> {
     const category = await this.canonicalCategoryFor(restaurantId, input.category);
     const { count } = await this.prisma.menuItem.updateMany({
       where: { id, restaurantId },
-      data: { name: input.name, sizes: input.sizes, ...priceData(input), category },
+      data: {
+        name: input.name,
+        sizes: input.sizes,
+        ingredients: input.ingredients,
+        ...priceData(input),
+        category,
+      },
     });
     if (count === 0) throw new NotFoundException('Prato não encontrado');
     const item = await this.prisma.menuItem.findFirstOrThrow({

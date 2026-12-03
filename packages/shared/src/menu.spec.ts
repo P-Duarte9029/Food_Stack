@@ -12,13 +12,14 @@ import {
 describe('createMenuItemInputSchema', () => {
   it('remove espaços nas pontas', () => {
     expect(
-      createMenuItemInputSchema.parse({ name: '  Pudim ', category: ' Sobremesas ', priceCents: 900 }),
+      createMenuItemInputSchema.parse({ name: '  Pudim ', category: ' Sobremesas ', priceCents: 900, ingredients: ['Leite'] }),
     ).toEqual({
       name: 'Pudim',
       category: 'Sobremesas',
       sizes: [],
       priceCents: 900,
       sizePrices: [],
+      ingredients: ['Leite'],
     });
   });
 
@@ -29,6 +30,7 @@ describe('createMenuItemInputSchema', () => {
         category: 'Porções',
         sizes: [' Média ', 'Grande'],
         sizePrices: [2000, 3000],
+        ingredients: ['Batata'],
       }).sizes,
     ).toEqual(['Média', 'Grande']);
   });
@@ -81,7 +83,7 @@ describe('categorias', () => {
 });
 
 describe('preço do prato', () => {
-  const base = { name: 'Batata', category: 'Porções' };
+  const base = { name: 'Batata', category: 'Porções', ingredients: ['Batata'] };
 
   it('prato sem tamanhos exige o preço', () => {
     expect(createMenuItemInputSchema.safeParse(base).success).toBe(false);
@@ -119,5 +121,33 @@ describe('preço do prato', () => {
     expect(menuItemPriceCents(sized, null)).toBeNull();
     expect(menuItemPriceCents({ sizes: [], priceCents: 1250, sizePrices: [] }, null)).toBe(1250);
     expect(menuItemPriceCents({ sizes: ['Média'], priceCents: null, sizePrices: [] }, 'Média')).toBeNull();
+  });
+});
+
+describe('ingredientes do prato', () => {
+  const base = { name: 'Pudim', category: 'Sobremesas', priceCents: 900 };
+
+  it('exige ao menos um ingrediente ao salvar', () => {
+    expect(createMenuItemInputSchema.safeParse(base).success).toBe(false);
+    expect(createMenuItemInputSchema.safeParse({ ...base, ingredients: [] }).success).toBe(false);
+    expect(createMenuItemInputSchema.safeParse({ ...base, ingredients: ['Leite'] }).success).toBe(true);
+  });
+
+  it('remove espaços nas pontas e recusa vazios', () => {
+    expect(createMenuItemInputSchema.parse({ ...base, ingredients: [' Leite ', 'Ovo'] }).ingredients).toEqual([
+      'Leite',
+      'Ovo',
+    ]);
+    expect(createMenuItemInputSchema.safeParse({ ...base, ingredients: [' '] }).success).toBe(false);
+  });
+
+  it('recusa repetidos (ignorando caixa e acento) e excesso', () => {
+    expect(createMenuItemInputSchema.safeParse({ ...base, ingredients: ['Açúcar', 'acucar'] }).success).toBe(false);
+    const many = Array.from({ length: 31 }, (_, index) => `Ingrediente ${index}`);
+    expect(createMenuItemInputSchema.safeParse({ ...base, ingredients: many }).success).toBe(false);
+  });
+
+  it('prato antigo, sem ingredientes, é lido com lista vazia', () => {
+    expect(menuItemSchema.parse({ id: 'm1', name: 'Pudim', category: 'Sobremesas' }).ingredients).toEqual([]);
   });
 });
