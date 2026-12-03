@@ -11,12 +11,14 @@ import {
   type AddGuestCheckInput,
   type GuestCheck,
   type OpenTableSessionInput,
+  type TableBill,
   type TableSession,
 } from '@food-stack/shared';
 import type { AuthUser } from '../auth/session.service';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { tableSessionSelect, toTableSession } from './table-session.mapper';
+import { buildTableBill, type BillGroup } from './table-bill';
 
 const isUniqueViolation = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
@@ -35,6 +37,55 @@ export class TableSessionsService {
       select: tableSessionSelect,
     });
     return records.map(toTableSession);
+  }
+
+  /**
+   * Consumo da mesa (todas as comandas) ou de uma comanda, para o atendente conferir antes de
+   * fechar. Soma todos os pedidos, em qualquer status; o preço é o gravado no pedido.
+   */
+  async bill(restaurantId: string, sessionId: string, checkId?: string): Promise<TableBill> {
+    const session = await this.prisma.tableSession.findFirst({
+      where: { id: sessionId, restaurantId },
+      select: {
+        id: true,
+        table: true,
+        customerName: true,
+        checks: { orderBy: { openedAt: 'asc' }, select: { id: true, name: true } },
+      },
+    });
+    if (!session) throw new NotFoundException('Mesa não encontrada');
+
+    let groups: BillGroup[] = session.checks.map((check) => ({ checkId: check.id, name: check.name }));
+    if (checkId) {
+      groups = groups.filter((group) => group.checkId === checkId);
+      if (groups.length === 0) throw new NotFoundException('Comanda não encontrada');
+    }
+
+    const orders = await this.prisma.order.findMany({
+      where: { restaurantId, tableSessionId: sessionId, ...(checkId ? { checkId } : {}) },
+      select: {
+        checkId: true,
+        status: true,
+        items: {
+          select: { menuItemId: true, name: true, size: true, quantity: true, unitPriceCents: true },
+        },
+      },
+    });
+    const billOrders = orders.map((order) => ({
+      checkId: order.checkId,
+      status: order.status,
+      items: order.items.map((item) => ({
+        ...item,
+        size: item.size ?? null,
+        unitPriceCents: item.unitPriceCents ?? null,
+      })),
+    }));
+
+    // Pedidos de antes das comandas não têm comanda: entram sob o nome de quem abriu a mesa.
+    if (!checkId && billOrders.some((order) => order.checkId === null)) {
+      groups = [{ checkId: null, name: session.customerName }, ...groups];
+    }
+    return buildTableBill(session, groups, billOrders);
   }
 
   async open(user: AuthUser, input: OpenTableSessionInput): Promise<TableSession> {

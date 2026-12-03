@@ -1,10 +1,20 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   addGuestCheckInputSchema,
   openTableSessionInputSchema,
   type AddGuestCheckInput,
   type GuestCheck,
   type OpenTableSessionInput,
+  type TableBill,
   type TableSession,
 } from '@food-stack/shared';
 import { CurrentUser, Roles } from '../auth/auth.decorators';
@@ -19,6 +29,16 @@ export class TableSessionsController {
   @Get()
   list(@CurrentUser() user: AuthUser): Promise<TableSession[]> {
     return this.sessions.listOpen(user.restaurantId);
+  }
+
+  @Get(':id/bill')
+  @Roles('waiter', 'manager')
+  bill(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('checkId', new ParseUUIDPipe({ optional: true })) checkId?: string,
+  ): Promise<TableBill> {
+    return this.sessions.bill(user.restaurantId, id, checkId);
   }
 
   @Post()

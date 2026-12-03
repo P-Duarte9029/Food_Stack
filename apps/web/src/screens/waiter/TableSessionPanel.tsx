@@ -11,6 +11,8 @@ import { useIsConnected } from '../../realtime/socket';
 import { closeCheck, closeTableSession } from '../../table-sessions/table-sessions-store';
 import type { OpenCheck, OpenTable } from '../../table-sessions/use-open-tables';
 import { generateUuid } from '../../lib/uuid';
+import { useTableBill } from '../../table-sessions/use-table-bill';
+import { BillSummary } from './BillSummary';
 import { CheckPicker } from './CheckPicker';
 
 const focusRing =
@@ -81,6 +83,73 @@ function OpenTableForm({ table }: { table: number }) {
 }
 
 type Confirming = 'check' | 'table' | null;
+
+/** Passo de confirmação: mostra o consumo e o total antes de fechar a mesa ou a comanda. */
+function ConfirmClose({
+  session,
+  activeCheck,
+  confirming,
+  isLastCheck,
+  closing,
+  onConfirm,
+  onCancel,
+}: {
+  session: OpenTable;
+  activeCheck: OpenCheck | undefined;
+  confirming: 'check' | 'table';
+  isLastCheck: boolean;
+  closing: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { state, retry } = useTableBill(
+    session.id,
+    confirming === 'check' ? activeCheck?.id : undefined,
+  );
+
+  return (
+    <div>
+      <p className="text-sm text-slate-800">
+        {confirming === 'table'
+          ? `Fechar a mesa ${session.table} encerra todas as comandas abertas.`
+          : isLastCheck
+            ? `Esta é a última comanda: fechar a de ${activeCheck?.name ?? ''} também fecha a mesa ${session.table}.`
+            : `Fechar a comanda de ${activeCheck?.name ?? ''}. As outras continuam abertas.`}
+      </p>
+      {state.status === 'loading' && (
+        <p role="status" className="mt-3 text-sm text-slate-600">
+          Carregando o consumo...
+        </p>
+      )}
+      {state.status === 'error' && (
+        <div role="alert" className="mt-3">
+          <p className="text-sm text-red-700">{state.message}</p>
+          <button type="button" onClick={retry} className={`mt-2 ${secondaryButton}`}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
+      {state.status === 'ready' && <BillSummary bill={state.bill} />}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={closing || state.status !== 'ready'}
+          onClick={onConfirm}
+          className={dangerButton}
+        >
+          {closing
+            ? 'Fechando...'
+            : confirming === 'table'
+              ? 'Confirmar e fechar mesa'
+              : 'Confirmar e fechar comanda'}
+        </button>
+        <button type="button" disabled={closing} onClick={onCancel} className={secondaryButton}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function OpenTableSummary({
   session,
@@ -188,42 +257,24 @@ function OpenTableSummary({
             </button>
           </div>
         ) : (
-          <div>
-            <p className="text-sm text-slate-800">
-              {confirming === 'table'
-                ? `Fechar a mesa ${session.table} encerra todas as comandas abertas.`
-                : isLastCheck
-                  ? `Esta é a última comanda: fechar a de ${activeCheck?.name ?? ''} também fecha a mesa ${session.table}.`
-                  : `Fechar a comanda de ${activeCheck?.name ?? ''}. As outras continuam abertas.`}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={closing}
-                onClick={() =>
-                  void run(
-                    confirming === 'table'
-                      ? () => closeTableSession(session.id)
-                      : () => closeCheck(session.id, activeCheck?.id ?? ''),
-                    confirming === 'table'
-                      ? 'Não foi possível fechar a mesa.'
-                      : 'Não foi possível fechar a comanda.',
-                  )
-                }
-                className={dangerButton}
-              >
-                {closing ? 'Fechando...' : 'Confirmar'}
-              </button>
-              <button
-                type="button"
-                disabled={closing}
-                onClick={() => setConfirming(null)}
-                className={secondaryButton}
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
+          <ConfirmClose
+            session={session}
+            activeCheck={activeCheck}
+            confirming={confirming}
+            isLastCheck={isLastCheck}
+            closing={closing}
+            onConfirm={() =>
+              void run(
+                confirming === 'table'
+                  ? () => closeTableSession(session.id)
+                  : () => closeCheck(session.id, activeCheck?.id ?? ''),
+                confirming === 'table'
+                  ? 'Não foi possível fechar a mesa.'
+                  : 'Não foi possível fechar a comanda.',
+              )
+            }
+            onCancel={() => setConfirming(null)}
+          />
         )}
         {canClose && confirming === null && (checkBlocked ?? tableBlocked) && (
           <p className="mt-2 text-sm text-slate-600">{checkBlocked ?? tableBlocked}</p>

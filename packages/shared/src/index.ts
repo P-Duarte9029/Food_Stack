@@ -3,6 +3,7 @@ export * from './order';
 export * from './menu';
 export * from './money';
 export * from './table-session';
+export * from './table-bill';
 export * from './restaurant';
 export * from './platform';
 export * from './realtime';
