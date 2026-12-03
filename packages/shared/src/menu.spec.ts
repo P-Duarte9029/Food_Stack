@@ -3,6 +3,9 @@ import {
   canonicalCategory,
   createMenuItemInputSchema,
   distinctCategories,
+  dishIngredients,
+  ingredientLabel,
+  MAX_INGREDIENT_QUANTITY,
   menuItemPriceCents,
   menuItemSchema,
   sameCategory,
@@ -20,6 +23,7 @@ describe('createMenuItemInputSchema', () => {
       priceCents: 900,
       sizePrices: [],
       ingredients: ['Leite'],
+      ingredientQuantities: [],
     });
   });
 
@@ -149,5 +153,33 @@ describe('ingredientes do prato', () => {
 
   it('prato antigo, sem ingredientes, é lido com lista vazia', () => {
     expect(menuItemSchema.parse({ id: 'm1', name: 'Pudim', category: 'Sobremesas' }).ingredients).toEqual([]);
+  });
+});
+
+describe('quantidade de ingredientes', () => {
+  const base = { name: 'X-Bacon', category: 'Lanches', priceCents: 3000, ingredients: ['Queijo', 'Tomate'] };
+
+  it('aceita quantidade por ingrediente e, sem ela, vale 1 de cada', () => {
+    expect(createMenuItemInputSchema.parse({ ...base, ingredientQuantities: [2, 1] }).ingredientQuantities).toEqual([2, 1]);
+    expect(createMenuItemInputSchema.parse(base).ingredientQuantities).toEqual([]);
+    expect(dishIngredients({ ingredients: ['Queijo', 'Tomate'] })).toEqual([
+      { name: 'Queijo', quantity: 1 },
+      { name: 'Tomate', quantity: 1 },
+    ]);
+  });
+
+  it('exige uma quantidade por ingrediente, entre 1 e o limite', () => {
+    expect(createMenuItemInputSchema.safeParse({ ...base, ingredientQuantities: [2] }).success).toBe(false);
+    expect(createMenuItemInputSchema.safeParse({ ...base, ingredientQuantities: [0, 1] }).success).toBe(false);
+    expect(
+      createMenuItemInputSchema.safeParse({ ...base, ingredientQuantities: [MAX_INGREDIENT_QUANTITY + 1, 1] }).success,
+    ).toBe(false);
+  });
+
+  it('prato antigo é lido sem quantidades e rotula só quando há mais de um', () => {
+    const item = menuItemSchema.parse({ id: 'm1', name: 'X', category: 'Lanches', ingredients: ['Queijo'] });
+    expect(item.ingredientQuantities).toEqual([]);
+    expect(ingredientLabel({ name: 'Queijo', quantity: 2 })).toBe('2x Queijo');
+    expect(ingredientLabel({ name: 'Queijo', quantity: 1 })).toBe('Queijo');
   });
 });

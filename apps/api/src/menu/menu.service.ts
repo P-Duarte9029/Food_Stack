@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   REALTIME_EVENTS,
   canonicalCategory,
+  dishIngredients,
   type CreateMenuItemInput,
   type MenuItem,
 } from '@food-stack/shared';
@@ -16,7 +17,14 @@ const MENU_ITEM_SELECT = {
   priceCents: true,
   sizePrices: true,
   ingredients: true,
+  ingredientQuantities: true,
 } as const;
+
+/** Quantidade de cada ingrediente, sempre completa (ausente = 1). */
+const ingredientData = (input: CreateMenuItemInput) => ({
+  ingredients: input.ingredients,
+  ingredientQuantities: dishIngredients(input).map((ingredient) => ingredient.quantity),
+});
 
 /** Só um dos preços vale: com tamanhos, o de cada tamanho; sem tamanhos, o único. */
 const priceData = (input: CreateMenuItemInput) =>
@@ -45,7 +53,7 @@ export class MenuService {
       data: {
         name: input.name,
         sizes: input.sizes,
-        ingredients: input.ingredients,
+        ...ingredientData(input),
         ...priceData(input),
         category,
         restaurantId,
@@ -64,7 +72,7 @@ export class MenuService {
       data: {
         name: input.name,
         sizes: input.sizes,
-        ingredients: input.ingredients,
+        ...ingredientData(input),
         ...priceData(input),
         category,
       },

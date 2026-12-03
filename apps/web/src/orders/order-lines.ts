@@ -1,4 +1,4 @@
-import { menuItemPriceCents, type MenuItem } from '@food-stack/shared';
+import { dishIngredients, menuItemPriceCents, type DishIngredient, type MenuItem } from '@food-stack/shared';
 
 /** Uma linha selecionável do pedido: um prato, ou um prato em um tamanho. */
 export interface MenuLine {
@@ -8,8 +8,8 @@ export interface MenuLine {
   size: string | null;
   /** Preço unitário do cardápio; nulo em pratos anteriores ao preço. */
   priceCents: number | null;
-  /** Ingredientes do prato, para o atendente poder tirar algum. */
-  ingredients: readonly string[];
+  /** Ingredientes do prato com a quantidade, para o atendente poder tirar algum. */
+  ingredients: readonly DishIngredient[];
 }
 
 export const menuLines = (item: MenuItem): MenuLine[] =>
@@ -21,7 +21,7 @@ export const menuLines = (item: MenuItem): MenuLine[] =>
           name: item.name,
           size: null,
           priceCents: menuItemPriceCents(item, null),
-          ingredients: item.ingredients,
+          ingredients: dishIngredients(item),
         },
       ]
     : item.sizes.map((size) => ({
@@ -30,5 +30,5 @@ export const menuLines = (item: MenuItem): MenuLine[] =>
         name: item.name,
         size,
         priceCents: menuItemPriceCents(item, size),
-        ingredients: item.ingredients,
+        ingredients: dishIngredients(item),
       }));

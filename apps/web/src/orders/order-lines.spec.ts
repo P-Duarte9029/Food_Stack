@@ -10,6 +10,7 @@ const item = (sizes: string[], priceCents: number | null = null, sizePrices: num
   priceCents,
   sizePrices,
   ingredients: ['Batata', 'Sal'],
+  ingredientQuantities: [2, 1],
 });
 
 describe('menuLines', () => {
@@ -21,7 +22,10 @@ describe('menuLines', () => {
         name: 'Batata frita',
         size: null,
         priceCents: null,
-        ingredients: ['Batata', 'Sal'],
+        ingredients: [
+          { name: 'Batata', quantity: 2 },
+          { name: 'Sal', quantity: 1 },
+        ],
       },
     ]);
   });

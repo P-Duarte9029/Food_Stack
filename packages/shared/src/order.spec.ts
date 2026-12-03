@@ -168,3 +168,36 @@ describe('personalização separada em adições e remoções', () => {
     expect(orderItemIsCustomized({})).toBe(false);
   });
 });
+
+describe('ingredientes com quantidade', () => {
+  const item = {
+    ingredients: ['Pão', 'Queijo', 'Cebola'],
+    ingredientQuantities: [1, 3, 1],
+  };
+
+  it('sem remoção, mostra a quantidade de cada ingrediente', () => {
+    expect(orderItemKeptIngredients(item)).toEqual(['Pão', '3x Queijo', 'Cebola']);
+  });
+
+  it('tira só parte da quantidade', () => {
+    expect(orderItemKeptIngredients({ ...item, removedIngredients: ['Queijo'] })).toEqual([
+      'Pão',
+      '2x Queijo',
+      'Cebola',
+    ]);
+    expect(orderItemRemovals({ removedIngredients: ['Queijo'] })).toEqual(['Queijo']);
+  });
+
+  it('tira tudo e agrupa as remoções repetidas', () => {
+    const removedIngredients = ['Queijo', 'queijo', 'Queijo', 'Cebola'];
+    expect(orderItemRemovals({ removedIngredients })).toEqual(['3x Queijo', 'Cebola']);
+    expect(orderItemKeptIngredients({ ...item, removedIngredients })).toEqual(['Pão']);
+    expect(orderItemExtras({ removedIngredients })).toEqual(['Sem 3x Queijo', 'Sem Cebola']);
+  });
+
+  it('pedido antigo, sem quantidades, vale 1 de cada', () => {
+    expect(orderItemKeptIngredients({ ingredients: ['Pão', 'Cebola'], removedIngredients: ['Cebola'] })).toEqual([
+      'Pão',
+    ]);
+  });
+});

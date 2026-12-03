@@ -59,15 +59,19 @@ export function CustomizePanel({
           : [];
       }),
     });
-  const toggleIngredient = (ingredient: string) => {
-    const next = removed.includes(ingredient)
-      ? removed.filter((entry) => entry !== ingredient)
-      : [...removed, ingredient];
+  // Cada unidade tirada repete o nome (2x Queijo = ["Queijo", "Queijo"]), na ordem do prato.
+  const removedCount = (name: string) => removed.filter((entry) => entry === name).length;
+  const changeRemoved = (name: string, delta: number) =>
     onChange({
       ...unit,
-      removedIngredients: line.ingredients.filter((entry) => next.includes(entry)),
+      removedIngredients: line.ingredients.flatMap((ingredient) =>
+        Array<string>(
+          ingredient.name === name
+            ? Math.min(ingredient.quantity, Math.max(0, removedCount(name) + delta))
+            : removedCount(ingredient.name),
+        ).fill(ingredient.name),
+      ),
     });
-  };
 
   const tabId = (target: Mode) => `${baseId}-aba-${target}`;
   const panelId = `${baseId}-painel`;
@@ -191,9 +195,9 @@ export function CustomizePanel({
 
           {mode === 'remove' && (
             <ul className="mt-1 divide-y divide-slate-200">
-              {line.ingredients.map((ingredient) => {
-                // Cada ingrediente vem no prato uma vez: 1 = fica, 0 = retirado.
-                const quantity = removed.includes(ingredient) ? 0 : 1;
+              {line.ingredients.map(({ name: ingredient, quantity: total }) => {
+                // Quantas unidades do ingrediente ficam: o prato leva `total`, o atendente tira de 0 a `total`.
+                const quantity = total - removedCount(ingredient);
                 return (
                   <li key={ingredient} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0 break-words text-sm">
@@ -203,13 +207,21 @@ export function CustomizePanel({
                       {quantity === 0 && (
                         <span className="block text-xs font-semibold text-slate-700">Retirado</span>
                       )}
+                      {quantity > 0 && quantity < total && (
+                        <span className="block text-xs font-semibold text-slate-700">
+                          Tirando {total - quantity} de {total}
+                        </span>
+                      )}
+                      {quantity === total && total > 1 && (
+                        <span className="block text-xs text-slate-600">O prato leva {total}</span>
+                      )}
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         aria-label={`Tirar ${ingredient}`}
                         disabled={quantity === 0}
-                        onClick={() => toggleIngredient(ingredient)}
+                        onClick={() => changeRemoved(ingredient, 1)}
                         className={`grid size-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
                       >
                         <Minus aria-hidden className="size-5" />
@@ -220,8 +232,8 @@ export function CustomizePanel({
                       <button
                         type="button"
                         aria-label={`Manter ${ingredient}`}
-                        disabled={quantity >= 1}
-                        onClick={() => toggleIngredient(ingredient)}
+                        disabled={quantity >= total}
+                        onClick={() => changeRemoved(ingredient, -1)}
                         className={`grid size-11 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700 disabled:opacity-40 ${focusRing}`}
                       >
                         <Plus aria-hidden className="size-5" />

@@ -20,6 +20,7 @@ const sizesSchema = z
   );
 
 export const MAX_INGREDIENTS_PER_ITEM = 30;
+export const MAX_INGREDIENT_QUANTITY = 20;
 
 const ingredientNameSchema = z
   .string()
@@ -33,6 +34,15 @@ const ingredientsSchema = z
   .refine(
     (ingredients) => new Set(ingredients.map(categoryKey)).size === ingredients.length,
     'Ingredientes repetidos',
+  );
+
+const ingredientQuantitiesSchema = z
+  .array(
+    z
+      .number()
+      .int('Quantidade inválida')
+      .min(1, 'A quantidade mínima é 1')
+      .max(MAX_INGREDIENT_QUANTITY, `Máximo de ${MAX_INGREDIENT_QUANTITY} por ingrediente`),
   );
 
 /** Preço em centavos (inteiro): evita erro de ponto flutuante. Teto de R$ 99.999,99. */
@@ -60,8 +70,13 @@ export const createMenuItemInputSchema = menuItemFieldsSchema
     sizePrices: z.array(priceCentsSchema).default([]),
     // Ao salvar, o prato precisa de ao menos um ingrediente.
     ingredients: ingredientsSchema.min(1, 'Informe ao menos um ingrediente'),
+    // Na mesma ordem de ingredients; vazio = 1 de cada (clientes antigos).
+    ingredientQuantities: ingredientQuantitiesSchema.default([]),
   })
   .superRefine((item, ctx) => {
+    if (item.ingredientQuantities.length > 0 && item.ingredientQuantities.length !== item.ingredients.length) {
+      ctx.addIssue({ code: 'custom', path: ['ingredientQuantities'], message: 'Informe a quantidade de cada ingrediente' });
+    }
     if (item.sizes.length === 0) {
       if (item.priceCents == null) {
         ctx.addIssue({ code: 'custom', path: ['priceCents'], message: 'Informe o preço' });
@@ -86,8 +101,30 @@ export const menuItemSchema = menuItemFieldsSchema.extend({
   sizePrices: z.array(z.number().int().nonnegative()).default([]),
   // Pratos anteriores aos ingredientes são lidos sem nenhum (sem backfill).
   ingredients: z.array(z.string().min(1)).default([]),
+  // Pratos anteriores à quantidade são lidos com 1 de cada (sem backfill).
+  ingredientQuantities: z.array(z.number().int().min(1)).default([]),
 });
 export type MenuItem = z.infer<typeof menuItemSchema>;
+
+/** Ingrediente do prato com a quantidade usada. */
+export interface DishIngredient {
+  name: string;
+  quantity: number;
+}
+
+/** Ingredientes com quantidade; sem quantidade gravada (pratos e pedidos antigos), vale 1. */
+export const dishIngredients = (item: {
+  ingredients?: readonly string[];
+  ingredientQuantities?: readonly number[];
+}): DishIngredient[] =>
+  (item.ingredients ?? []).map((name, index) => ({
+    name,
+    quantity: item.ingredientQuantities?.[index] ?? 1,
+  }));
+
+/** "2x Queijo" quando há mais de um; só o nome quando é um. */
+export const ingredientLabel = ({ name, quantity }: DishIngredient): string =>
+  quantity > 1 ? `${quantity}x ${name}` : name;
 
 export const sameSize = (a: string, b: string): boolean => categoryKey(a) === categoryKey(b);
 

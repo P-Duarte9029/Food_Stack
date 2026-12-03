@@ -55,10 +55,28 @@ describe('resolveAddons', () => {
 });
 
 describe('resolveRemovedIngredients', () => {
-  const dish = ['Pão', 'Carne', 'Cebola'];
+  const dish = [
+    { name: 'Pão', quantity: 1 },
+    { name: 'Queijo', quantity: 3 },
+    { name: 'Cebola', quantity: 1 },
+  ];
 
-  it('devolve na grafia e na ordem do prato, sem repetidos', () => {
-    expect(resolveRemovedIngredients(['cebola', 'pao', 'CEBOLA'], dish)).toEqual(['Pão', 'Cebola']);
+  it('devolve na grafia e na ordem do prato', () => {
+    expect(resolveRemovedIngredients(['cebola', 'pao'], dish)).toEqual(['Pão', 'Cebola']);
+  });
+
+  it('repetir o nome tira mais de uma unidade, até a quantidade do prato', () => {
+    expect(resolveRemovedIngredients(['queijo', 'Queijo'], dish)).toEqual(['Queijo', 'Queijo']);
+    expect(resolveRemovedIngredients(['Queijo', 'Queijo', 'QUEIJO'], dish)).toEqual([
+      'Queijo',
+      'Queijo',
+      'Queijo',
+    ]);
+  });
+
+  it('recusa tirar mais do que o prato leva', () => {
+    expect(() => resolveRemovedIngredients(['Cebola', 'Cebola'], dish)).toThrow(BadRequestException);
+    expect(() => resolveRemovedIngredients(Array(4).fill('Queijo'), dish)).toThrow(BadRequestException);
   });
 
   it('sem remoções devolve lista vazia', () => {

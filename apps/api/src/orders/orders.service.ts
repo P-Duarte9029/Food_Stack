@@ -8,6 +8,7 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import {
   REALTIME_EVENTS,
+  dishIngredients,
   menuItemPriceCents,
   nextOrderStatus,
   sameSize,
@@ -42,6 +43,7 @@ const orderInclude = {
       quantity: true,
       unitPriceCents: true,
       ingredients: true,
+      ingredientQuantities: true,
       removedIngredients: true,
       addons: {
         select: { addonId: true, name: true, unitPriceCents: true, quantity: true },
@@ -98,6 +100,7 @@ export class OrdersService {
         priceCents: true,
         sizePrices: true,
         ingredients: true,
+        ingredientQuantities: true,
       },
     });
     if (menuItems.length !== menuItemIds.length) {
@@ -124,6 +127,7 @@ export class OrdersService {
         quantity: number;
         unitPriceCents: number | null;
         ingredients: string[];
+        ingredientQuantities: number[];
         removedIngredients: string[];
         addons: ResolvedAddon[];
       }
@@ -135,7 +139,7 @@ export class OrdersService {
       const addons = resolveAddons(item.addons, catalog);
       const removedIngredients = resolveRemovedIngredients(
         item.removedIngredients,
-        menuItem.ingredients,
+        dishIngredients(menuItem),
       );
       const key = `${menuItem.id}|${size ?? ''}|${customizationKey(addons, removedIngredients)}`;
       const line = lines.get(key);
@@ -150,6 +154,7 @@ export class OrdersService {
           unitPriceCents: menuItemPriceCents(menuItem, size),
           // Ingredientes da época, como o nome e o preço: vêm sempre do cardápio.
           ingredients: menuItem.ingredients,
+          ingredientQuantities: dishIngredients(menuItem).map((ingredient) => ingredient.quantity),
           removedIngredients,
           addons,
         });

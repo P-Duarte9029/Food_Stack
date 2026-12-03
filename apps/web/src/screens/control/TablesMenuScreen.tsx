@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Check, Pencil, Plus, RotateCcw, Save, Trash2, Undo2 } from 'lucide-react';
 import {
   MAX_TABLES,
+  dishIngredients,
   distinctCategories,
   formatPriceCents,
+  ingredientLabel,
   sameCategory,
   tablesCountSchema,
   type CreateMenuItemInput,
@@ -196,7 +198,7 @@ function MenuSection({
                               Sem ingredientes
                             </span>
                           ) : (
-                            `Ingredientes: ${row.ingredients.join(', ')}`
+                            `Ingredientes: ${dishIngredients(row).map(ingredientLabel).join(', ')}`
                           )}
                         </span>
                       </span>
@@ -295,6 +297,7 @@ export function TablesMenuScreen() {
         priceCents: item.priceCents ?? null,
         sizePrices: item.sizePrices,
         ingredients: item.ingredients,
+        ingredientQuantities: item.ingredientQuantities,
         state: 'added',
       }),
     ),
@@ -335,6 +338,7 @@ export function TablesMenuScreen() {
           priceCents: item.priceCents,
           sizePrices: item.sizePrices,
           ingredients: item.ingredients,
+          ingredientQuantities: item.ingredientQuantities,
         });
         setAdded((current) => current.filter((entry) => entry.tempId !== item.tempId));
       }
@@ -403,7 +407,9 @@ export function TablesMenuScreen() {
                 original.sizes.join('|') === input.sizes.join('|') &&
                 original.priceCents === (input.priceCents ?? null) &&
                 original.sizePrices.join('|') === input.sizePrices.join('|') &&
-                original.ingredients.join('|') === input.ingredients.join('|');
+                original.ingredients.join('|') === input.ingredients.join('|') &&
+                dishIngredients(original).map((ingredient) => ingredient.quantity).join('|') ===
+                  dishIngredients(input).map((ingredient) => ingredient.quantity).join('|');
               setEdited((current) => {
                 const rest = Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
                 return unchanged ? rest : { ...rest, [id]: input };
