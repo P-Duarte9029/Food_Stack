@@ -40,19 +40,21 @@ model Restaurant {
 }
 
 model MenuItem {
-  id           String   @id @default(uuid())
-  restaurantId String
-  name         String
-  category     String
+  id                   String   @id @default(uuid())
+  restaurantId         String
+  name                 String
+  category             String
   // Vazio = prato sem variação de tamanho (pratos antigos).
-  sizes        String[] @default([])
+  sizes                String[] @default([])
   // Preço em centavos. Sem tamanhos vale priceCents; com tamanhos, sizePrices traz um
   // preço por tamanho, na mesma ordem de sizes. Nulo/vazio em pratos anteriores ao preço.
-  priceCents   Int?
-  sizePrices   Int[]    @default([])
+  priceCents           Int?
+  sizePrices           Int[]    @default([])
   // Ingredientes do prato; vazio nos pratos anteriores a este registro (sem backfill).
-  ingredients  String[] @default([])
-  createdAt    DateTime @default(now())
+  ingredients          String[] @default([])
+  // Quantidade de cada ingrediente, na mesma ordem de ingredients; ausente = 1 (pratos antigos).
+  ingredientQuantities Int[]    @default([])
+  createdAt            DateTime @default(now())
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id])
 
@@ -145,19 +147,22 @@ model GuestCheck {
 }
 
 model OrderItem {
-  id                 String   @id @default(uuid())
-  orderId            String
-  menuItemId         String
-  name               String
+  id                   String   @id @default(uuid())
+  orderId              String
+  menuItemId           String
+  name                 String
   // Tamanho escolhido; nulo em pratos sem tamanhos e em pedidos antigos.
-  size               String?
-  quantity           Int
+  size                 String?
+  quantity             Int
   // Preço unitário da época, em centavos; nulo em pratos sem preço e em pedidos antigos.
-  unitPriceCents     Int?
+  unitPriceCents       Int?
   // Ingredientes da época, copiados do cardápio pelo servidor; vazio em pedidos antigos.
-  ingredients        String[] @default([])
+  ingredients          String[] @default([])
+  // Quantidade de cada ingrediente da época, na ordem de ingredients; ausente = 1.
+  ingredientQuantities Int[]    @default([])
   // Ingredientes que o cliente pediu para tirar (do prato); vazio em pedidos antigos.
-  removedIngredients String[] @default([])
+  // Repetir o nome tira mais de uma unidade (2x Queijo = ["Queijo", "Queijo"]).
+  removedIngredients   String[] @default([])
 
   order  Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   addons OrderItemAddon[]

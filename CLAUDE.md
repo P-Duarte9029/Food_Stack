@@ -511,8 +511,18 @@ Estrutura e convenções do scaffold:
   caixa/acento); a leitura (`menuItemSchema`) tolera pratos antigos sem ingredientes (lista
   vazia, sem backfill), que o Controle marca como "Sem ingredientes". `order_items.ingredients`
   guarda os ingredientes da época, copiados do cardápio pelo servidor (o que o cliente enviar é
-  ignorado); a cozinha os mostra em cada item do card só quando o cozinheiro aperta "Ver ingredientes" (itens com alteração não repetem a lista: mostram só as adições e remoções) (botão pequeno por card, no rodapé entre o status e a ação; fechado por padrão). No Controle são digitados separados por
-  vírgula, como os tamanhos.
+  ignorado); a cozinha os mostra em cada item do card só quando o cozinheiro aperta "Ver ingredientes" (itens com alteração não repetem a lista: mostram só as adições e remoções) (botão pequeno por card, no rodapé entre o status e a ação; fechado por padrão). No Controle, o cadastro
+  (`DishForm`) é uma lista com nome e quantidade de cada ingrediente (veja a quantidade abaixo).
+- Quantidade do ingrediente: `menu_items.ingredientQuantities` (`Int[]`, default vazio) acompanha
+  `ingredients` na mesma ordem, como `sizePrices`; ausente vale 1 (pratos e pedidos antigos, sem
+  backfill). Salvar prato aceita `ingredientQuantities` (1 a `MAX_INGREDIENT_QUANTITY` = 20, vazio ou
+  do tamanho de `ingredients`); o servidor grava sempre a lista completa e copia para
+  `order_items.ingredientQuantities` (snapshot). `dishIngredients` e `ingredientLabel` (shared) são a
+  fonte do "2x Queijo". Remoção parcial: `removedIngredients` repete o nome para tirar mais de uma
+  unidade (2x Queijo = ["Queijo", "Queijo"]), sem coluna nova; o servidor recusa tirar mais do que o
+  prato leva (`resolveRemovedIngredients`). `orderItemRemovals` agrupa ("2x Queijo") e
+  `orderItemKeptIngredients` devolve o que sobra com a quantidade. Remover ingrediente continua sem
+  mudar o preço. Na aba "Tirar ingredientes" o atendente reduz cada ingrediente de N até 0.
 - Adicionais e remoção de ingredientes: o catálogo de adicionais é do restaurante (`addons`:
   nome único ignorando caixa/acento, `priceCents`) e vale para qualquer prato. `/addons`: leitura
   para todos os papéis, escrita só do gerente, com evento `REALTIME_EVENTS.addonsChanged`; no

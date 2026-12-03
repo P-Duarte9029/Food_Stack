@@ -9,7 +9,11 @@ const unit = (overrides: Partial<CustomUnit> = {}): CustomUnit => ({
     name: 'Burger',
     size: null,
     priceCents: 3000,
-    ingredients: ['Pão', 'Carne', 'Cebola'],
+    ingredients: [
+      { name: 'Pão', quantity: 1 },
+      { name: 'Carne', quantity: 1 },
+      { name: 'Cebola', quantity: 1 },
+    ],
   },
   addons: [{ addonId: 'a1', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 }],
   removedIngredients: ['Cebola'],

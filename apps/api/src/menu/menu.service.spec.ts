@@ -13,6 +13,7 @@ const input = {
   priceCents: null,
   sizePrices: [2000, 3000],
   ingredients: ['Batata', 'Sal'],
+  ingredientQuantities: [2, 1],
 };
 
 function setup(updated: number) {
@@ -65,8 +66,18 @@ describe('MenuService preços', () => {
       priceCents: 1250,
       sizePrices: [],
       ingredients: ['Leite'],
+      ingredientQuantities: [],
     });
     expect(create.mock.calls[0]?.[0].data).toMatchObject({ priceCents: 1250, sizePrices: [] });
+  });
+
+  it('completa a quantidade dos ingredientes com 1 quando o cliente não envia', async () => {
+    const { service, create } = setup(1);
+    await service.create(RESTAURANT_ID, { ...input, ingredientQuantities: [] });
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({
+      ingredients: ['Batata', 'Sal'],
+      ingredientQuantities: [1, 1],
+    });
   });
 
   it('grava os ingredientes no cadastro e na edição', async () => {

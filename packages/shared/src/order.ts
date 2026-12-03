@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { sameName } from './menu';
+import { dishIngredients, ingredientLabel, sameName, type DishIngredient } from './menu';
 
 export const orderStatusSchema = z.enum(['placed', 'in_preparation', 'ready', 'delivered']);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
@@ -32,6 +32,8 @@ export const orderItemSchema = z.object({
   // ingredientes retirados (do prato). Ausentes em pedidos antigos.
   addons: z.array(orderItemAddonSchema).optional(),
   removedIngredients: z.array(z.string().min(1)).optional(),
+  // Quantidade de cada ingrediente da época, na ordem de `ingredients` (gravada pelo servidor).
+  ingredientQuantities: z.array(z.number().int().min(1)).optional(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
 
@@ -79,19 +81,34 @@ export const orderItemAdditions = (item: Customization): string[] =>
     (addon) => `${addon.quantity > 1 ? `${addon.quantity}x ` : ''}${addon.name ?? 'Adicional'}`,
   );
 
-/** Ingredientes que o cliente pediu para tirar do item. */
-export const orderItemRemovals = (item: Customization): string[] => [
-  ...(item.removedIngredients ?? []),
-];
+/** Remoções por ingrediente: repetir o nome tira mais de uma unidade dele. */
+const groupRemovals = (names: readonly string[] = []): DishIngredient[] => {
+  const groups: DishIngredient[] = [];
+  for (const name of names) {
+    const group = groups.find((entry) => sameName(entry.name, name));
+    if (group) group.quantity += 1;
+    else groups.push({ name, quantity: 1 });
+  }
+  return groups;
+};
 
-/** Ingredientes do prato que seguem no item, depois das remoções. */
+/** Ingredientes que o cliente pediu para tirar do item, com a quantidade: ["2x Queijo", "Cebola"]. */
+export const orderItemRemovals = (item: Customization): string[] =>
+  groupRemovals(item.removedIngredients).map(ingredientLabel);
+
+/** Ingredientes do prato que seguem no item, com a quantidade que sobra depois das remoções. */
 export const orderItemKeptIngredients = (item: {
   ingredients?: readonly string[];
+  ingredientQuantities?: readonly number[];
   removedIngredients?: readonly string[];
-}): string[] =>
-  (item.ingredients ?? []).filter(
-    (ingredient) => !(item.removedIngredients ?? []).some((removed) => sameName(removed, ingredient)),
-  );
+}): string[] => {
+  const removals = groupRemovals(item.removedIngredients);
+  return dishIngredients(item).flatMap(({ name, quantity }) => {
+    const removed = removals.find((entry) => sameName(entry.name, name))?.quantity ?? 0;
+    const kept = quantity - removed;
+    return kept > 0 ? [ingredientLabel({ name, quantity: kept })] : [];
+  });
+};
 
 /** Personalização do item para as telas: ["+ 2x Bacon extra", "Sem cebola"]. */
 export const orderItemExtras = (item: Customization): string[] => [

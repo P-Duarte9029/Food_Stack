@@ -1,5 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
-import { MAX_ADDON_QUANTITY, sameName, type OrderItemAddon } from '@food-stack/shared';
+import {
+  MAX_ADDON_QUANTITY,
+  sameName,
+  type DishIngredient,
+  type OrderItemAddon,
+} from '@food-stack/shared';
 
 export interface CatalogAddon {
   id: string;
@@ -38,18 +43,27 @@ export function resolveAddons(
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
-/** Ingredientes retirados, na grafia do prato e na ordem dele; só valem os que o prato tem. */
+/**
+ * Ingredientes retirados, na grafia do prato e na ordem dele. Repetir o nome tira mais de uma
+ * unidade (2x Queijo = ["Queijo", "Queijo"]), até a quantidade que o prato leva.
+ */
 export function resolveRemovedIngredients(
   requested: readonly string[] | undefined,
-  dishIngredients: readonly string[],
+  dishIngredients: readonly DishIngredient[],
 ): string[] {
   const wanted = requested ?? [];
   for (const name of wanted) {
-    if (!dishIngredients.some((ingredient) => sameName(ingredient, name))) {
+    if (!dishIngredients.some((ingredient) => sameName(ingredient.name, name))) {
       throw new BadRequestException('Ingrediente inexistente neste prato');
     }
   }
-  return dishIngredients.filter((ingredient) => wanted.some((name) => sameName(ingredient, name)));
+  return dishIngredients.flatMap(({ name, quantity }) => {
+    const count = wanted.filter((entry) => sameName(entry, name)).length;
+    if (count > quantity) {
+      throw new BadRequestException(`O prato leva só ${quantity} de ${name}`);
+    }
+    return Array<string>(count).fill(name);
+  });
 }
 
 /** Itens iguais (mesma personalização) viram uma linha só, com as quantidades somadas. */
