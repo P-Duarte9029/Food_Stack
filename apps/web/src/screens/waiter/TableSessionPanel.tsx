@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { CloudOff, DoorClosed, DoorOpen } from 'lucide-react';
-import { CUSTOMER_NAME_MAX_LENGTH, customerNameSchema } from '@food-stack/shared';
+import {
+  CUSTOMER_NAME_MAX_LENGTH,
+  canCloseTableSession,
+  customerNameSchema,
+} from '@food-stack/shared';
+import { useAuth } from '../../auth/auth-store';
 import { submitOpenTable, useOutbox } from '../../offline/outbox';
 import { useIsConnected } from '../../realtime/socket';
 import { closeCheck, closeTableSession } from '../../table-sessions/table-sessions-store';
@@ -88,6 +93,8 @@ function OpenTableSummary({
 }) {
   const connected = useIsConnected();
   const outbox = useOutbox();
+  const { user } = useAuth();
+  const canClose = canCloseTableSession(session, user);
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,7 +160,11 @@ function OpenTableSummary({
       )}
 
       <div className="mt-4 border-t border-slate-200 pt-4">
-        {confirming === null ? (
+        {!canClose ? (
+          <p className="text-sm text-slate-600">
+            Só quem abriu a mesa ou o gerente pode fechar a mesa e as comandas.
+          </p>
+        ) : confirming === null ? (
           <div className="flex flex-wrap gap-2">
             {activeCheck && (
               <button
@@ -214,7 +225,7 @@ function OpenTableSummary({
             </div>
           </div>
         )}
-        {confirming === null && (checkBlocked ?? tableBlocked) && (
+        {canClose && confirming === null && (checkBlocked ?? tableBlocked) && (
           <p className="mt-2 text-sm text-slate-600">{checkBlocked ?? tableBlocked}</p>
         )}
       </div>

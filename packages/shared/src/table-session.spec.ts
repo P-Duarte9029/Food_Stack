@@ -3,6 +3,7 @@ import { createOrderInputSchema, orderSchema } from './order';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
   addGuestCheckInputSchema,
+  canCloseTableSession,
   openTableSessionInputSchema,
   tableSessionSchema,
 } from './table-session';
@@ -111,5 +112,38 @@ describe('autor do pedido', () => {
       createdById: 'outro',
     });
     expect('createdById' in parsed).toBe(false);
+  });
+});
+
+describe('canCloseTableSession', () => {
+  const waiter = { id: 'w1', role: 'waiter' };
+
+  it('quem abriu a mesa fecha', () => {
+    expect(canCloseTableSession({ openedById: 'w1' }, waiter)).toBe(true);
+  });
+
+  it('outro garçom não fecha', () => {
+    expect(canCloseTableSession({ openedById: 'w2' }, waiter)).toBe(false);
+  });
+
+  it('o gerente fecha qualquer mesa, inclusive a sem autor', () => {
+    const manager = { id: 'm1', role: 'manager' };
+    expect(canCloseTableSession({ openedById: 'w2' }, manager)).toBe(true);
+    expect(canCloseTableSession({ openedById: null }, manager)).toBe(true);
+  });
+
+  it('mesa sem autor não é fechada por garçom, e sem usuário ninguém fecha', () => {
+    expect(canCloseTableSession({ openedById: null }, waiter)).toBe(false);
+    expect(canCloseTableSession({ openedById: 'w1' }, null)).toBe(false);
+  });
+
+  it('mesa antiga lida sem openedById vira nula', () => {
+    const parsed = tableSessionSchema.parse({
+      id: 's1',
+      table: 1,
+      customerName: 'Ana',
+      openedAt: '2026-11-25T12:00:00.000Z',
+    });
+    expect(parsed.openedById).toBeNull();
   });
 });
