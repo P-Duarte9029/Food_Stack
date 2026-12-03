@@ -31,7 +31,8 @@ const openSession = sessionWith(['check-1']);
 function setup(prisma: Record<string, unknown>) {
   const publish = vi.fn();
   const service = new OrdersService(
-    prisma as unknown as PrismaService,
+    // Sem catálogo de adicionais por padrão.
+    { addon: { findMany: vi.fn().mockResolvedValue([]) }, ...prisma } as unknown as PrismaService,
     { publish } as unknown as RealtimeGateway,
   );
   return { service, publish };
@@ -48,7 +49,18 @@ describe('toOrder', () => {
       createdById: null,
       createdByName: null,
       notes: null,
-      items: [{ menuItemId: 'm1', name: 'Pudim', size: null, quantity: 2, unitPriceCents: null, ingredients: [] }],
+      items: [
+        {
+          menuItemId: 'm1',
+          name: 'Pudim',
+          size: null,
+          quantity: 2,
+          unitPriceCents: null,
+          ingredients: [],
+          removedIngredients: [],
+          addons: [],
+        },
+      ],
     });
   });
 
@@ -151,7 +163,16 @@ describe('OrdersService.create', () => {
     const order = await service.create(DEFAULT_RESTAURANT_ID, USER_ID, input);
 
     expect(create.mock.calls[0]?.[0].data.items.create).toEqual([
-      { menuItemId: 'm1', name: 'Pudim', size: null, quantity: 2, unitPriceCents: null, ingredients: [] },
+      {
+        menuItemId: 'm1',
+        name: 'Pudim',
+        size: null,
+        quantity: 2,
+        unitPriceCents: null,
+        ingredients: [],
+        removedIngredients: [],
+        addons: { create: [] },
+      },
     ]);
     expect(create.mock.calls[0]?.[0].data.tableSessionId).toBe('session-1');
     expect(create.mock.calls[0]?.[0].data.checkId).toBe('check-1');
@@ -216,6 +237,8 @@ describe('OrdersService.create (tamanhos)', () => {
         quantity: 2,
         unitPriceCents: 2500,
         ingredients: ['Batata', 'Sal'],
+        removedIngredients: [],
+        addons: { create: [] },
       },
       {
         menuItemId: 'm1',
@@ -224,6 +247,8 @@ describe('OrdersService.create (tamanhos)', () => {
         quantity: 2,
         unitPriceCents: 1500,
         ingredients: ['Batata', 'Sal'],
+        removedIngredients: [],
+        addons: { create: [] },
       },
     ]);
   });
@@ -508,5 +533,106 @@ describe('OrdersService.advance (entregue)', () => {
     await expect(service.advance(DEFAULT_RESTAURANT_ID, 'x')).rejects.toThrow(
       'O pedido já foi entregue',
     );
+  });
+});
+
+describe('OrdersService.create (personalização)', () => {
+  const burger = {
+    id: 'm1',
+    name: 'Burger',
+    sizes: [],
+    priceCents: 3000,
+    sizePrices: [],
+    ingredients: ['Pão', 'Carne', 'Cebola'],
+  };
+  const catalog = [
+    { id: 'a1', name: 'Queijo extra', priceCents: 400 },
+    { id: 'a2', name: 'Bacon extra', priceCents: 500 },
+  ];
+
+  const run = (
+    items: Array<{
+      menuItemId: string;
+      name: string;
+      quantity: number;
+      addons?: Array<{ addonId: string; quantity: number; name?: string; unitPriceCents?: number }>;
+      removedIngredients?: string[];
+    }>,
+  ) => {
+    const create = vi.fn().mockResolvedValue(record('placed'));
+    const { service } = setup({
+      restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ tablesCount: 10 }) },
+      tableSession: openSession,
+      menuItem: { findMany: vi.fn().mockResolvedValue([burger]) },
+      addon: { findMany: vi.fn().mockResolvedValue(catalog) },
+      order: { create },
+    });
+    return { create, result: service.create(DEFAULT_RESTAURANT_ID, USER_ID, { table: 3, items }) };
+  };
+  const created = (create: ReturnType<typeof vi.fn>) => create.mock.calls[0]?.[0].data.items.create;
+
+  it('grava adicionais com nome e preço do catálogo, ignorando o que o cliente enviar', async () => {
+    const { create, result } = run([
+      {
+        menuItemId: 'm1',
+        name: 'x',
+        quantity: 1,
+        addons: [{ addonId: 'a2', quantity: 2, name: 'Falso', unitPriceCents: 1 }],
+      },
+    ]);
+    await result;
+    expect(created(create)[0].addons.create).toEqual([
+      { addonId: 'a2', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 },
+    ]);
+  });
+
+  it('grava os ingredientes retirados na grafia e na ordem do prato', async () => {
+    const { create, result } = run([
+      { menuItemId: 'm1', name: 'x', quantity: 1, removedIngredients: ['cebola', 'PAO'] },
+    ]);
+    await result;
+    expect(created(create)[0].removedIngredients).toEqual(['Pão', 'Cebola']);
+  });
+
+  it('unidades com a mesma personalização viram uma linha; diferentes, linhas separadas', async () => {
+    const withCheese = [{ addonId: 'a1', quantity: 1 }];
+    const { create, result } = run([
+      { menuItemId: 'm1', name: 'x', quantity: 1, addons: withCheese },
+      { menuItemId: 'm1', name: 'x', quantity: 1, addons: withCheese },
+      { menuItemId: 'm1', name: 'x', quantity: 1, removedIngredients: ['Cebola'] },
+      { menuItemId: 'm1', name: 'x', quantity: 2 },
+    ]);
+    await result;
+    const lines = created(create);
+    expect(lines).toHaveLength(3);
+    expect(lines.map((line: { quantity: number }) => line.quantity).sort()).toEqual([1, 2, 2]);
+  });
+
+  it('adicional é opcional: pedido sem adicionais nem remoções segue igual', async () => {
+    const { create, result } = run([{ menuItemId: 'm1', name: 'x', quantity: 1 }]);
+    await result;
+    expect(created(create)[0]).toMatchObject({ removedIngredients: [], addons: { create: [] } });
+  });
+
+  it('recusa adicional inexistente, ingrediente que o prato não tem e quantidade acima do limite', async () => {
+    await expect(
+      run([{ menuItemId: 'm1', name: 'x', quantity: 1, addons: [{ addonId: 'zz', quantity: 1 }] }]).result,
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      run([{ menuItemId: 'm1', name: 'x', quantity: 1, removedIngredients: ['Tomate'] }]).result,
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      run([
+        {
+          menuItemId: 'm1',
+          name: 'x',
+          quantity: 1,
+          addons: [
+            { addonId: 'a1', quantity: 6 },
+            { addonId: 'a1', quantity: 6 },
+          ],
+        },
+      ]).result,
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

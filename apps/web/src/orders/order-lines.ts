@@ -8,15 +8,27 @@ export interface MenuLine {
   size: string | null;
   /** Preço unitário do cardápio; nulo em pratos anteriores ao preço. */
   priceCents: number | null;
+  /** Ingredientes do prato, para o atendente poder tirar algum. */
+  ingredients: readonly string[];
 }
 
 export const menuLines = (item: MenuItem): MenuLine[] =>
   item.sizes.length === 0
-    ? [{ key: item.id, menuItemId: item.id, name: item.name, size: null, priceCents: menuItemPriceCents(item, null) }]
+    ? [
+        {
+          key: item.id,
+          menuItemId: item.id,
+          name: item.name,
+          size: null,
+          priceCents: menuItemPriceCents(item, null),
+          ingredients: item.ingredients,
+        },
+      ]
     : item.sizes.map((size) => ({
         key: `${item.id}|${size}`,
         menuItemId: item.id,
         name: item.name,
         size,
         priceCents: menuItemPriceCents(item, size),
+        ingredients: item.ingredients,
       }));

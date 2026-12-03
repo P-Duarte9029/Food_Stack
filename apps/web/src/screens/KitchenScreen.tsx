@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Clock, MessageSquareText } from 'lucide-react';
-import { orderItemLabel, type Order, type OrderStatus } from '@food-stack/shared';
+import { orderItemExtras, orderItemLabel, type Order, type OrderStatus } from '@food-stack/shared';
 import { StatusBadge } from '../components/StatusBadge';
 import { advanceOrder, useOrders } from '../orders/orders-store';
 import { ADVANCE_LABEL, STATUS_LABEL } from '../orders/status';
@@ -30,6 +30,14 @@ function OrderCard({ order }: { order: Order }) {
         {order.items.map((item) => (
           <li key={`${item.menuItemId}|${item.size ?? ''}`} className="break-words">
             <span className="font-bold tabular-nums">{item.quantity}x</span> {orderItemLabel(item)}
+            {orderItemExtras(item).map((extra) => (
+              <span
+                key={extra}
+                className="mt-1 block rounded bg-amber-100 px-2 py-0.5 text-base font-semibold text-amber-900"
+              >
+                {extra}
+              </span>
+            ))}
             {item.ingredients && item.ingredients.length > 0 && (
               <span className="block text-sm font-normal text-slate-700">
                 Ingredientes: {item.ingredients.join(', ')}

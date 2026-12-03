@@ -17,6 +17,13 @@ export interface OrderRecord {
     quantity: number;
     unitPriceCents?: number | null;
     ingredients?: string[];
+    removedIngredients?: string[];
+    addons?: ReadonlyArray<{
+      addonId: string;
+      name: string;
+      unitPriceCents: number;
+      quantity: number;
+    }>;
   }>;
 }
 
@@ -29,12 +36,21 @@ export const toOrder = (record: OrderRecord): Order => ({
   createdById: record.createdById ?? null,
   createdByName: record.createdBy?.name ?? null,
   notes: record.notes ?? null,
-  items: record.items.map(({ menuItemId, name, size, quantity, unitPriceCents, ingredients }) => ({
+  items: record.items.map(
+    ({ menuItemId, name, size, quantity, unitPriceCents, ingredients, removedIngredients, addons }) => ({
     menuItemId,
     name,
     size: size ?? null,
     quantity,
     unitPriceCents: unitPriceCents ?? null,
     ingredients: ingredients ?? [],
-  })),
+    removedIngredients: removedIngredients ?? [],
+    addons: (addons ?? []).map(({ addonId, name, unitPriceCents, quantity }) => ({
+      addonId,
+      name,
+      unitPriceCents,
+      quantity,
+    })),
+  }),
+  ),
 });

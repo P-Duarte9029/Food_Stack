@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { orderItemAddonSchema } from './order';
 
 export const billItemSchema = z.object({
   menuItemId: z.string().min(1),
@@ -7,6 +8,11 @@ export const billItemSchema = z.object({
   quantity: z.number().int().positive(),
   // Preço da época; nulo em pratos sem preço e em pedidos antigos.
   unitPriceCents: z.number().int().nonnegative().nullable(),
+  // Personalização do item (adicionais do catálogo e ingredientes retirados); vazia em pedidos antigos.
+  addons: z
+    .array(orderItemAddonSchema.required({ name: true, unitPriceCents: true }))
+    .default([]),
+  removedIngredients: z.array(z.string().min(1)).default([]),
 });
 export type BillItem = z.infer<typeof billItemSchema>;
 

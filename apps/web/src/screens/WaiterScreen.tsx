@@ -1,21 +1,25 @@
 import { useState } from 'react';
-import { Minus, Plus, Send } from 'lucide-react';
+import { Minus, Plus, Send, SlidersHorizontal, Trash2 } from 'lucide-react';
 import {
   distinctCategories,
   formatPriceCents,
   ORDER_NOTES_MAX_LENGTH,
+  orderItemExtras,
   orderItemLabel,
   orderTotalCents,
   sameCategory,
 } from '@food-stack/shared';
+import { useAddons } from '../restaurant/addons-store';
 import { useMenu, useMenuLoaded, useTablesCount } from '../restaurant/restaurant-store';
 import { CategoryAccordion } from '../components/CategoryAccordion';
 import { AttendantTabs } from '../components/AttendantTabs';
 import { SectionLayout } from '../components/SectionLayout';
+import { customUnitCents, isCustomized, toOrderItem, type CustomUnit } from '../orders/custom-units';
 import { menuLines } from '../orders/order-lines';
 import { submitOrder, type SubmitResult } from '../offline/outbox';
 import { useIsConnected } from '../realtime/socket';
 import { useOpenTables } from '../table-sessions/use-open-tables';
+import { CustomizePanel } from './waiter/CustomizePanel';
 import { TableSessionPanel } from './waiter/TableSessionPanel';
 
 type Quantities = Readonly<Record<string, number>>;
@@ -33,6 +37,9 @@ export function WaiterScreen() {
   const connected = useIsConnected();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [customUnits, setCustomUnits] = useState<readonly CustomUnit[]>([]);
+  const [customizingKey, setCustomizingKey] = useState<string | null>(null);
+  const addons = useAddons();
   const menu = useMenu();
   const menuLoaded = useMenuLoaded();
   const tablesCount = useTablesCount();
@@ -43,11 +50,17 @@ export function WaiterScreen() {
   const activeCheck = session?.checks.find((check) => check.id === checkId) ?? session?.checks[0];
 
   const selected = menu.flatMap(menuLines).filter((line) => (quantities[line.key] ?? 0) > 0);
-  const totalUnits = selected.reduce((sum, line) => sum + (quantities[line.key] ?? 0), 0);
+  const totalUnits =
+    selected.reduce((sum, line) => sum + (quantities[line.key] ?? 0), 0) + customUnits.length;
   const canSend = session !== undefined && totalUnits > 0;
-  const totalCents = orderTotalCents(
-    selected.map((line) => ({ quantity: quantities[line.key] ?? 0, unitPriceCents: line.priceCents })),
-  );
+  const totalCents = orderTotalCents([
+    ...selected.map((line) => ({ quantity: quantities[line.key] ?? 0, unitPriceCents: line.priceCents })),
+    ...customUnits.map((unit) => ({
+      quantity: 1,
+      unitPriceCents: unit.line.priceCents,
+      addons: unit.addons,
+    })),
+  ]);
 
   const change = (key: string, delta: number) =>
     setQuantities((current) => ({ ...current, [key]: Math.max(0, (current[key] ?? 0) + delta) }));
@@ -62,17 +75,22 @@ export function WaiterScreen() {
         tableSessionId: session.id,
         checkId: activeCheck?.id,
         notes: notes.trim() || undefined,
-        items: selected.map((line) => ({
+        items: [
+          ...selected.map((line) => ({
           menuItemId: line.menuItemId,
           name: line.name,
           size: line.size,
           quantity: quantities[line.key] ?? 0,
         })),
+          ...customUnits.map(toOrderItem),
+        ],
       });
       setSentTable(table);
       setSentResult(result);
       setTable(null);
       setQuantities({});
+      setCustomUnits([]);
+      setCustomizingKey(null);
       setNotes('');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Não foi possível enviar o pedido.');
@@ -173,10 +191,11 @@ export function WaiterScreen() {
               const categoryLines = menu
                 .filter((item) => sameCategory(item.category, category))
                 .flatMap(menuLines);
-              const categoryUnits = categoryLines.reduce(
-                (sum, line) => sum + (quantities[line.key] ?? 0),
-                0,
-              );
+              const categoryUnits =
+                categoryLines.reduce((sum, line) => sum + (quantities[line.key] ?? 0), 0) +
+                customUnits.filter((unit) =>
+                  categoryLines.some((line) => line.menuItemId === unit.line.menuItemId),
+                ).length;
               return (
                 <CategoryAccordion
                   key={category}
@@ -191,7 +210,8 @@ export function WaiterScreen() {
                     const quantity = quantities[line.key] ?? 0;
                     const label = orderItemLabel(line);
                     return (
-                      <li key={line.key} className="flex items-center justify-between gap-3 p-3">
+                      <li key={line.key} className="p-3">
+                        <div className="flex items-center justify-between gap-3">
                         <span className="min-w-0 break-words text-slate-900">
                           {line.name}
                           {line.size && (
@@ -202,6 +222,19 @@ export function WaiterScreen() {
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
+                          {(addons.length > 0 || line.ingredients.length > 0) && (
+                            <button
+                              type="button"
+                              aria-label={`Personalizar ${label}`}
+                              aria-expanded={customizingKey === line.key}
+                              onClick={() =>
+                                setCustomizingKey((current) => (current === line.key ? null : line.key))
+                              }
+                              className={`grid size-11 place-items-center rounded-lg border border-slate-300 text-slate-900 ${focusRing}`}
+                            >
+                              <SlidersHorizontal aria-hidden className="size-5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             aria-label={`Remover ${label}`}
@@ -226,6 +259,19 @@ export function WaiterScreen() {
                             <Plus aria-hidden className="size-5" />
                           </button>
                         </span>
+                        </div>
+                        {customizingKey === line.key && (
+                          <CustomizePanel
+                            line={line}
+                            addons={addons}
+                            onAdd={(unit) => {
+                              if (isCustomized(unit)) setCustomUnits((current) => [...current, unit]);
+                              else change(line.key, 1);
+                              setCustomizingKey(null);
+                            }}
+                            onCancel={() => setCustomizingKey(null)}
+                          />
+                        )}
                       </li>
                     );
                   })}
@@ -233,6 +279,40 @@ export function WaiterScreen() {
               );
             })}
           </div>
+          {customUnits.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-base font-bold text-slate-900">Itens personalizados</h3>
+              <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+                {customUnits.map((unit) => {
+                  const cents = customUnitCents(unit);
+                  const label = orderItemLabel(unit.line);
+                  return (
+                    <li key={unit.id} className="flex items-start justify-between gap-3 p-3">
+                      <span className="min-w-0 break-words text-slate-900">
+                        {label}
+                        <span className="block text-sm text-slate-700">
+                          {orderItemExtras(unit).join('; ')}
+                        </span>
+                        <span className="block text-sm text-slate-600">
+                          {cents === null ? 'Sem preço' : formatPriceCents(cents)}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remover ${label} personalizado`}
+                        onClick={() =>
+                          setCustomUnits((current) => current.filter((entry) => entry.id !== unit.id))
+                        }
+                        className={`grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 text-red-700 ${focusRing}`}
+                      >
+                        <Trash2 aria-hidden className="size-5" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </section>
 
         <section aria-labelledby="obs-titulo" className="px-4 pt-8 lg:px-0">

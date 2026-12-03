@@ -2,12 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { buildTableBill, type BillOrder } from './table-bill';
 
 const session = { id: 's1', table: 4 };
-const item = (name: string, quantity: number, unitPriceCents: number | null, size: string | null = null) => ({
+const item = (
+  name: string,
+  quantity: number,
+  unitPriceCents: number | null,
+  size: string | null = null,
+  extras: Partial<Pick<BillOrder['items'][number], 'addons' | 'removedIngredients'>> = {},
+) => ({
   menuItemId: name.toLowerCase(),
   name,
   size,
   quantity,
   unitPriceCents,
+  addons: [],
+  removedIngredients: [],
+  ...extras,
 });
 const order = (checkId: string | null, items: BillOrder['items'], status: BillOrder['status'] = 'delivered'): BillOrder => ({
   checkId,
@@ -85,5 +94,31 @@ describe('buildTableBill', () => {
     expect(bill.checks).toEqual([
       expect.objectContaining({ checkId: null, name: 'Ana', totalCents: 1600 }),
     ]);
+  });
+
+  it('adicionais entram no preço da unidade e personalizações diferentes ficam em linhas separadas', () => {
+    const bacon = [{ addonId: 'a1', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 }];
+    const bill = buildTableBill(session, [groups[0]!], [
+      order('c1', [item('Burger', 1, 3000, null, { addons: bacon })]),
+      order('c1', [item('Burger', 2, 3000, null, { addons: bacon }), item('Burger', 1, 3000)]),
+      order('c1', [item('Burger', 1, 3000, null, { removedIngredients: ['Cebola'] })]),
+    ]);
+    const items = bill.checks[0]!.items;
+    expect(items).toHaveLength(3);
+    expect(items.find((entry) => entry.addons.length > 0)?.quantity).toBe(3);
+    // 3 x (3000 + 2x500) + 3000 + 3000
+    expect(bill.totalCents).toBe(3 * 4000 + 3000 + 3000);
+  });
+
+  it('adicional não muda o preço de um prato sem preço, que segue sinalizado', () => {
+    const bill = buildTableBill(session, [groups[0]!], [
+      order('c1', [
+        item('Pudim', 1, null, null, {
+          addons: [{ addonId: 'a1', name: 'Calda', unitPriceCents: 300, quantity: 1 }],
+        }),
+      ]),
+    ]);
+    expect(bill.hasUnpricedItems).toBe(true);
+    expect(bill.totalCents).toBe(0);
   });
 });

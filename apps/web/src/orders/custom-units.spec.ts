@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { customUnitCents, isCustomized, toOrderItem, type CustomUnit } from './custom-units';
+
+const unit = (overrides: Partial<CustomUnit> = {}): CustomUnit => ({
+  id: 'u1',
+  line: {
+    key: 'm1',
+    menuItemId: 'm1',
+    name: 'Burger',
+    size: null,
+    priceCents: 3000,
+    ingredients: ['Pão', 'Carne', 'Cebola'],
+  },
+  addons: [{ addonId: 'a1', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 }],
+  removedIngredients: ['Cebola'],
+  ...overrides,
+});
+
+describe('customUnitCents', () => {
+  it('soma o prato e os adicionais com quantidade', () => {
+    expect(customUnitCents(unit())).toBe(4000);
+  });
+
+  it('é nulo quando o prato não tem preço', () => {
+    expect(customUnitCents(unit({ line: { ...unit().line, priceCents: null } }))).toBeNull();
+  });
+});
+
+describe('toOrderItem', () => {
+  it('envia só ids e quantidades dos adicionais, sem nome nem preço', () => {
+    expect(toOrderItem(unit())).toEqual({
+      menuItemId: 'm1',
+      name: 'Burger',
+      size: null,
+      quantity: 1,
+      addons: [{ addonId: 'a1', quantity: 2 }],
+      removedIngredients: ['Cebola'],
+    });
+  });
+});
+
+describe('isCustomized', () => {
+  it('exige ao menos um adicional ou uma remoção', () => {
+    expect(isCustomized(unit())).toBe(true);
+    expect(isCustomized(unit({ addons: [] }))).toBe(true);
+    expect(isCustomized(unit({ removedIngredients: [] }))).toBe(true);
+    expect(isCustomized(unit({ addons: [], removedIngredients: [] }))).toBe(false);
+  });
+});

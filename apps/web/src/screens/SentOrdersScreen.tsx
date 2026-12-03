@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, CloudOff, PackageCheck, RotateCw, TriangleAlert, X } from 'lucide-react';
 import {
   formatPriceCents,
+  orderItemDescription,
   orderItemLabel,
   orderTotalCents,
   type Order,
@@ -96,7 +97,7 @@ function SentOrderCard({ order }: { order: Order }) {
         </span>
       </div>
       <p className="mt-1 break-words text-sm text-slate-700">
-        {order.items.map((item) => `${item.quantity}x ${orderItemLabel(item)}`).join(', ')}
+        {order.items.map((item) => `${item.quantity}x ${orderItemDescription(item)}`).join(', ')}
       </p>
       {orderTotalCents(order.items) !== null && (
         <p className="mt-1 text-sm font-semibold text-slate-900">
@@ -148,7 +149,12 @@ function describeQueued(
       return {
         table: entry.input.table,
         customerName: check?.name ?? session?.customerName,
-        summary: entry.input.items.map((item) => `${item.quantity}x ${orderItemLabel(item)}`).join(', '),
+        summary: entry.input.items
+          .map(
+            (item) =>
+              `${item.quantity}x ${orderItemLabel(item)}${item.addons?.length || item.removedIngredients?.length ? ' (personalizado)' : ''}`,
+          )
+          .join(', '),
       };
     }
   }

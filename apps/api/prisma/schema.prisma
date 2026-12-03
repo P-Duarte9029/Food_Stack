@@ -31,6 +31,7 @@ model Restaurant {
   createdAt   DateTime @default(now())
 
   menuItems     MenuItem[]
+  addons        Addon[]
   orders        Order[]
   users         User[]
   tableSessions TableSession[]
@@ -57,6 +58,20 @@ model MenuItem {
 
   @@index([restaurantId])
   @@map("menu_items")
+}
+
+/// Adicional do catálogo do restaurante: vale para qualquer prato.
+model Addon {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  priceCents   Int
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId])
+  @@map("addons")
 }
 
 model Order {
@@ -137,11 +152,30 @@ model OrderItem {
   unitPriceCents Int?
   // Ingredientes da época, copiados do cardápio pelo servidor; vazio em pedidos antigos.
   ingredients    String[] @default([])
+  // Ingredientes que o cliente pediu para tirar (do prato); vazio em pedidos antigos.
+  removedIngredients String[] @default([])
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order  Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  addons OrderItemAddon[]
 
   @@index([orderId])
   @@map("order_items")
+}
+
+/// Adicional escolhido em um item do pedido, com nome e preço da época.
+model OrderItemAddon {
+  id             String @id @default(uuid())
+  orderItemId    String
+  // Referência ao catálogo; sem FK, para o adicional poder ser removido sem afetar pedidos.
+  addonId        String
+  name           String
+  unitPriceCents Int
+  quantity       Int
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([orderItemId])
+  @@map("order_item_addons")
 }
 
 model User {

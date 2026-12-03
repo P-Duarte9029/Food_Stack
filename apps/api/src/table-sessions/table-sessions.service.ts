@@ -67,7 +67,18 @@ export class TableSessionsService {
         checkId: true,
         status: true,
         items: {
-          select: { menuItemId: true, name: true, size: true, quantity: true, unitPriceCents: true },
+          select: {
+            menuItemId: true,
+            name: true,
+            size: true,
+            quantity: true,
+            unitPriceCents: true,
+            removedIngredients: true,
+            addons: {
+              select: { addonId: true, name: true, unitPriceCents: true, quantity: true },
+              orderBy: { name: 'asc' },
+            },
+          },
         },
       },
     });

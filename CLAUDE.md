@@ -473,8 +473,8 @@ Estrutura e convenções do scaffold:
 - Todo serviço recebe o `restaurantId` do usuário logado; o restaurante padrão
   e o primeiro gerente (`SEED_MANAGER_*` no `.env`) são criados por
   `bootstrap.service.ts`.
-- Telas: `#/atendente`, `#/cozinha` e `#/controle`. O controle tem três seções
-  (`SubNav`): `#/controle/cardapio` (mesas e cardápio, padrão), `#/controle/equipe` e
+- Telas: `#/atendente`, `#/cozinha` e `#/controle`. O controle tem quatro seções
+  (`SubNav`): `#/controle/cardapio` (mesas e cardápio, padrão), `#/controle/adicionais`, `#/controle/equipe` e
   `#/controle/historico`. Só mesas e cardápio têm rascunho; enquanto houver alteração
   não salva, `navigation/unsaved-changes.ts` impede qualquer troca de URL.
   Layout: container único `max-w-7xl` (`components/layout.ts`); telas com seções
@@ -509,6 +509,23 @@ Estrutura e convenções do scaffold:
   guarda os ingredientes da época, copiados do cardápio pelo servidor (o que o cliente enviar é
   ignorado); a cozinha os mostra em cada item do card. No Controle são digitados separados por
   vírgula, como os tamanhos.
+- Adicionais e remoção de ingredientes: o catálogo de adicionais é do restaurante (`addons`:
+  nome único ignorando caixa/acento, `priceCents`) e vale para qualquer prato. `/addons`: leitura
+  para todos os papéis, escrita só do gerente, com evento `REALTIME_EVENTS.addonsChanged`; no
+  Controle é a seção `#/controle/adicionais` (`AddonsSection`, salva na hora, sem rascunho) e o
+  catálogo fica em cache local (`restaurant/addons-store.ts`) para o atendente usar offline.
+  No pedido, cada item pode levar `addons` (`{ addonId, quantity }`, até `MAX_ADDON_QUANTITY` por
+  adicional) e `removedIngredients` (só ingredientes do próprio prato); ambos opcionais. O servidor
+  resolve nome e preço pelo catálogo e valida tudo (`orders/order-customization.ts`); o que o
+  cliente enviar de nome/preço é ignorado. Persistência: `order_item_addons` (nome e preço da época,
+  `addonId` sem FK, para o adicional poder ser removido sem afetar pedidos) e
+  `order_items.removedIngredients`; pedidos antigos ficam sem ambos (sem backfill). A
+  personalização é por unidade: o atendente monta cada unidade em `CustomizePanel` (`CustomUnit`,
+  `orders/custom-units.ts`) e o servidor junta as idênticas numa linha só, com a quantidade somada.
+  Preço da unidade = prato + adicionais (`orderItemUnitCents`, shared), usado por `orderTotalCents`,
+  pelo consumo ao fechar e pelas telas; remover ingrediente não muda o preço. Texto da
+  personalização vem de `orderItemExtras`/`orderItemDescription` (shared): a cozinha destaca
+  "+ 2x Bacon extra" e "Sem cebola" em cada item.
 - Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos, preços e ingredientes; pedidos
   já feitos guardam o nome da época. No Controle a edição entra no rascunho (`edited`,
   badge "Editado") e só vai ao servidor em "Salvar"; editar de volta aos valores originais
