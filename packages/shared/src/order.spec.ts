@@ -3,8 +3,12 @@ import {
   createOrderInputSchema,
   nextOrderStatus,
   ORDER_NOTES_MAX_LENGTH,
+  orderItemAdditions,
   orderItemDescription,
   orderItemExtras,
+  orderItemIsCustomized,
+  orderItemKeptIngredients,
+  orderItemRemovals,
   orderItemLabel,
   orderItemUnitCents,
   orderTotalCents,
@@ -128,5 +132,39 @@ describe('adicionais e remoções no item', () => {
       items: [{ menuItemId: 'm1', name: 'Burger', quantity: 1, addons: [{ addonId: 'a1', quantity: 10 }] }],
     });
     expect(tooMany.success).toBe(false);
+  });
+});
+
+describe('personalização separada em adições e remoções', () => {
+  const item = {
+    addons: [
+      { name: 'Bacon extra', quantity: 2 },
+      { name: 'Queijo extra', quantity: 1 },
+    ],
+    removedIngredients: ['Cebola'],
+  };
+
+  it('separa o que foi adicionado do que foi tirado', () => {
+    expect(orderItemAdditions(item)).toEqual(['2x Bacon extra', 'Queijo extra']);
+    expect(orderItemRemovals(item)).toEqual(['Cebola']);
+  });
+
+  it('o texto único continua igual', () => {
+    expect(orderItemExtras(item)).toEqual(['+ 2x Bacon extra', '+ Queijo extra', 'Sem Cebola']);
+  });
+
+  it('os ingredientes que ficam não incluem os retirados (ignorando caixa e acento)', () => {
+    expect(
+      orderItemKeptIngredients({ ingredients: ['Pão', 'Carne', 'Cebola'], removedIngredients: ['cebola'] }),
+    ).toEqual(['Pão', 'Carne']);
+    expect(orderItemKeptIngredients({ ingredients: ['Pão'] })).toEqual(['Pão']);
+    expect(orderItemKeptIngredients({})).toEqual([]);
+  });
+
+  it('reconhece item personalizado', () => {
+    expect(orderItemIsCustomized(item)).toBe(true);
+    expect(orderItemIsCustomized({ removedIngredients: ['Cebola'] })).toBe(true);
+    expect(orderItemIsCustomized({ addons: [], removedIngredients: [] })).toBe(false);
+    expect(orderItemIsCustomized({})).toBe(false);
   });
 });

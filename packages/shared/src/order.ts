@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sameName } from './menu';
 
 export const orderStatusSchema = z.enum(['placed', 'in_preparation', 'ready', 'delivered']);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
@@ -67,16 +68,40 @@ export const orderTotalCents = (
   return total;
 };
 
-/** Personalização do item para as telas: ["+ 2x Bacon extra", "Sem cebola"]. */
-export const orderItemExtras = (item: {
+interface Customization {
   addons?: readonly { name?: string; quantity: number }[];
   removedIngredients?: readonly string[];
-}): string[] => [
-  ...(item.addons ?? []).map(
-    (addon) => `+ ${addon.quantity > 1 ? `${addon.quantity}x ` : ''}${addon.name ?? 'Adicional'}`,
-  ),
-  ...(item.removedIngredients ?? []).map((ingredient) => `Sem ${ingredient}`),
+}
+
+/** Adicionais do item: ["2x Bacon extra", "Queijo extra"]. */
+export const orderItemAdditions = (item: Customization): string[] =>
+  (item.addons ?? []).map(
+    (addon) => `${addon.quantity > 1 ? `${addon.quantity}x ` : ''}${addon.name ?? 'Adicional'}`,
+  );
+
+/** Ingredientes que o cliente pediu para tirar do item. */
+export const orderItemRemovals = (item: Customization): string[] => [
+  ...(item.removedIngredients ?? []),
 ];
+
+/** Ingredientes do prato que seguem no item, depois das remoções. */
+export const orderItemKeptIngredients = (item: {
+  ingredients?: readonly string[];
+  removedIngredients?: readonly string[];
+}): string[] =>
+  (item.ingredients ?? []).filter(
+    (ingredient) => !(item.removedIngredients ?? []).some((removed) => sameName(removed, ingredient)),
+  );
+
+/** Personalização do item para as telas: ["+ 2x Bacon extra", "Sem cebola"]. */
+export const orderItemExtras = (item: Customization): string[] => [
+  ...orderItemAdditions(item).map((addition) => `+ ${addition}`),
+  ...orderItemRemovals(item).map((ingredient) => `Sem ${ingredient}`),
+];
+
+/** O item tem ao menos um adicional ou uma remoção. */
+export const orderItemIsCustomized = (item: Customization): boolean =>
+  (item.addons?.length ?? 0) > 0 || (item.removedIngredients?.length ?? 0) > 0;
 
 /** Item em uma linha de texto: "Batata frita (Grande) (+ Bacon extra; Sem sal)". */
 export const orderItemDescription = (
