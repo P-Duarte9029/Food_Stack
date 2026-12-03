@@ -158,6 +158,11 @@ export function HistoryScreen() {
                       Atendente: {order.createdByName}
                     </p>
                   )}
+                  {order.advancedByName && (
+                    <p className="mt-1 break-words text-sm text-slate-600">
+                      Cozinha: {order.advancedByName}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

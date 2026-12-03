@@ -53,6 +53,7 @@ const orderInclude = {
   tableSession: { select: { customerName: true } },
   check: { select: { name: true } },
   createdBy: { select: { name: true } },
+  advancedBy: { select: { name: true } },
 } satisfies Prisma.OrderInclude;
 
 @Injectable()
@@ -221,7 +222,8 @@ export class OrdersService {
     return toOrder(existing);
   }
 
-  async advance(restaurantId: string, id: string): Promise<Order> {
+  /** Avança o status um passo e registra quem avançou (o nome aparece no histórico). */
+  async advance(restaurantId: string, user: { id: string }, id: string): Promise<Order> {
     const current = await this.prisma.order.findFirst({
       where: { id, restaurantId },
       select: { status: true },
@@ -237,7 +239,7 @@ export class OrdersService {
 
     const { count } = await this.prisma.order.updateMany({
       where: { id, restaurantId, status: current.status },
-      data: { status: next },
+      data: { status: next, advancedById: user.id },
     });
     if (count === 0) throw new ConflictException('O status do pedido mudou, atualize a tela');
 

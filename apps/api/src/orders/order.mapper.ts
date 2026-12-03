@@ -8,6 +8,7 @@ export interface OrderRecord {
   createdById?: string | null;
   notes?: string | null;
   createdBy?: { name: string } | null;
+  advancedBy?: { name: string } | null;
   tableSession?: { customerName: string } | null;
   check?: { name: string } | null;
   items: ReadonlyArray<{
@@ -35,6 +36,7 @@ export const toOrder = (record: OrderRecord): Order => ({
   customerName: record.check?.name ?? record.tableSession?.customerName ?? null,
   createdById: record.createdById ?? null,
   createdByName: record.createdBy?.name ?? null,
+  advancedByName: record.advancedBy?.name ?? null,
   notes: record.notes ?? null,
   items: record.items.map(
     ({ menuItemId, name, size, quantity, unitPriceCents, ingredients, removedIngredients, addons }) => ({

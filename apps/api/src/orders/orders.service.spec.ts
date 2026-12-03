@@ -48,6 +48,7 @@ describe('toOrder', () => {
       customerName: null,
       createdById: null,
       createdByName: null,
+      advancedByName: null,
       notes: null,
       items: [
         {
@@ -80,6 +81,11 @@ describe('toOrder (atendente)', () => {
     const order = toOrder(record('placed'));
     expect(order.createdById).toBeNull();
     expect(order.createdByName).toBeNull();
+  });
+
+  it('expõe quem avançou o status; pedidos antigos ficam sem nome', () => {
+    expect(toOrder({ ...record('ready'), advancedBy: { name: 'Bia' } }).advancedByName).toBe('Bia');
+    expect(toOrder(record('placed')).advancedByName).toBeNull();
   });
 });
 
@@ -400,14 +406,14 @@ describe('OrdersService.create (reenvio idempotente)', () => {
 describe('OrdersService.advance', () => {
   it('lança NotFound para pedido inexistente', async () => {
     const { service } = setup({ order: { findFirst: vi.fn().mockResolvedValue(null) } });
-    await expect(service.advance(DEFAULT_RESTAURANT_ID, 'x')).rejects.toThrow(NotFoundException);
+    await expect(service.advance(DEFAULT_RESTAURANT_ID, { id: 'cook-1' }, 'x')).rejects.toThrow(NotFoundException);
   });
 
   it('lança Conflict quando o pedido já está pronto', async () => {
     const { service } = setup({
       order: { findFirst: vi.fn().mockResolvedValue({ status: 'ready' }) },
     });
-    await expect(service.advance(DEFAULT_RESTAURANT_ID, 'x')).rejects.toThrow(ConflictException);
+    await expect(service.advance(DEFAULT_RESTAURANT_ID, { id: 'cook-1' }, 'x')).rejects.toThrow(ConflictException);
   });
 
   it('lança Conflict quando outro cliente mudou o status antes', async () => {
@@ -417,21 +423,26 @@ describe('OrdersService.advance', () => {
         updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
     });
-    await expect(service.advance(DEFAULT_RESTAURANT_ID, 'x')).rejects.toThrow(ConflictException);
+    await expect(service.advance(DEFAULT_RESTAURANT_ID, { id: 'cook-1' }, 'x')).rejects.toThrow(ConflictException);
   });
 
-  it('avança o status e publica order:updated', async () => {
+  it('avança o status, grava quem avançou e publica order:updated', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const { service, publish } = setup({
       order: {
         findFirst: vi.fn().mockResolvedValue({ status: 'placed' }),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        updateMany,
         findUniqueOrThrow: vi.fn().mockResolvedValue(record('in_preparation')),
       },
     });
 
-    const order = await service.advance(DEFAULT_RESTAURANT_ID, 'order-1');
+    const order = await service.advance(DEFAULT_RESTAURANT_ID, { id: 'cook-1' }, 'order-1');
 
     expect(order.status).toBe('in_preparation');
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'order-1', restaurantId: DEFAULT_RESTAURANT_ID, status: 'placed' },
+      data: { status: 'in_preparation', advancedById: 'cook-1' },
+    });
     expect(publish).toHaveBeenCalledWith(DEFAULT_RESTAURANT_ID, REALTIME_EVENTS.orderUpdated, order);
   });
 });
@@ -530,7 +541,7 @@ describe('OrdersService.advance (entregue)', () => {
     const { service } = setup({
       order: { findFirst: vi.fn().mockResolvedValue({ status: 'delivered' }) },
     });
-    await expect(service.advance(DEFAULT_RESTAURANT_ID, 'x')).rejects.toThrow(
+    await expect(service.advance(DEFAULT_RESTAURANT_ID, { id: 'cook-1' }, 'x')).rejects.toThrow(
       'O pedido já foi entregue',
     );
   });

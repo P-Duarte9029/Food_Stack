@@ -38,6 +38,6 @@ export class OrdersController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<Order> {
-    return this.orders.advance(user.restaurantId, id);
+    return this.orders.advance(user.restaurantId, user, id);
   }
 }
