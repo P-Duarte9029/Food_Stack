@@ -507,7 +507,7 @@ Estrutura e convenções do scaffold:
   caixa/acento); a leitura (`menuItemSchema`) tolera pratos antigos sem ingredientes (lista
   vazia, sem backfill), que o Controle marca como "Sem ingredientes". `order_items.ingredients`
   guarda os ingredientes da época, copiados do cardápio pelo servidor (o que o cliente enviar é
-  ignorado); a cozinha os mostra em cada item do card. No Controle são digitados separados por
+  ignorado); a cozinha os mostra em cada item do card só quando o cozinheiro aperta "Ver ingredientes" (itens com alteração não repetem a lista: mostram só as adições e remoções) (botão pequeno por card, no rodapé entre o status e a ação; fechado por padrão). No Controle são digitados separados por
   vírgula, como os tamanhos.
 - Adicionais e remoção de ingredientes: o catálogo de adicionais é do restaurante (`addons`:
   nome único ignorando caixa/acento, `priceCents`) e vale para qualquer prato. `/addons`: leitura
@@ -530,7 +530,7 @@ Estrutura e convenções do scaffold:
   personalização vem de `orderItemExtras`/`orderItemDescription` (shared). Na cozinha, o item
   alterado ganha faixa lateral e fundo, o card ganha o selo "Com alterações", e as adições
   (`orderItemAdditions`, verde, ícone `+` e os nomes numa linha só, separados por vírgula, sem rótulo) e remoções (`orderItemRemovals`,
-  vermelho, ícone `−` e a palavra "TIRAR") aparecem em linhas grandes, com ícone além da cor; a linha de
+  vermelho, ícone `−` e só o nome do ingrediente; "Tirar" fica só para leitor de tela) aparecem em linhas grandes, com ícone além da cor; a linha de
   ingredientes mostra só os que ficam (`orderItemKeptIngredients`) e, com quantidade maior que 1,
   avisa que a alteração vale para cada unidade.
 - Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos, preços e ingredientes; pedidos
