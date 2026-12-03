@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, MessageSquareText, Minus, PencilLine, Plus } from 'lucide-react';
+import { ChevronDown, Clock, MessageSquareText, Minus, PencilLine, Plus } from 'lucide-react';
 import {
   orderItemAdditions,
   orderItemIsCustomized,
@@ -18,9 +18,8 @@ import { useElapsedMinutes } from '../orders/useElapsedMinutes';
 const COLUMNS: readonly OrderStatus[] = ['placed', 'in_preparation', 'ready'];
 
 const changeRow = 'flex items-center gap-2 rounded-md px-2 py-1 text-lg font-bold';
-const changeTag = 'text-sm font-extrabold uppercase tracking-wide';
 
-/** Adições ("+ nome, nome", numa linha só) e remoções ("TIRAR nome") do item, com ícone e cor, para o cozinheiro não perder nenhuma. */
+/** Adições ("+ nome, nome", numa linha só) e remoções ("− nome", vermelho) do item, com ícone e cor, para o cozinheiro não perder nenhuma. */
 function ItemChanges({ item }: { item: OrderItem }) {
   const additions = orderItemAdditions(item);
   const removals = orderItemRemovals(item);
@@ -40,8 +39,10 @@ function ItemChanges({ item }: { item: OrderItem }) {
           {removals.map((removal) => (
             <li key={removal} className={`${changeRow} bg-red-100 text-red-900`}>
               <Minus aria-hidden className="size-5 shrink-0" />
-              <span className={changeTag}>Tirar</span>
-              <span className="min-w-0 break-words">{removal}</span>
+              <span className="min-w-0 break-words">
+                <span className="sr-only">Tirar: </span>
+                {removal}
+              </span>
             </li>
           ))}
         </ul>
@@ -62,6 +63,11 @@ function OrderCard({ order }: { order: Order }) {
   const action =
     order.status === 'placed' || order.status === 'in_preparation' ? ADVANCE_LABEL[order.status] : null;
   const hasChanges = order.items.some(orderItemIsCustomized);
+  const [showIngredients, setShowIngredients] = useState(false);
+  // Item alterado já mostra o que muda no topo; a lista de ingredientes só vale para os demais.
+  const hasIngredients = order.items.some(
+    (item) => !orderItemIsCustomized(item) && orderItemKeptIngredients(item).length > 0,
+  );
 
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -95,7 +101,7 @@ function OrderCard({ order }: { order: Order }) {
                 <span className="font-bold tabular-nums">{item.quantity}x</span> {orderItemLabel(item)}
               </span>
               {customized && <ItemChanges item={item} />}
-              {kept.length > 0 && (
+              {showIngredients && !customized && kept.length > 0 && (
                 <span className="mt-1 block text-sm font-normal text-slate-700">
                   Ingredientes: {kept.join(', ')}
                 </span>
@@ -115,6 +121,20 @@ function OrderCard({ order }: { order: Order }) {
       )}
       <div className="mt-4 flex items-center justify-between gap-3">
         <StatusBadge status={order.status} />
+        {hasIngredients && (
+          <button
+            type="button"
+            aria-expanded={showIngredients}
+            onClick={() => setShowIngredients((current) => !current)}
+            className="flex min-h-9 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          >
+            <ChevronDown
+              aria-hidden
+              className={`size-3.5 transition-transform ${showIngredients ? 'rotate-180' : ''}`}
+            />
+            {showIngredients ? 'Ocultar ingredientes' : 'Ver ingredientes'}
+          </button>
+        )}
         {action && (
           <button
             type="button"
