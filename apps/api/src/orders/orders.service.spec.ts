@@ -48,7 +48,7 @@ describe('toOrder', () => {
       createdById: null,
       createdByName: null,
       notes: null,
-      items: [{ menuItemId: 'm1', name: 'Pudim', size: null, quantity: 2 }],
+      items: [{ menuItemId: 'm1', name: 'Pudim', size: null, quantity: 2, unitPriceCents: null }],
     });
   });
 
@@ -124,7 +124,7 @@ describe('OrdersService.create', () => {
     const { service } = setup({
       restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ tablesCount: 10 }) },
       tableSession: { findFirst },
-      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [] }]) },
+      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [] }]) },
       order: { create: vi.fn().mockResolvedValue(record('placed')) },
     });
     const sessionId = '6f1d2c3e-1111-4222-8333-444455556666';
@@ -144,14 +144,14 @@ describe('OrdersService.create', () => {
     const { service, publish } = setup({
       restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ tablesCount: 10 }) },
       tableSession: openSession,
-      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [] }]) },
+      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [] }]) },
       order: { create },
     });
 
     const order = await service.create(DEFAULT_RESTAURANT_ID, USER_ID, input);
 
     expect(create.mock.calls[0]?.[0].data.items.create).toEqual([
-      { menuItemId: 'm1', name: 'Pudim', size: null, quantity: 2 },
+      { menuItemId: 'm1', name: 'Pudim', size: null, quantity: 2, unitPriceCents: null },
     ]);
     expect(create.mock.calls[0]?.[0].data.tableSessionId).toBe('session-1');
     expect(create.mock.calls[0]?.[0].data.checkId).toBe('check-1');
@@ -168,7 +168,7 @@ describe('OrdersService.create', () => {
     const { service } = setup({
       restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ tablesCount: 10 }) },
       tableSession: openSession,
-      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [] }]) },
+      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [] }]) },
       order: { create },
     });
 
@@ -179,9 +179,17 @@ describe('OrdersService.create', () => {
 });
 
 describe('OrdersService.create (tamanhos)', () => {
-  const sizedMenu = [{ id: 'm1', name: 'Batata frita', sizes: ['Pequena', 'Grande'] }];
+  const sizedMenu = [
+    {
+      id: 'm1',
+      name: 'Batata frita',
+      sizes: ['Pequena', 'Grande'],
+      priceCents: null,
+      sizePrices: [1500, 2500],
+    },
+  ];
 
-  const run = (items: Array<{ menuItemId: string; name: string; size?: string; quantity: number }>, menu = sizedMenu) => {
+  const run = (items: Array<{ menuItemId: string; name: string; size?: string; quantity: number; unitPriceCents?: number }>, menu = sizedMenu) => {
     const create = vi.fn().mockResolvedValue(record('placed'));
     const { service } = setup({
       restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ tablesCount: 10 }) },
@@ -200,9 +208,26 @@ describe('OrdersService.create (tamanhos)', () => {
     ]);
     await result;
     expect(create.mock.calls[0]?.[0].data.items.create).toEqual([
-      { menuItemId: 'm1', name: 'Batata frita', size: 'Grande', quantity: 2 },
-      { menuItemId: 'm1', name: 'Batata frita', size: 'Pequena', quantity: 2 },
+      { menuItemId: 'm1', name: 'Batata frita', size: 'Grande', quantity: 2, unitPriceCents: 2500 },
+      { menuItemId: 'm1', name: 'Batata frita', size: 'Pequena', quantity: 2, unitPriceCents: 1500 },
     ]);
+  });
+
+  it('grava o preço do cardápio no pedido e ignora o que o cliente enviar', async () => {
+    const { create, result } = run([
+      { menuItemId: 'm1', name: 'x', size: 'Grande', quantity: 1, unitPriceCents: 1 },
+    ]);
+    await result;
+    expect(create.mock.calls[0]?.[0].data.items.create[0]?.unitPriceCents).toBe(2500);
+  });
+
+  it('prato anterior ao preço entra no pedido com preço nulo', async () => {
+    const { create, result } = run(
+      [{ menuItemId: 'm1', name: 'x', quantity: 1 }],
+      [{ id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [] }],
+    );
+    await result;
+    expect(create.mock.calls[0]?.[0].data.items.create[0]?.unitPriceCents).toBeNull();
   });
 
   it('exige o tamanho quando o prato tem tamanhos', async () => {
@@ -220,7 +245,7 @@ describe('OrdersService.create (tamanhos)', () => {
   it('recusa tamanho em prato sem tamanhos', async () => {
     await expect(
       run([{ menuItemId: 'm1', name: 'x', size: 'Grande', quantity: 1 }], [
-        { id: 'm1', name: 'Pudim', sizes: [] },
+        { id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [] },
       ]).result,
     ).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -235,7 +260,7 @@ describe('OrdersService.create (comandas)', () => {
     const { service } = setup({
       restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ tablesCount: 10 }) },
       tableSession: sessionWith(checkIds),
-      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [] }]) },
+      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [] }]) },
       order: { create },
     });
     return { service, create };
@@ -313,7 +338,7 @@ describe('OrdersService.create (reenvio idempotente)', () => {
     const { service, publish } = setup({
       restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ tablesCount: 10 }) },
       tableSession: openSession,
-      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [] }]) },
+      menuItem: { findMany: vi.fn().mockResolvedValue([{ id: 'm1', name: 'Pudim', sizes: [], priceCents: null, sizePrices: [] }]) },
       order: { findUnique, create: vi.fn().mockRejectedValue({ code: 'P2002' }) },
     });
 

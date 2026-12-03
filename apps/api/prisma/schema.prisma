@@ -45,6 +45,10 @@ model MenuItem {
   category     String
   // Vazio = prato sem variação de tamanho (pratos antigos).
   sizes        String[] @default([])
+  // Preço em centavos. Sem tamanhos vale priceCents; com tamanhos, sizePrices traz um
+  // preço por tamanho, na mesma ordem de sizes. Nulo/vazio em pratos anteriores ao preço.
+  priceCents   Int?
+  sizePrices   Int[]    @default([])
   createdAt    DateTime @default(now())
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id])
@@ -127,6 +131,8 @@ model OrderItem {
   // Tamanho escolhido; nulo em pratos sem tamanhos e em pedidos antigos.
   size       String?
   quantity   Int
+  // Preço unitário da época, em centavos; nulo em pratos sem preço e em pedidos antigos.
+  unitPriceCents Int?
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 

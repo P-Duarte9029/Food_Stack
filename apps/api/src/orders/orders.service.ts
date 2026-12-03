@@ -8,6 +8,7 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import {
   REALTIME_EVENTS,
+  menuItemPriceCents,
   nextOrderStatus,
   sameSize,
   type CreateOrderInput,
@@ -33,7 +34,7 @@ const resolveSize = (menuItem: { sizes: string[] }, requested: string | null): s
 
 const orderInclude = {
   items: {
-    select: { menuItemId: true, name: true, size: true, quantity: true },
+    select: { menuItemId: true, name: true, size: true, quantity: true, unitPriceCents: true },
     orderBy: [{ name: 'asc' }, { size: 'asc' }],
   },
   tableSession: { select: { customerName: true } },
@@ -76,7 +77,7 @@ export class OrdersService {
     const menuItemIds = [...new Set(input.items.map((item) => item.menuItemId))];
     const menuItems = await this.prisma.menuItem.findMany({
       where: { restaurantId, id: { in: menuItemIds } },
-      select: { id: true, name: true, sizes: true },
+      select: { id: true, name: true, sizes: true, priceCents: true, sizePrices: true },
     });
     if (menuItems.length !== menuItemIds.length) {
       throw new BadRequestException('Item inexistente no cardápio');
@@ -86,7 +87,13 @@ export class OrdersService {
     // Uma linha por prato e tamanho; o mesmo par repetido soma as quantidades.
     const lines = new Map<
       string,
-      { menuItemId: string; name: string; size: string | null; quantity: number }
+      {
+        menuItemId: string;
+        name: string;
+        size: string | null;
+        quantity: number;
+        unitPriceCents: number | null;
+      }
     >();
     for (const item of input.items) {
       const menuItem = menuItemById.get(item.menuItemId);
@@ -95,7 +102,16 @@ export class OrdersService {
       const key = `${menuItem.id}|${size ?? ''}`;
       const line = lines.get(key);
       if (line) line.quantity += item.quantity;
-      else lines.set(key, { menuItemId: menuItem.id, name: menuItem.name, size, quantity: item.quantity });
+      else {
+        lines.set(key, {
+          menuItemId: menuItem.id,
+          name: menuItem.name,
+          size,
+          quantity: item.quantity,
+          // O preço vem sempre do cardápio, nunca do cliente.
+          unitPriceCents: menuItemPriceCents(menuItem, size),
+        });
+      }
     }
 
     let order: Order;

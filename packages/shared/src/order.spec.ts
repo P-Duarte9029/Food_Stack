@@ -4,6 +4,7 @@ import {
   nextOrderStatus,
   ORDER_NOTES_MAX_LENGTH,
   orderItemLabel,
+  orderTotalCents,
 } from './order';
 
 describe('nextOrderStatus', () => {
@@ -60,5 +61,21 @@ describe('orderItemLabel', () => {
   it('usa só o nome sem tamanho (pratos e pedidos antigos)', () => {
     expect(orderItemLabel({ name: 'Pudim' })).toBe('Pudim');
     expect(orderItemLabel({ name: 'Pudim', size: null })).toBe('Pudim');
+  });
+});
+
+describe('orderTotalCents', () => {
+  it('soma quantidade vezes preço unitário', () => {
+    expect(
+      orderTotalCents([
+        { quantity: 2, unitPriceCents: 1500 },
+        { quantity: 1, unitPriceCents: 250 },
+      ]),
+    ).toBe(3250);
+  });
+
+  it('é nulo se algum item não tem preço (pedido antigo ou prato sem preço)', () => {
+    expect(orderTotalCents([{ quantity: 1, unitPriceCents: 1500 }, { quantity: 1 }])).toBeNull();
+    expect(orderTotalCents([{ quantity: 1, unitPriceCents: null }])).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { Check, Pencil, Plus, RotateCcw, Save, Trash2, Undo2 } from 'lucide-reac
 import {
   MAX_TABLES,
   distinctCategories,
+  formatPriceCents,
   sameCategory,
   tablesCountSchema,
   type CreateMenuItemInput,
@@ -27,6 +28,35 @@ const focusRing =
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
 
 type MenuRow = MenuItem & { state: 'saved' | 'edited' | 'added' | 'removed' };
+
+const NO_PRICE_BADGE = (
+  <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+    Sem preço
+  </span>
+);
+
+/** Preço do prato na lista; "Sem preço" nos pratos anteriores ao preço. */
+function PriceSummary({ row }: { row: MenuRow }) {
+  if (row.sizes.length === 0) {
+    return row.priceCents === null ? (
+      <span className="block text-sm text-slate-600">{NO_PRICE_BADGE}</span>
+    ) : (
+      <span className="block text-sm text-slate-600">{formatPriceCents(row.priceCents)}</span>
+    );
+  }
+  return (
+    <span className="block text-sm text-slate-600">
+      {row.sizes.map((size, index) => {
+        const cents = row.sizePrices[index];
+        return (
+          <span key={size} className="mr-3 inline-block">
+            {size}: {cents === undefined ? 'Sem preço' : formatPriceCents(cents)}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 interface PendingItem extends CreateMenuItemInput {
   tempId: string;
@@ -159,11 +189,7 @@ function MenuSection({
                             Será removido
                           </span>
                         )}
-                        {row.sizes.length > 0 && (
-                          <span className="block text-sm text-slate-600">
-                            Tamanhos: {row.sizes.join(', ')}
-                          </span>
-                        )}
+                        <PriceSummary row={row} />
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {(row.state === 'saved' || row.state === 'edited') && (
@@ -246,7 +272,9 @@ export function TablesMenuScreen() {
       (item): MenuRow => {
         if (removedIds.includes(item.id)) return { ...item, state: 'removed' };
         const draft = edited[item.id];
-        return draft ? { ...item, ...draft, state: 'edited' } : { ...item, state: 'saved' };
+        return draft
+          ? { ...item, ...draft, priceCents: draft.priceCents ?? null, state: 'edited' }
+          : { ...item, state: 'saved' };
       },
     ),
     ...added.map(
@@ -255,6 +283,8 @@ export function TablesMenuScreen() {
         name: item.name,
         category: item.category,
         sizes: item.sizes,
+        priceCents: item.priceCents ?? null,
+        sizePrices: item.sizePrices,
         state: 'added',
       }),
     ),
@@ -288,7 +318,13 @@ export function TablesMenuScreen() {
         setTablesDraft(null);
       }
       for (const item of added) {
-        await addMenuItem({ name: item.name, category: item.category, sizes: item.sizes });
+        await addMenuItem({
+          name: item.name,
+          category: item.category,
+          sizes: item.sizes,
+          priceCents: item.priceCents,
+          sizePrices: item.sizePrices,
+        });
         setAdded((current) => current.filter((entry) => entry.tempId !== item.tempId));
       }
       for (const [id, input] of editedEntries) {
@@ -353,7 +389,9 @@ export function TablesMenuScreen() {
                 original !== undefined &&
                 original.name === input.name &&
                 original.category === input.category &&
-                original.sizes.join('|') === input.sizes.join('|');
+                original.sizes.join('|') === input.sizes.join('|') &&
+                original.priceCents === (input.priceCents ?? null) &&
+                original.sizePrices.join('|') === input.sizePrices.join('|');
               setEdited((current) => {
                 const rest = Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
                 return unchanged ? rest : { ...rest, [id]: input };

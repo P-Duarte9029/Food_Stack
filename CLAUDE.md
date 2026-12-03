@@ -476,13 +476,23 @@ Estrutura e convenções do scaffold:
   categoria (`components/CategoryAccordion.tsx`, fechado por padrão, com badge opcional
   de contagem). Reutilize o componente em novas listas por categoria.
 - Tamanhos de prato: `menu_items.sizes` (`String[]`, default vazio) lista os tamanhos de
-  um prato; vazio = sem variação (pratos antigos, sem backfill). Sem preço por tamanho
-  (cobrança está fora do MVP). `order_items.size` é opcional e é gravado pelo servidor:
+  um prato; vazio = sem variação (pratos antigos, sem backfill). `order_items.size` é opcional e é gravado pelo servidor:
   prato com tamanhos exige um tamanho válido (comparado sem caixa/acento, grafia do
   cardápio), prato sem tamanhos recusa. O pedido tem uma linha por prato e tamanho
   (`orders/order-lines.ts` no front); as telas exibem `orderItemLabel` (shared), ex.:
   "Batata frita (Grande)". No Controle os tamanhos são digitados separados por vírgula.
-- Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria e tamanhos; pedidos
+- Preço do prato: em centavos (inteiro, teto `MAX_PRICE_CENTS`). Sem tamanhos vale
+  `menu_items.priceCents` (`Int?`); com tamanhos, `menu_items.sizePrices` (`Int[]`, default
+  vazio) traz um preço por tamanho, na mesma ordem de `sizes`. Salvar prato (POST/PUT) exige
+  preço (`createMenuItemInputSchema`); a leitura (`menuItemSchema`) tolera pratos antigos sem
+  preço (nulo/vazio, sem backfill), que a UI mostra como "Sem preço" e continuam pedidos. O
+  servidor grava só o preço que vale (o outro vai nulo/vazio). `order_items.unitPriceCents`
+  (`Int?`) guarda o preço da época, resolvido pelo servidor com `menuItemPriceCents` (shared);
+  o que o cliente enviar é ignorado. `orderTotalCents` (shared) soma o pedido e devolve nulo se
+  algum item não tem preço; `formatPriceCents` formata em real. O atendente vê o preço por
+  linha e o total no rodapé; pedidos enviados e histórico mostram o total quando completo.
+  Entrada do preço no Controle: `lib/price.ts` (`parsePriceToCents`, `centsToInput`).
+- Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos e preços; pedidos
   já feitos guardam o nome da época. No Controle a edição entra no rascunho (`edited`,
   badge "Editado") e só vai ao servidor em "Salvar"; editar de volta aos valores originais
   descarta a edição, e remover o prato vence a edição. O formulário de novo prato e o de

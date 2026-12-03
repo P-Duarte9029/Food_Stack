@@ -4,7 +4,9 @@ import {
   createMenuItemInputSchema,
   sameCategory,
   type CreateMenuItemInput,
+  type MenuItem,
 } from '@food-stack/shared';
+import { centsToInput, parsePriceToCents } from '../../lib/price';
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
@@ -28,7 +30,7 @@ export function DishForm({
 }: {
   idPrefix: string;
   categories: readonly string[];
-  initial?: CreateMenuItemInput;
+  initial?: Pick<MenuItem, 'name' | 'category' | 'sizes' | 'priceCents' | 'sizePrices'>;
   submitLabel: string;
   submitIcon: ReactNode;
   clearOnSubmit?: boolean;
@@ -38,14 +40,40 @@ export function DishForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
   const [sizesText, setSizesText] = useState(initial?.sizes.join(', ') ?? '');
+  const [priceText, setPriceText] = useState(
+    initial?.priceCents != null ? centsToInput(initial.priceCents) : '',
+  );
+  // Preço digitado por tamanho, guardado pelo nome para sobreviver a edições na lista de tamanhos.
+  const [sizePriceTexts, setSizePriceTexts] = useState<Readonly<Record<string, string>>>(
+    Object.fromEntries(
+      (initial?.sizes ?? []).flatMap((size, index) => {
+        const cents = initial?.sizePrices[index];
+        return cents === undefined ? [] : [[size, centsToInput(cents)]];
+      }),
+    ),
+  );
   const [error, setError] = useState<string | null>(null);
+  const sizes = parseSizes(sizesText);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    const priceCents = sizes.length === 0 ? parsePriceToCents(priceText) : null;
+    const sizePrices = sizes.map((size) => parsePriceToCents(sizePriceTexts[size] ?? ''));
+    if (sizes.length === 0 && priceCents === null) {
+      setError(priceText.trim() === '' ? 'Informe o preço do prato.' : 'Preço inválido. Use números, ex.: 12,50.');
+      return;
+    }
+    const validSizePrices = sizePrices.filter((cents): cents is number => cents !== null);
+    if (validSizePrices.length !== sizePrices.length) {
+      setError('Informe o preço de cada tamanho, com números, ex.: 12,50.');
+      return;
+    }
     const parsed = createMenuItemInputSchema.safeParse({
       name,
       category,
-      sizes: parseSizes(sizesText),
+      sizes,
+      priceCents,
+      sizePrices: validSizePrices,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Dados inválidos');
@@ -56,6 +84,8 @@ export function DishForm({
     if (clearOnSubmit) {
       setName('');
       setSizesText('');
+      setPriceText('');
+      setSizePriceTexts({});
     }
   };
 
@@ -120,6 +150,43 @@ export function DishForm({
           Separe por vírgula, ex.: Pequena, Média, Grande. Deixe vazio se o prato não tem tamanhos.
         </p>
       </div>
+      {sizes.length === 0 ? (
+        <div>
+          <label htmlFor={`${idPrefix}-preco`} className="text-sm font-medium text-slate-700">
+            Preço (R$)
+          </label>
+          <input
+            id={`${idPrefix}-preco`}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Ex.: 12,50"
+            value={priceText}
+            onChange={(event) => setPriceText(event.target.value)}
+            className={fieldClasses}
+          />
+        </div>
+      ) : (
+        sizes.map((size, index) => (
+          <div key={size}>
+            <label htmlFor={`${idPrefix}-preco-${index}`} className="text-sm font-medium text-slate-700">
+              Preço de {size} (R$)
+            </label>
+            <input
+              id={`${idPrefix}-preco-${index}`}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="Ex.: 12,50"
+              value={sizePriceTexts[size] ?? ''}
+              onChange={(event) =>
+                setSizePriceTexts((current) => ({ ...current, [size]: event.target.value }))
+              }
+              className={fieldClasses}
+            />
+          </div>
+        ))
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}

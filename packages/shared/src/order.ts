@@ -9,12 +9,27 @@ export const orderItemSchema = z.object({
   // Tamanho escolhido; ausente em pratos sem tamanhos e em pedidos antigos.
   size: z.string().min(1).nullish(),
   quantity: z.number().int().positive(),
+  // Preço unitário da época, resolvido pelo servidor a partir do cardápio (o que o cliente
+  // enviar é ignorado). Nulo em pratos sem preço e em pedidos antigos.
+  unitPriceCents: z.number().int().nonnegative().nullish(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
 
 /** Texto do item para telas: "Batata frita (Grande)" ou só o nome. */
 export const orderItemLabel = (item: Pick<OrderItem, 'name' | 'size'>): string =>
   item.size ? `${item.name} (${item.size})` : item.name;
+
+/** Total do pedido em centavos; nulo se algum item não tem preço (total incompleto). */
+export const orderTotalCents = (
+  items: readonly Pick<OrderItem, 'quantity' | 'unitPriceCents'>[],
+): number | null => {
+  let total = 0;
+  for (const { quantity, unitPriceCents } of items) {
+    if (unitPriceCents == null) return null;
+    total += quantity * unitPriceCents;
+  }
+  return total;
+};
 
 export const ORDER_NOTES_MAX_LENGTH = 200;
 
