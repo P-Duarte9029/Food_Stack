@@ -27,14 +27,14 @@ export class TableSessionsController {
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(openTableSessionInputSchema)) body: OpenTableSessionInput,
   ): Promise<TableSession> {
-    return this.sessions.open(user.restaurantId, body);
+    return this.sessions.open(user, body);
   }
 
   @Post(':id/close')
   @Roles('waiter', 'manager')
   @HttpCode(204)
   close(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.sessions.close(user.restaurantId, id);
+    return this.sessions.close(user, id);
   }
 
   @Post(':id/checks')
@@ -55,6 +55,6 @@ export class TableSessionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('checkId', ParseUUIDPipe) checkId: string,
   ): Promise<void> {
-    return this.sessions.closeCheck(user.restaurantId, id, checkId);
+    return this.sessions.closeCheck(user, id, checkId);
   }
 }

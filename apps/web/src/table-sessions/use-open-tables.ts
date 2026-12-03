@@ -1,4 +1,5 @@
 import type { GuestCheck, TableSession } from '@food-stack/shared';
+import { useAuth } from '../auth/auth-store';
 import { useOutbox } from '../offline/outbox';
 import { useTableSessions } from './table-sessions-store';
 
@@ -17,6 +18,7 @@ export interface OpenTable extends Omit<TableSession, 'checks'> {
 export function useOpenTables(): readonly OpenTable[] {
   const confirmed = useTableSessions();
   const outbox = useOutbox();
+  const { user } = useAuth();
 
   const confirmedTables = confirmed.map(
     (session): OpenTable => ({
@@ -34,6 +36,8 @@ export function useOpenTables(): readonly OpenTable[] {
             table: entry.input.table,
             customerName: entry.input.customerName,
             openedAt: entry.queuedAt,
+            // A fila é por usuário: quem enfileirou a abertura é o logado.
+            openedById: user?.id ?? null,
             pending: true,
             checks: entry.input.checkId
               ? [{ id: entry.input.checkId, name: entry.input.customerName, pending: true }]

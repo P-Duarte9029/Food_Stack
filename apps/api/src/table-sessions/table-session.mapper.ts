@@ -5,6 +5,7 @@ export interface TableSessionRecord {
   table: number;
   customerName: string;
   openedAt: Date;
+  openedById: string | null;
   checks: ReadonlyArray<{ id: string; name: string }>;
 }
 
@@ -13,6 +14,7 @@ export const tableSessionSelect = {
   table: true,
   customerName: true,
   openedAt: true,
+  openedById: true,
   checks: {
     where: { closedAt: null },
     orderBy: { openedAt: 'asc' },
@@ -25,5 +27,6 @@ export const toTableSession = (record: TableSessionRecord): TableSession => ({
   table: record.table,
   customerName: record.customerName,
   openedAt: record.openedAt.toISOString(),
+  openedById: record.openedById,
   checks: record.checks.map(({ id, name }) => ({ id, name })),
 });

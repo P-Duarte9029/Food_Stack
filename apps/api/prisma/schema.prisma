@@ -91,12 +91,16 @@ model TableSession {
   // "restaurante:mesa" enquanto aberta, nulo ao fechar. O unique garante uma
   // única sessão aberta por mesa (nulos não colidem no Postgres).
   openTableKey String?   @unique
+  // Quem abriu a mesa (gravado pelo servidor); nulo em mesas antigas, sem backfill.
+  openedById   String?
 
   restaurant Restaurant   @relation(fields: [restaurantId], references: [id])
+  opener     User?        @relation("TableSessionOpener", fields: [openedById], references: [id])
   orders     Order[]
   checks     GuestCheck[]
 
   @@index([restaurantId, closedAt])
+  @@index([openedById])
   @@map("table_sessions")
 }
 
@@ -143,6 +147,7 @@ model User {
   restaurant    Restaurant @relation(fields: [restaurantId], references: [id])
   sessions      Session[]
   createdOrders Order[]    @relation("OrderCreator")
+  openedTables  TableSession[] @relation("TableSessionOpener")
 
   @@index([restaurantId])
   @@map("users")

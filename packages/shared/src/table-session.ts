@@ -34,11 +34,23 @@ export type GuestCheck = z.infer<typeof guestCheckSchema>;
 
 /**
  * Mesa aberta: ocupação de uma mesa até ser fechada. `customerName` é quem abriu a
- * mesa; `checks` são as comandas abertas (vazio em mesas abertas antes das comandas).
+ * mesa; `checks` são as comandas abertas (vazio em mesas abertas antes das comandas);
+ * `openedById` é o atendente que abriu (nulo em mesas antigas).
  */
 export const tableSessionSchema = openTableSessionInputSchema.omit({ checkId: true }).extend({
   id: z.string().min(1),
   openedAt: z.string().datetime(),
+  openedById: z.string().min(1).nullable().default(null),
   checks: z.array(guestCheckSchema).default([]),
 });
 export type TableSession = z.infer<typeof tableSessionSchema>;
+
+/**
+ * Fechar a mesa ou uma comanda: o gerente fecha qualquer uma; os demais, só as mesas
+ * que abriram. Mesas antigas, sem autor, só o gerente fecha.
+ */
+export const canCloseTableSession = (
+  session: Pick<TableSession, 'openedById'>,
+  user: { id: string; role: string } | null,
+): boolean =>
+  user !== null && (user.role === 'manager' || session.openedById === user.id);

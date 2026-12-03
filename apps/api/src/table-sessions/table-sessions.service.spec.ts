@@ -1,6 +1,12 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { REALTIME_EVENTS } from '@food-stack/shared';
+import type { AuthUser } from '../auth/session.service';
 import type { PrismaService } from '../prisma.service';
 import type { RealtimeGateway } from '../realtime/realtime.gateway';
 import { DEFAULT_RESTAURANT_ID } from '../restaurant/default-restaurant';
@@ -12,8 +18,19 @@ const record = {
   table: 4,
   customerName: 'Ana',
   openedAt,
+  openedById: 'waiter-1',
   checks: [{ id: 'check-1', name: 'Ana' }],
 };
+const userOf = (id: string, role: AuthUser['role']): AuthUser => ({
+  id,
+  role,
+  restaurantId: DEFAULT_RESTAURANT_ID,
+  name: id,
+  email: `${id}@teste.com`,
+});
+const opener = userOf('waiter-1', 'waiter');
+const otherWaiter = userOf('waiter-2', 'waiter');
+const manager = userOf('manager-1', 'manager');
 const clientId = '6f1d2c3e-1111-4222-8333-444455556666';
 
 function setup(prisma: Record<string, unknown>) {
@@ -38,7 +55,7 @@ describe('TableSessionsService.open', () => {
 
   it('rejeita mesa acima da quantidade configurada', async () => {
     const { service } = setup({ restaurant: restaurant(3) });
-    await expect(service.open(DEFAULT_RESTAURANT_ID, input)).rejects.toThrow(BadRequestException);
+    await expect(service.open(opener, input)).rejects.toThrow(BadRequestException);
   });
 
   it('cria a sessão com a chave de mesa aberta e a primeira comanda, e publica a lista', async () => {
@@ -48,17 +65,19 @@ describe('TableSessionsService.open', () => {
       tableSession: { create, findMany: vi.fn().mockResolvedValue([record]) },
     });
 
-    const session = await service.open(DEFAULT_RESTAURANT_ID, { ...input, checkId: clientId });
+    const session = await service.open(opener, { ...input, checkId: clientId });
 
     expect(session).toEqual({
       id: 'session-1',
       table: 4,
       customerName: 'Ana',
       openedAt: '2026-11-25T12:00:00.000Z',
+      openedById: 'waiter-1',
       checks: [{ id: 'check-1', name: 'Ana' }],
     });
     const data = create.mock.calls[0]?.[0].data;
     expect(data.openTableKey).toBe(`${DEFAULT_RESTAURANT_ID}:4`);
+    expect(data.openedById).toBe('waiter-1');
     expect(data.checks).toEqual({ create: { id: clientId, name: 'Ana' } });
     expect(publish).toHaveBeenCalledWith(
       DEFAULT_RESTAURANT_ID,
@@ -72,7 +91,7 @@ describe('TableSessionsService.open', () => {
       restaurant: restaurant(),
       tableSession: { create: vi.fn().mockRejectedValue({ code: 'P2002' }) },
     });
-    await expect(service.open(DEFAULT_RESTAURANT_ID, input)).rejects.toThrow(ConflictException);
+    await expect(service.open(opener, input)).rejects.toThrow(ConflictException);
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -85,7 +104,7 @@ describe('TableSessionsService.open', () => {
       },
     });
 
-    const session = await service.open(DEFAULT_RESTAURANT_ID, { ...input, id: clientId });
+    const session = await service.open(opener, { ...input, id: clientId });
 
     expect(session.id).toBe('session-1');
     expect(create).not.toHaveBeenCalled();
@@ -102,7 +121,7 @@ describe('TableSessionsService.open', () => {
       tableSession: { findUnique, create: vi.fn().mockRejectedValue({ code: 'P2002' }) },
     });
 
-    const session = await service.open(DEFAULT_RESTAURANT_ID, { ...input, id: clientId });
+    const session = await service.open(opener, { ...input, id: clientId });
 
     expect(session.id).toBe('session-1');
   });
@@ -114,7 +133,7 @@ describe('TableSessionsService.open', () => {
       },
     });
     await expect(
-      service.open(DEFAULT_RESTAURANT_ID, { ...input, id: clientId }),
+      service.open(opener, { ...input, id: clientId }),
     ).rejects.toThrow(ConflictException);
   });
 });
@@ -129,11 +148,15 @@ describe('TableSessionsService.close', () => {
   it('fecha a mesa e todas as comandas abertas, libera a chave e publica a lista', async () => {
     const { sessionUpdate, checksUpdate } = closing(1);
     const { service, publish } = setup({
-      tableSession: { updateMany: sessionUpdate, findMany: vi.fn().mockResolvedValue([]) },
+      tableSession: {
+        updateMany: sessionUpdate,
+        findMany: vi.fn().mockResolvedValue([]),
+        findFirst: vi.fn().mockResolvedValue({ openedById: 'waiter-1' }),
+      },
       guestCheck: { updateMany: checksUpdate },
     });
 
-    await service.close(DEFAULT_RESTAURANT_ID, 'session-1');
+    await service.close(opener, 'session-1');
 
     const call = sessionUpdate.mock.calls[0]?.[0];
     expect(call.where).toEqual({ id: 'session-1', restaurantId: DEFAULT_RESTAURANT_ID, closedAt: null });
@@ -156,11 +179,11 @@ describe('TableSessionsService.close', () => {
     const { service, publish } = setup({
       tableSession: {
         updateMany: sessionUpdate,
-        findFirst: vi.fn().mockResolvedValue({ id: 'session-1' }),
+        findFirst: vi.fn().mockResolvedValue({ openedById: 'waiter-1' }),
       },
       guestCheck: { updateMany: checksUpdate },
     });
-    await expect(service.close(DEFAULT_RESTAURANT_ID, 'session-1')).resolves.toBeUndefined();
+    await expect(service.close(opener, 'session-1')).resolves.toBeUndefined();
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -170,7 +193,35 @@ describe('TableSessionsService.close', () => {
       tableSession: { updateMany: sessionUpdate, findFirst: vi.fn().mockResolvedValue(null) },
       guestCheck: { updateMany: checksUpdate },
     });
-    await expect(service.close(DEFAULT_RESTAURANT_ID, 'x')).rejects.toThrow(NotFoundException);
+    await expect(service.close(opener, 'x')).rejects.toThrow(NotFoundException);
+  });
+
+  const closeAs = (user: AuthUser, openedById: string | null) => {
+    const { sessionUpdate, checksUpdate } = closing(1);
+    const { service } = setup({
+      tableSession: {
+        updateMany: sessionUpdate,
+        findMany: vi.fn().mockResolvedValue([]),
+        findFirst: vi.fn().mockResolvedValue({ openedById }),
+      },
+      guestCheck: { updateMany: checksUpdate },
+    });
+    return { result: service.close(user, 'session-1'), sessionUpdate };
+  };
+
+  it('recusa outro garçom e não fecha nada', async () => {
+    const { result, sessionUpdate } = closeAs(otherWaiter, 'waiter-1');
+    await expect(result).rejects.toThrow(ForbiddenException);
+    expect(sessionUpdate).not.toHaveBeenCalled();
+  });
+
+  it('o gerente fecha mesa aberta por outro', async () => {
+    await expect(closeAs(manager, 'waiter-1').result).resolves.toBeUndefined();
+  });
+
+  it('mesa antiga, sem autor, só o gerente fecha', async () => {
+    await expect(closeAs(opener, null).result).rejects.toThrow(ForbiddenException);
+    await expect(closeAs(manager, null).result).resolves.toBeUndefined();
   });
 });
 
@@ -258,17 +309,23 @@ describe('TableSessionsService.addCheck', () => {
 });
 
 describe('TableSessionsService.closeCheck', () => {
+  const ownerLookup = { findFirst: vi.fn().mockResolvedValue({ openedById: 'waiter-1' }) };
+
   it('fecha só a comanda quando ainda há outras abertas', async () => {
     const sessionUpdate = vi.fn();
     const { service, publish } = setup({
-      tableSession: { updateMany: sessionUpdate, findMany: vi.fn().mockResolvedValue([]) },
+      tableSession: {
+        ...ownerLookup,
+        updateMany: sessionUpdate,
+        findMany: vi.fn().mockResolvedValue([]),
+      },
       guestCheck: {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         count: vi.fn().mockResolvedValue(1),
       },
     });
 
-    await service.closeCheck(DEFAULT_RESTAURANT_ID, 'session-1', 'check-1');
+    await service.closeCheck(opener, 'session-1', 'check-1');
 
     expect(sessionUpdate).not.toHaveBeenCalled();
     expect(publish).toHaveBeenCalled();
@@ -278,11 +335,15 @@ describe('TableSessionsService.closeCheck', () => {
     const sessionUpdate = vi.fn().mockResolvedValue({ count: 1 });
     const checksUpdate = vi.fn().mockResolvedValue({ count: 1 });
     const { service } = setup({
-      tableSession: { updateMany: sessionUpdate, findMany: vi.fn().mockResolvedValue([]) },
+      tableSession: {
+        ...ownerLookup,
+        updateMany: sessionUpdate,
+        findMany: vi.fn().mockResolvedValue([]),
+      },
       guestCheck: { updateMany: checksUpdate, count: vi.fn().mockResolvedValue(0) },
     });
 
-    await service.closeCheck(DEFAULT_RESTAURANT_ID, 'session-1', 'check-1');
+    await service.closeCheck(opener, 'session-1', 'check-1');
 
     expect(sessionUpdate).toHaveBeenCalledTimes(1);
     expect(sessionUpdate.mock.calls[0]?.[0].data.openTableKey).toBeNull();
@@ -291,11 +352,12 @@ describe('TableSessionsService.closeCheck', () => {
   it('só fecha comanda da própria mesa e restaurante', async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 0 });
     const { service } = setup({
+      tableSession: ownerLookup,
       guestCheck: { updateMany, findFirst: vi.fn().mockResolvedValue(null) },
     });
 
     await expect(
-      service.closeCheck(DEFAULT_RESTAURANT_ID, 'session-1', 'check-x'),
+      service.closeCheck(opener, 'session-1', 'check-x'),
     ).rejects.toThrow(NotFoundException);
     expect(updateMany.mock.calls[0]?.[0].where).toEqual({
       id: 'check-x',
@@ -307,14 +369,35 @@ describe('TableSessionsService.closeCheck', () => {
 
   it('fechar comanda já fechada não é erro nem publica de novo', async () => {
     const { service, publish } = setup({
+      tableSession: ownerLookup,
       guestCheck: {
         updateMany: vi.fn().mockResolvedValue({ count: 0 }),
         findFirst: vi.fn().mockResolvedValue({ id: 'check-1' }),
       },
     });
     await expect(
-      service.closeCheck(DEFAULT_RESTAURANT_ID, 'session-1', 'check-1'),
+      service.closeCheck(opener, 'session-1', 'check-1'),
     ).resolves.toBeUndefined();
     expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('recusa outro garçom, mesmo para uma comanda intermediária', async () => {
+    const updateMany = vi.fn();
+    const { service } = setup({ tableSession: ownerLookup, guestCheck: { updateMany } });
+    await expect(service.closeCheck(otherWaiter, 'session-1', 'check-1')).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('o gerente fecha comanda de mesa aberta por outro', async () => {
+    const { service } = setup({
+      tableSession: { ...ownerLookup, findMany: vi.fn().mockResolvedValue([]) },
+      guestCheck: {
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        count: vi.fn().mockResolvedValue(1),
+      },
+    });
+    await expect(service.closeCheck(manager, 'session-1', 'check-1')).resolves.toBeUndefined();
   });
 });

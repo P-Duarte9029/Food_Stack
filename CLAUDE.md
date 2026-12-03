@@ -411,6 +411,11 @@ Estrutura e convenções do scaffold:
   Fechar a comanda não encerra as outras; fechar a última fecha a mesa, e fechar a
   mesa fecha todas. A fila offline também guarda `add_check`; fechar comanda ou mesa
   exige conexão.
+- Quem fecha a mesa: qualquer garçom adiciona pedidos e comandas a uma mesa aberta, mas só
+  quem a abriu ou o gerente fecha a mesa ou qualquer comanda dela (403 no servidor; a UI
+  esconde os botões). `table_sessions.openedById` (opcional, sem backfill) é gravado pelo
+  servidor a partir da sessão; mesas antigas, sem autor, só o gerente fecha. A regra única
+  é `canCloseTableSession` em `packages/shared`, usada pela API e pelo painel do atendente.
 - Autor do pedido e aviso de pronto: `orders.createdById` (opcional, sem backfill)
   é gravado pelo servidor a partir da sessão, nunca do cliente; `Order` expõe
   `createdById` e `createdByName` (nulos nos pedidos antigos) e o histórico mostra o
