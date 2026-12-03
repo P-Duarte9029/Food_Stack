@@ -524,8 +524,12 @@ Estrutura e convenções do scaffold:
   `orders/custom-units.ts`) e o servidor junta as idênticas numa linha só, com a quantidade somada.
   Preço da unidade = prato + adicionais (`orderItemUnitCents`, shared), usado por `orderTotalCents`,
   pelo consumo ao fechar e pelas telas; remover ingrediente não muda o preço. Texto da
-  personalização vem de `orderItemExtras`/`orderItemDescription` (shared): a cozinha destaca
-  "+ 2x Bacon extra" e "Sem cebola" em cada item.
+  personalização vem de `orderItemExtras`/`orderItemDescription` (shared). Na cozinha, o item
+  alterado ganha faixa lateral e fundo, o card ganha o selo "Com alterações", e as adições
+  (`orderItemAdditions`, verde, ícone `+` e os nomes numa linha só, separados por vírgula, sem rótulo) e remoções (`orderItemRemovals`,
+  vermelho, ícone `−` e a palavra "TIRAR") aparecem em linhas grandes, com ícone além da cor; a linha de
+  ingredientes mostra só os que ficam (`orderItemKeptIngredients`) e, com quantidade maior que 1,
+  avisa que a alteração vale para cada unidade.
 - Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos, preços e ingredientes; pedidos
   já feitos guardam o nome da época. No Controle a edição entra no rascunho (`edited`,
   badge "Editado") e só vai ao servidor em "Salvar"; editar de volta aos valores originais
