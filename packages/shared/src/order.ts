@@ -135,6 +135,8 @@ export const orderSchema = createOrderInputSchema.extend({
   // Atendente que criou o pedido; nulo nos pedidos anteriores a este registro.
   createdById: z.string().nullable().default(null),
   createdByName: z.string().nullable().default(null),
+  // Quem fez o último avanço de status na cozinha; nulo antes do primeiro avanço e nos pedidos antigos.
+  advancedByName: z.string().nullable().default(null),
   createdAt: z.string().datetime(),
 });
 export type Order = z.infer<typeof orderSchema>;

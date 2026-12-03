@@ -99,6 +99,11 @@ describe('autor do pedido', () => {
     expect(order.createdByName).toBeNull();
   });
 
+  it('lê quem avançou o status e tolera pedidos sem esse nome', () => {
+    expect(orderSchema.parse(base).advancedByName).toBeNull();
+    expect(orderSchema.parse({ ...base, advancedByName: 'Bia' }).advancedByName).toBe('Bia');
+  });
+
   it('lê o autor do pedido', () => {
     const order = orderSchema.parse({ ...base, createdById: 'u1', createdByName: 'Carla' });
     expect(order.createdById).toBe('u1');

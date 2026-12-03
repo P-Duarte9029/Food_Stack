@@ -88,17 +88,21 @@ model Order {
   createdById    String?
   // Observação do atendente para a cozinha. Nulo quando não há e nos pedidos antigos.
   notes          String?
+  // Cozinheiro (ou gerente) que fez o último avanço de status. Nulo antes do primeiro avanço e nos pedidos antigos.
+  advancedById   String?
 
   restaurant   Restaurant    @relation(fields: [restaurantId], references: [id])
   tableSession TableSession? @relation(fields: [tableSessionId], references: [id])
   check        GuestCheck?   @relation(fields: [checkId], references: [id])
   createdBy    User?         @relation("OrderCreator", fields: [createdById], references: [id])
+  advancedBy   User?         @relation("OrderAdvancer", fields: [advancedById], references: [id])
   items        OrderItem[]
 
   @@index([restaurantId, createdAt])
   @@index([tableSessionId])
   @@index([checkId])
   @@index([createdById])
+  @@index([advancedById])
   @@map("orders")
 }
 
@@ -141,17 +145,17 @@ model GuestCheck {
 }
 
 model OrderItem {
-  id         String @id @default(uuid())
-  orderId    String
-  menuItemId String
-  name       String
+  id                 String   @id @default(uuid())
+  orderId            String
+  menuItemId         String
+  name               String
   // Tamanho escolhido; nulo em pratos sem tamanhos e em pedidos antigos.
-  size       String?
-  quantity   Int
+  size               String?
+  quantity           Int
   // Preço unitário da época, em centavos; nulo em pratos sem preço e em pedidos antigos.
-  unitPriceCents Int?
+  unitPriceCents     Int?
   // Ingredientes da época, copiados do cardápio pelo servidor; vazio em pedidos antigos.
-  ingredients    String[] @default([])
+  ingredients        String[] @default([])
   // Ingredientes que o cliente pediu para tirar (do prato); vazio em pedidos antigos.
   removedIngredients String[] @default([])
 
@@ -188,10 +192,11 @@ model User {
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
-  restaurant    Restaurant @relation(fields: [restaurantId], references: [id])
-  sessions      Session[]
-  createdOrders Order[]    @relation("OrderCreator")
-  openedTables  TableSession[] @relation("TableSessionOpener")
+  restaurant     Restaurant     @relation(fields: [restaurantId], references: [id])
+  sessions       Session[]
+  createdOrders  Order[]        @relation("OrderCreator")
+  advancedOrders Order[]        @relation("OrderAdvancer")
+  openedTables   TableSession[] @relation("TableSessionOpener")
 
   @@index([restaurantId])
   @@map("users")

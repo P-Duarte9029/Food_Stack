@@ -440,6 +440,10 @@ Estrutura e convenções do scaffold:
   de quem criou o pedido ou do gerente (pedidos antigos, sem autor, só do gerente).
   É idempotente. Pedido entregue some de "Pedidos enviados" e da coluna de prontos
   da cozinha e continua no histórico. Marcar como entregue exige conexão.
+- Quem avançou o pedido: `orders.advancedById` (opcional, sem backfill) guarda quem fez o último
+  avanço de status na cozinha (`PATCH /orders/:id/advance`), gravado pelo servidor a partir da
+  sessão. `Order` expõe `advancedByName` (nulo antes do primeiro avanço e nos pedidos antigos) e o
+  histórico do Controle mostra "Cozinha: nome". A entrega (`deliver`) não altera esse campo.
 - Super admin e restaurantes: o papel `super_admin` (fora de `staffRoleSchema`, então a
   equipe de um restaurante nunca o cria) administra a plataforma e não opera dentro de
   nenhum restaurante. Ele fica ancorado no restaurante interno `PLATFORM_RESTAURANT_ID`
