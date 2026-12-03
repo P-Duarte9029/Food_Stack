@@ -16,6 +16,7 @@ export interface OrderRecord {
     size?: string | null;
     quantity: number;
     unitPriceCents?: number | null;
+    ingredients?: string[];
   }>;
 }
 
@@ -28,11 +29,12 @@ export const toOrder = (record: OrderRecord): Order => ({
   createdById: record.createdById ?? null,
   createdByName: record.createdBy?.name ?? null,
   notes: record.notes ?? null,
-  items: record.items.map(({ menuItemId, name, size, quantity, unitPriceCents }) => ({
+  items: record.items.map(({ menuItemId, name, size, quantity, unitPriceCents, ingredients }) => ({
     menuItemId,
     name,
     size: size ?? null,
     quantity,
     unitPriceCents: unitPriceCents ?? null,
+    ingredients: ingredients ?? [],
   })),
 });

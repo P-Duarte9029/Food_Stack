@@ -12,7 +12,7 @@ const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
 
-const parseSizes = (text: string): string[] =>
+const parseList = (text: string): string[] =>
   text
     .split(',')
     .map((size) => size.trim())
@@ -30,7 +30,7 @@ export function DishForm({
 }: {
   idPrefix: string;
   categories: readonly string[];
-  initial?: Pick<MenuItem, 'name' | 'category' | 'sizes' | 'priceCents' | 'sizePrices'>;
+  initial?: Pick<MenuItem, 'name' | 'category' | 'sizes' | 'priceCents' | 'sizePrices' | 'ingredients'>;
   submitLabel: string;
   submitIcon: ReactNode;
   clearOnSubmit?: boolean;
@@ -40,6 +40,7 @@ export function DishForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
   const [sizesText, setSizesText] = useState(initial?.sizes.join(', ') ?? '');
+  const [ingredientsText, setIngredientsText] = useState(initial?.ingredients.join(', ') ?? '');
   const [priceText, setPriceText] = useState(
     initial?.priceCents != null ? centsToInput(initial.priceCents) : '',
   );
@@ -53,7 +54,7 @@ export function DishForm({
     ),
   );
   const [error, setError] = useState<string | null>(null);
-  const sizes = parseSizes(sizesText);
+  const sizes = parseList(sizesText);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -74,6 +75,7 @@ export function DishForm({
       sizes,
       priceCents,
       sizePrices: validSizePrices,
+      ingredients: parseList(ingredientsText),
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Dados inválidos');
@@ -84,6 +86,7 @@ export function DishForm({
     if (clearOnSubmit) {
       setName('');
       setSizesText('');
+      setIngredientsText('');
       setPriceText('');
       setSizePriceTexts({});
     }
@@ -148,6 +151,22 @@ export function DishForm({
         />
         <p id={`${idPrefix}-tamanhos-ajuda`} className="mt-1 text-sm text-slate-600">
           Separe por vírgula, ex.: Pequena, Média, Grande. Deixe vazio se o prato não tem tamanhos.
+        </p>
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}-ingredientes`} className="text-sm font-medium text-slate-700">
+          Ingredientes
+        </label>
+        <input
+          id={`${idPrefix}-ingredientes`}
+          type="text"
+          value={ingredientsText}
+          onChange={(event) => setIngredientsText(event.target.value)}
+          aria-describedby={`${idPrefix}-ingredientes-ajuda`}
+          className={fieldClasses}
+        />
+        <p id={`${idPrefix}-ingredientes-ajuda`} className="mt-1 text-sm text-slate-600">
+          Separe por vírgula, ex.: Batata, Sal, Óleo.
         </p>
       </div>
       {sizes.length === 0 ? (

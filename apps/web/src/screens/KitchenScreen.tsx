@@ -28,8 +28,13 @@ function OrderCard({ order }: { order: Order }) {
       </div>
       <ul className="mt-3 space-y-1 text-lg text-slate-900">
         {order.items.map((item) => (
-          <li key={item.menuItemId} className="break-words">
+          <li key={`${item.menuItemId}|${item.size ?? ''}`} className="break-words">
             <span className="font-bold tabular-nums">{item.quantity}x</span> {orderItemLabel(item)}
+            {item.ingredients && item.ingredients.length > 0 && (
+              <span className="block text-sm font-normal text-slate-700">
+                Ingredientes: {item.ingredients.join(', ')}
+              </span>
+            )}
           </li>
         ))}
       </ul>

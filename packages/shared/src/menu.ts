@@ -19,6 +19,22 @@ const sizesSchema = z
     'Tamanhos repetidos',
   );
 
+export const MAX_INGREDIENTS_PER_ITEM = 30;
+
+const ingredientNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Informe o nome do ingrediente')
+  .max(40, 'Máximo de 40 caracteres por ingrediente');
+
+const ingredientsSchema = z
+  .array(ingredientNameSchema)
+  .max(MAX_INGREDIENTS_PER_ITEM, `Máximo de ${MAX_INGREDIENTS_PER_ITEM} ingredientes`)
+  .refine(
+    (ingredients) => new Set(ingredients.map(categoryKey)).size === ingredients.length,
+    'Ingredientes repetidos',
+  );
+
 /** Preço em centavos (inteiro): evita erro de ponto flutuante. Teto de R$ 99.999,99. */
 export const MAX_PRICE_CENTS = 9_999_999;
 export const priceCentsSchema = z
@@ -42,6 +58,8 @@ export const createMenuItemInputSchema = menuItemFieldsSchema
   .extend({
     priceCents: priceCentsSchema.nullish(),
     sizePrices: z.array(priceCentsSchema).default([]),
+    // Ao salvar, o prato precisa de ao menos um ingrediente.
+    ingredients: ingredientsSchema.min(1, 'Informe ao menos um ingrediente'),
   })
   .superRefine((item, ctx) => {
     if (item.sizes.length === 0) {
@@ -58,13 +76,16 @@ export const createMenuItemInputSchema = menuItemFieldsSchema
 export type CreateMenuItemInput = z.infer<typeof createMenuItemInputSchema>;
 
 /**
- * Prato como o cardápio o devolve. Pratos anteriores ao preço não têm nenhum (sem
- * backfill), então a leitura tolera a ausência: `priceCents` nulo e `sizePrices` vazio.
+ * Prato como o cardápio o devolve. Pratos anteriores ao preço e aos ingredientes não têm
+ * nenhum (sem backfill), então a leitura tolera a ausência: `priceCents` nulo, `sizePrices`
+ * e `ingredients` vazios.
  */
 export const menuItemSchema = menuItemFieldsSchema.extend({
   id: z.string().min(1),
   priceCents: z.number().int().nonnegative().nullable().default(null),
   sizePrices: z.array(z.number().int().nonnegative()).default([]),
+  // Pratos anteriores aos ingredientes são lidos sem nenhum (sem backfill).
+  ingredients: z.array(z.string().min(1)).default([]),
 });
 export type MenuItem = z.infer<typeof menuItemSchema>;
 

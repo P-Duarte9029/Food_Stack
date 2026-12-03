@@ -501,7 +501,15 @@ Estrutura e convenções do scaffold:
   algum item não tem preço; `formatPriceCents` formata em real. O atendente vê o preço por
   linha e o total no rodapé; pedidos enviados e histórico mostram o total quando completo.
   Entrada do preço no Controle: `lib/price.ts` (`parsePriceToCents`, `centsToInput`).
-- Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos e preços; pedidos
+- Ingredientes do prato: `menu_items.ingredients` (`String[]`, default vazio) é uma lista de
+  nomes, só informativa (sem estoque nem quantidades). Salvar prato (POST/PUT) exige ao menos
+  um (`createMenuItemInputSchema`: até 30, 40 caracteres cada, sem repetidos ignorando
+  caixa/acento); a leitura (`menuItemSchema`) tolera pratos antigos sem ingredientes (lista
+  vazia, sem backfill), que o Controle marca como "Sem ingredientes". `order_items.ingredients`
+  guarda os ingredientes da época, copiados do cardápio pelo servidor (o que o cliente enviar é
+  ignorado); a cozinha os mostra em cada item do card. No Controle são digitados separados por
+  vírgula, como os tamanhos.
+- Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos, preços e ingredientes; pedidos
   já feitos guardam o nome da época. No Controle a edição entra no rascunho (`edited`,
   badge "Editado") e só vai ao servidor em "Salvar"; editar de volta aos valores originais
   descarta a edição, e remover o prato vence a edição. O formulário de novo prato e o de
