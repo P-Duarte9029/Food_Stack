@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { formatPriceCents, orderItemDescription, orderTotalCents } from '@food-stack/shared';
+import {
+  formatPriceCents,
+  orderItemDescription,
+  orderPlaceLabel,
+  orderTotalCents,
+} from '@food-stack/shared';
 import { StatusBadge } from '../../components/StatusBadge';
 import {
   filterByPeriod,
@@ -130,7 +135,7 @@ export function HistoryScreen() {
                 <li key={order.id} className="py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold text-slate-900">
-                      Mesa {order.table}
+                      {orderPlaceLabel(order)}
                       {order.customerName && (
                         <span className="font-semibold text-slate-700"> · {order.customerName}</span>
                       )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Minus, Plus, Send, SlidersHorizontal } from 'lucide-react';
+import { Minus, Plus, Send, SlidersHorizontal, Store } from 'lucide-react';
 import {
+  COUNTER_NAME_MAX_LENGTH,
   distinctCategories,
   formatPriceCents,
   ORDER_NOTES_MAX_LENGTH,
@@ -29,7 +30,10 @@ export function WaiterScreen() {
   const [table, setTable] = useState<number | null>(null);
   const [checkId, setCheckId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
-  const [sentTable, setSentTable] = useState<number | null>(null);
+  // Retirada no balcão: sem mesa, só o nome do cliente.
+  const [counter, setCounter] = useState(false);
+  const [counterName, setCounterName] = useState('');
+  const [sentPlace, setSentPlace] = useState<string | null>(null);
   const [sentResult, setSentResult] = useState<SubmitResult>('sent');
   const connected = useIsConnected();
   const [sending, setSending] = useState(false);
@@ -48,7 +52,8 @@ export function WaiterScreen() {
   const activeCheck = session?.checks.find((check) => check.id === checkId) ?? session?.checks[0];
 
   const totalUnits = units.length;
-  const canSend = session !== undefined && totalUnits > 0;
+  const counterReady = counter && counterName.trim() !== '';
+  const canSend = (counterReady || (!counter && session !== undefined)) && totalUnits > 0;
   const totalCents = orderTotalCents(
     units.map((unit) => ({
       quantity: 1,
@@ -68,20 +73,25 @@ export function WaiterScreen() {
     setUnits((current) => current.map((unit) => (unit.id === updated.id ? updated : unit)));
 
   const send = async () => {
-    if (table === null || !session || totalUnits === 0 || sending) return;
+    if (!canSend || sending) return;
     setSending(true);
     setError(null);
     try {
-      const result = await submitOrder({
-        table,
-        tableSessionId: session.id,
-        checkId: activeCheck?.id,
-        notes: notes.trim() || undefined,
-        items: units.map(toOrderItem),
-      });
-      setSentTable(table);
+      const common = { notes: notes.trim() || undefined, items: units.map(toOrderItem) };
+      const result =
+        counter || table === null || !session
+          ? await submitOrder({ counterName: counterName.trim(), ...common })
+          : await submitOrder({
+              table,
+              tableSessionId: session.id,
+              checkId: activeCheck?.id,
+              ...common,
+            });
+      setSentPlace(counter ? 'Balcão' : `Mesa ${table}`);
       setSentResult(result);
       setTable(null);
+      setCounter(false);
+      setCounterName('');
       setUnits([]);
       setCustomizingId(null);
       setNotes('');
@@ -103,7 +113,7 @@ export function WaiterScreen() {
             {error}
           </p>
         )}
-        {sentTable !== null && (
+        {sentPlace !== null && (
           <p
             role="status"
             className={`mx-4 mt-4 rounded-lg lg:mx-0 lg:mb-4 lg:mt-0 px-4 py-3 text-sm font-medium ${
@@ -111,8 +121,8 @@ export function WaiterScreen() {
             }`}
           >
             {sentResult === 'sent'
-              ? `Pedido da mesa ${sentTable} enviado para a cozinha.`
-              : `Sem conexão. O pedido da mesa ${sentTable} foi salvo e será enviado ao reconectar.`}{' '}
+              ? `Pedido (${sentPlace}) enviado para a cozinha.`
+              : `Sem conexão. O pedido (${sentPlace}) foi salvo e será enviado ao reconectar.`}{' '}
             <a href="#/atendente/enviados" className="underline">
               Acompanhar
             </a>
@@ -123,6 +133,23 @@ export function WaiterScreen() {
           <h2 id="mesa-titulo" className="text-lg font-bold text-slate-900">
             1. Mesa
           </h2>
+          <button
+            type="button"
+            aria-pressed={counter}
+            onClick={() => {
+              setCounter(true);
+              setTable(null);
+              setSentPlace(null);
+            }}
+            className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border px-3 font-semibold ${focusRing} ${
+              counter
+                ? 'border-brand-700 bg-brand-600 text-white'
+                : 'border-slate-300 bg-white text-slate-900 active:bg-slate-100'
+            }`}
+          >
+            <Store aria-hidden className="size-5" />
+            Balcão (retirada, sem mesa)
+          </button>
           <div className="mt-3 grid grid-cols-4 gap-2 lg:grid-cols-8">
             {tables.map((number) => {
               const occupant = openTables.find((open) => open.table === number);
@@ -139,7 +166,8 @@ export function WaiterScreen() {
                   }
                   onClick={() => {
                     setTable(number);
-                    setSentTable(null);
+                    setCounter(false);
+                    setSentPlace(null);
                   }}
                   className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-lg border px-1 font-semibold ${focusRing} ${
                     table === number
@@ -160,6 +188,22 @@ export function WaiterScreen() {
               );
             })}
           </div>
+          {counter && (
+            <div className="mt-3">
+              <label htmlFor="nome-balcao" className="block text-sm font-medium text-slate-700">
+                Nome do cliente
+              </label>
+              <input
+                id="nome-balcao"
+                type="text"
+                value={counterName}
+                onChange={(event) => setCounterName(event.target.value)}
+                maxLength={COUNTER_NAME_MAX_LENGTH}
+                autoComplete="off"
+                className={`mt-1 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`}
+              />
+            </div>
+          )}
           {table !== null && (
             <TableSessionPanel
               table={table}
@@ -315,8 +359,10 @@ export function WaiterScreen() {
       <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-4">
         <div className="mx-auto flex max-w-md items-center gap-3 lg:max-w-7xl lg:px-4">
           <p className="flex-1 text-sm text-slate-700">
-            {table === null
-              ? 'Escolha uma mesa'
+            {counter
+              ? `Balcão · ${counterName.trim() || 'informe o nome do cliente'}`
+              : table === null
+              ? 'Escolha uma mesa ou o balcão'
               : session
                 ? `Mesa ${table} · ${activeCheck?.name ?? session.customerName}`
                 : `Mesa ${table} · abra a mesa para enviar`}
