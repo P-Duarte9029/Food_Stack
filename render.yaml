@@ -1,0 +1,15 @@
+# Blueprint do Render (plano grátis). Veja docs/deploy-render.md.
+services:
+  - type: web
+    name: food-stack
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false

@@ -1,0 +1,223 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  waiter
+  cook
+  manager
+  super_admin
+}
+
+enum OrderStatus {
+  placed
+  in_preparation
+  ready
+  delivered
+}
+
+model Restaurant {
+  id          String   @id @default(uuid())
+  name        String
+  tablesCount Int      @default(12)
+  // Restaurante desativado: ninguém dele consegue entrar.
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  menuItems     MenuItem[]
+  addons        Addon[]
+  orders        Order[]
+  users         User[]
+  tableSessions TableSession[]
+
+  @@map("restaurants")
+}
+
+model MenuItem {
+  id                   String   @id @default(uuid())
+  restaurantId         String
+  name                 String
+  category             String
+  // Vazio = prato sem variação de tamanho (pratos antigos).
+  sizes                String[] @default([])
+  // Preço em centavos. Sem tamanhos vale priceCents; com tamanhos, sizePrices traz um
+  // preço por tamanho, na mesma ordem de sizes. Nulo/vazio em pratos anteriores ao preço.
+  priceCents           Int?
+  sizePrices           Int[]    @default([])
+  // Ingredientes do prato; vazio nos pratos anteriores a este registro (sem backfill).
+  ingredients          String[] @default([])
+  // Quantidade de cada ingrediente, na mesma ordem de ingredients; ausente = 1 (pratos antigos).
+  ingredientQuantities Int[]    @default([])
+  createdAt            DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId])
+  @@map("menu_items")
+}
+
+/// Adicional do catálogo do restaurante: vale para qualquer prato.
+model Addon {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  priceCents   Int
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId])
+  @@map("addons")
+}
+
+model Order {
+  id             String      @id @default(uuid())
+  restaurantId   String
+  // Nulo nos pedidos de balcão, que não têm mesa.
+  table          Int?
+  // Nome do cliente do pedido de balcão. Nulo nos pedidos de mesa.
+  counterName    String?
+  status         OrderStatus @default(placed)
+  createdAt      DateTime    @default(now())
+  // Nulo nos pedidos anteriores às mesas abertas.
+  tableSessionId String?
+  // Nulo nos pedidos anteriores às comandas.
+  checkId        String?
+  // Atendente que criou o pedido. Nulo nos pedidos anteriores a este registro.
+  createdById    String?
+  // Observação do atendente para a cozinha. Nulo quando não há e nos pedidos antigos.
+  notes          String?
+  // Cozinheiro (ou gerente) que fez o último avanço de status. Nulo antes do primeiro avanço e nos pedidos antigos.
+  advancedById   String?
+
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id])
+  tableSession TableSession? @relation(fields: [tableSessionId], references: [id])
+  check        GuestCheck?   @relation(fields: [checkId], references: [id])
+  createdBy    User?         @relation("OrderCreator", fields: [createdById], references: [id])
+  advancedBy   User?         @relation("OrderAdvancer", fields: [advancedById], references: [id])
+  items        OrderItem[]
+
+  @@index([restaurantId, createdAt])
+  @@index([tableSessionId])
+  @@index([checkId])
+  @@index([createdById])
+  @@index([advancedById])
+  @@map("orders")
+}
+
+model TableSession {
+  id           String    @id @default(uuid())
+  restaurantId String
+  table        Int
+  customerName String
+  openedAt     DateTime  @default(now())
+  closedAt     DateTime?
+  // "restaurante:mesa" enquanto aberta, nulo ao fechar. O unique garante uma
+  // única sessão aberta por mesa (nulos não colidem no Postgres).
+  openTableKey String?   @unique
+  // Quem abriu a mesa (gravado pelo servidor); nulo em mesas antigas, sem backfill.
+  openedById   String?
+
+  restaurant Restaurant   @relation(fields: [restaurantId], references: [id])
+  opener     User?        @relation("TableSessionOpener", fields: [openedById], references: [id])
+  orders     Order[]
+  checks     GuestCheck[]
+
+  @@index([restaurantId, closedAt])
+  @@index([openedById])
+  @@map("table_sessions")
+}
+
+/// Comanda: a conta de uma pessoa dentro da mesa aberta.
+model GuestCheck {
+  id             String    @id @default(uuid())
+  tableSessionId String
+  name           String
+  openedAt       DateTime  @default(now())
+  closedAt       DateTime?
+
+  tableSession TableSession @relation(fields: [tableSessionId], references: [id])
+  orders       Order[]
+
+  @@index([tableSessionId, closedAt])
+  @@map("guest_checks")
+}
+
+model OrderItem {
+  id                   String   @id @default(uuid())
+  orderId              String
+  menuItemId           String
+  name                 String
+  // Tamanho escolhido; nulo em pratos sem tamanhos e em pedidos antigos.
+  size                 String?
+  quantity             Int
+  // Preço unitário da época, em centavos; nulo em pratos sem preço e em pedidos antigos.
+  unitPriceCents       Int?
+  // Ingredientes da época, copiados do cardápio pelo servidor; vazio em pedidos antigos.
+  ingredients          String[] @default([])
+  // Quantidade de cada ingrediente da época, na ordem de ingredients; ausente = 1.
+  ingredientQuantities Int[]    @default([])
+  // Ingredientes que o cliente pediu para tirar (do prato); vazio em pedidos antigos.
+  // Repetir o nome tira mais de uma unidade (2x Queijo = ["Queijo", "Queijo"]).
+  removedIngredients   String[] @default([])
+
+  order  Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  addons OrderItemAddon[]
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+/// Adicional escolhido em um item do pedido, com nome e preço da época.
+model OrderItemAddon {
+  id             String @id @default(uuid())
+  orderItemId    String
+  // Referência ao catálogo; sem FK, para o adicional poder ser removido sem afetar pedidos.
+  addonId        String
+  name           String
+  unitPriceCents Int
+  quantity       Int
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([orderItemId])
+  @@map("order_item_addons")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  restaurantId String
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  restaurant     Restaurant     @relation(fields: [restaurantId], references: [id])
+  sessions       Session[]
+  createdOrders  Order[]        @relation("OrderCreator")
+  advancedOrders Order[]        @relation("OrderAdvancer")
+  openedTables   TableSession[] @relation("TableSessionOpener")
+
+  @@index([restaurantId])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
