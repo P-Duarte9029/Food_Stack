@@ -77,7 +77,7 @@ export function NewRestaurantForm({ onCreated }: { onCreated: (restaurant: Platf
   };
 
   return (
-    <section aria-labelledby="novo-restaurante-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+    <section aria-labelledby="novo-restaurante-titulo" className="card-surface p-4">
       <h2 id="novo-restaurante-titulo" className="text-lg font-bold">
         Novo restaurante
       </h2>

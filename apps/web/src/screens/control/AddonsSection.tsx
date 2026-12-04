@@ -229,7 +229,7 @@ export function AddonsSection() {
 
   return (
     <div className="space-y-4 p-4 lg:p-0">
-      <section aria-labelledby="novo-adicional-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-labelledby="novo-adicional-titulo" className="card-surface p-4">
         <h2 id="novo-adicional-titulo" className="text-lg font-bold">
           Novo adicional
         </h2>
@@ -246,7 +246,7 @@ export function AddonsSection() {
         </div>
       </section>
 
-      <section aria-labelledby="adicionais-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-labelledby="adicionais-titulo" className="card-surface p-4">
         <h2 id="adicionais-titulo" className="text-lg font-bold">
           Adicionais
         </h2>

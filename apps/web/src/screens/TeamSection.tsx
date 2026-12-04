@@ -100,7 +100,7 @@ export function TeamSection({
   return (
     <section
       aria-labelledby={`${uid}-titulo`}
-      className={embedded ? 'mt-3' : 'rounded-xl border border-slate-200 bg-white p-4'}
+      className={embedded ? 'mt-3' : 'card-surface p-4'}
     >
       <Heading id={`${uid}-titulo`} className="text-lg font-bold">
         Equipe

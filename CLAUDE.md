@@ -510,16 +510,19 @@ Estrutura e convenções do scaffold:
   e o primeiro gerente (`SEED_MANAGER_*` no `.env`) são criados por
   `bootstrap.service.ts`.
 - Telas: `#/atendente`, `#/cozinha` e `#/controle`. O controle tem cinco seções
-  (`SubNav`): `#/controle/cardapio` (padrão), `#/controle/adicionais`, `#/controle/mesas`,
+  (itens do menu lateral): `#/controle/cardapio` (padrão), `#/controle/adicionais`, `#/controle/mesas`,
   `#/controle/equipe` e `#/controle/historico`. Só mesas e cardápio têm rascunho, cada um o seu
   (`TablesScreen` e `MenuScreen`, com `DraftBar`/`DraftFeedback` em `control/DraftControls.tsx`, salvos
   separadamente); enquanto houver alteração não salva, `navigation/unsaved-changes.ts` impede qualquer
   troca de URL.
-  Layout: container único `max-w-7xl` (`components/layout.ts`); telas com seções
-  (controle e atendente) usam `SectionLayout` + `SubNav sidebarOnDesktop` (menu
-  lateral de 14rem a partir de `lg`, abas no topo no mobile; com `collapsibleOnMobile`, como no controle, o
-  mobile mostra um botão com a seção atual que abre a lista por cima da tela, sem empurrar o conteúdo). A cozinha não tem
-  seções e só usa o container largo.
+  Layout: menu lateral global (`components/AppSidebar.tsx`): logo, navegação por grupo e cartão do usuário
+  com sair; a partir de `lg` é fixo, com `w-64` (o grid de `App.tsx` usa `16rem` e as barras fixas de baixo
+  usam `lg:left-64`: mudar a largura exige mudar os três), e no mobile vira uma barra no topo com um botão que
+  abre o menu por cima da tela, sem empurrar o conteúdo. O menu vem de `navigation/nav-items.ts` (`NAV_ITEMS`,
+  `navSectionsFor(role)`, fonte única de itens, grupos e permissões); tela nova entra ali. Não há mais `SubNav`,
+  `SectionLayout` nem `AttendantTabs`. O conteúdo ocupa a largura toda (fundo `bg-slate-100`; cartões com a
+  utility `card-surface` de `index.css`, que reúne raio, borda e sombra: reutilize em vez de repetir classes;
+  item ativo do menu em `brand-100`).
 - Categorias do cardápio: no atendente e no controle, os pratos ficam recolhidos por
   categoria (`components/CategoryAccordion.tsx`, fechado por padrão, com badge opcional
   de contagem). Reutilize o componente em novas listas por categoria.
@@ -620,7 +623,7 @@ Estrutura e convenções do scaffold:
   o do fuso do navegador. O filtro é no cliente, sobre os pedidos que o `orders-store` já tem
   (`GET /orders` devolve todos); a lógica pura está em `orders/history-period.ts`. Além das datas, há faixa de horário (`Das`/`Até às`, inputs `time`, inclusiva, vale em todos os dias do período, hora local; início depois do fim atravessa a meia-noite, ex.: 22:00 às 02:00, por horário do dia, não por turno; `Limpar filtros` zera datas e horários). Se o volume
   crescer, o próximo passo é filtrar no servidor.
-- Contador de prontos: a aba "Pedidos enviados" (`AttendantTabs`) mostra um badge verde com os
+- Contador de prontos: o item "Pedidos enviados" do menu lateral (`OrdersBadges`) mostra um badge verde com os
   pedidos prontos que o usuário pode entregar; ao entregar, o pedido sai da contagem. A regra
   "quem pode entregar" fica em `orders/delivery-rule.ts` (`canDeliverOrder`,
   `countReadyToDeliver`), usada pelo botão de entregar e pelo contador: reutilize, não

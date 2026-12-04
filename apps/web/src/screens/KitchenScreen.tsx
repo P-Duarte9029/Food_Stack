@@ -71,7 +71,7 @@ function OrderCard({ order }: { order: Order }) {
   );
 
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <li className="card-surface p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <h3 className="text-2xl font-bold text-slate-900">
           {orderPlaceLabel(order)}
@@ -171,7 +171,7 @@ export function KitchenScreen() {
   const orders = useOrders();
 
   return (
-    <div className="grid grid-cols-1 gap-6 p-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 p-4 md:grid-cols-3 lg:p-0">
       {COLUMNS.map((status) => {
         const column = orders.filter((order) => order.status === status);
         return (

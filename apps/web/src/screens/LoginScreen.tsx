@@ -39,7 +39,7 @@ export function LoginScreen() {
       </div>
       <form
         onSubmit={(event) => void submit(event)}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-5"
+        className="space-y-4 card-surface p-5"
         noValidate
       >
         <div>

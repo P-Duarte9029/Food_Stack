@@ -347,7 +347,7 @@ export function TableSessionPanel({
   onCheckChange: (checkId: string) => void;
 }) {
   return (
-    <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="mt-4 card-surface p-4">
       <h3 className="text-base font-bold text-slate-900">
         Mesa {table} · {session ? 'ocupada' : 'livre'}
       </h3>
