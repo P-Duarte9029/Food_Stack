@@ -4,7 +4,7 @@ import { loginInputSchema } from '@food-stack/shared';
 import { login } from '../auth/auth-store';
 
 const fieldClasses =
-  'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -34,7 +34,7 @@ export function LoginScreen() {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-brand-600">Food Stack</h1>
+        <h1 className="text-3xl font-bold text-brand">Food Stack</h1>
         <p className="mt-1 text-slate-600">Entre com a sua conta para continuar.</p>
       </div>
       <form
@@ -77,7 +77,7 @@ export function LoginScreen() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <LogIn aria-hidden className="size-5" />
           {submitting ? 'Entrando...' : 'Entrar'}

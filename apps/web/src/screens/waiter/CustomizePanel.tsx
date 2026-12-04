@@ -9,7 +9,7 @@ import {
 import { customUnitCents, type CustomUnit } from '../../orders/custom-units';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 type Mode = 'add' | 'remove';
 
@@ -131,7 +131,7 @@ export function CustomizePanel({
                 onClick={() => setChosenMode(target)}
                 className={`min-h-11 rounded-lg border-2 px-2 text-sm ${focusRing} ${
                   selected
-                    ? 'border-brand-700 bg-brand-50 font-bold text-brand-700'
+                    ? 'border-brand bg-brand-faint font-bold text-brand'
                     : 'border-slate-300 bg-white font-medium text-slate-800'
                 }`}
               >
@@ -178,7 +178,7 @@ export function CustomizePanel({
                         aria-label={`Tirar ${addon.name}`}
                         disabled={quantity === 0}
                         onClick={() => changeAddon(addon.id, -1)}
-                        className={`grid size-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
+                        className={`grid size-11 place-items-center rounded-full border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
                       >
                         <Minus aria-hidden className="size-5" />
                       </button>
@@ -190,7 +190,7 @@ export function CustomizePanel({
                         aria-label={`Incluir ${addon.name}`}
                         disabled={quantity >= MAX_ADDON_QUANTITY}
                         onClick={() => changeAddon(addon.id, 1)}
-                        className={`grid size-11 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700 disabled:opacity-40 ${focusRing}`}
+                        className={`grid size-11 place-items-center rounded-full bg-brand text-white active:bg-brand-hover disabled:opacity-40 ${focusRing}`}
                       >
                         <Plus aria-hidden className="size-5" />
                       </button>
@@ -230,7 +230,7 @@ export function CustomizePanel({
                         aria-label={`Tirar ${ingredient}`}
                         disabled={quantity === 0}
                         onClick={() => changeRemoved(ingredient, 1)}
-                        className={`grid size-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
+                        className={`grid size-11 place-items-center rounded-full border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
                       >
                         <Minus aria-hidden className="size-5" />
                       </button>
@@ -242,7 +242,7 @@ export function CustomizePanel({
                         aria-label={`Manter ${ingredient}`}
                         disabled={quantity >= total}
                         onClick={() => changeRemoved(ingredient, -1)}
-                        className={`grid size-11 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700 disabled:opacity-40 ${focusRing}`}
+                        className={`grid size-11 place-items-center rounded-full bg-brand text-white active:bg-brand-hover disabled:opacity-40 ${focusRing}`}
                       >
                         <Plus aria-hidden className="size-5" />
                       </button>
@@ -264,7 +264,7 @@ export function CustomizePanel({
       <button
         type="button"
         onClick={onClose}
-        className={`mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-900 ${focusRing}`}
+        className={`mt-3 min-h-11 rounded-full border border-slate-300 bg-white px-4 font-semibold text-slate-900 ${focusRing}`}
       >
         Fechar
       </button>

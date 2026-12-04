@@ -16,9 +16,9 @@ import {
 import { useOrders } from '../../orders/orders-store';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const dateFieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
-const quickButtonClasses = `min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 ${focusRing}`;
+const quickButtonClasses = `min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 ${focusRing}`;
 
 const timeFormatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const dayFormatter = new Intl.DateTimeFormat('pt-BR', {

@@ -14,10 +14,10 @@ export function NoticeToasts() {
       {notices.map((notice) => (
         <div
           key={notice.id}
-          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 shadow-lg"
+          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl border border-success/40 bg-success-faint p-3 shadow-lg"
         >
-          <BellRing aria-hidden className="size-6 shrink-0 text-emerald-800" />
-          <p className="min-w-0 flex-1 break-words text-sm text-emerald-950">
+          <BellRing aria-hidden className="size-6 shrink-0 text-success-strong" />
+          <p className="min-w-0 flex-1 break-words text-sm text-success-strong">
             <span className="block font-bold">{notice.title}</span>
             {notice.message}
           </p>
@@ -25,7 +25,7 @@ export function NoticeToasts() {
             type="button"
             aria-label="Dispensar aviso"
             onClick={() => dismissNotice(notice.id)}
-            className="grid size-11 shrink-0 place-items-center rounded-lg text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-success-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <X aria-hidden className="size-5" />
           </button>

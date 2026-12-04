@@ -9,7 +9,7 @@ import { countReadyToDeliver } from '../orders/delivery-rule';
 import { useOrders } from '../orders/orders-store';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 const initialsOf = (name: string): string =>
   name
@@ -22,7 +22,7 @@ const initialsOf = (name: string): string =>
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white">
+      <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-brand text-white">
         <Flame className="size-5" />
       </span>
       <span className="text-lg font-bold text-slate-900">Food Stack</span>
@@ -39,7 +39,7 @@ function OrdersBadges() {
     <>
       {ready > 0 && (
         <span
-          className="ml-auto rounded-full bg-emerald-200 px-2 py-0.5 text-xs font-bold text-emerald-950"
+          className="ml-auto rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success-strong"
           aria-label={`${ready} ${ready === 1 ? 'pedido pronto' : 'pedidos prontos'} para entregar`}
         >
           {ready}
@@ -68,8 +68,8 @@ function NavLink({ item, hash, onNavigate }: { item: NavItem; hash: string; onNa
       aria-current={active ? 'page' : undefined}
       aria-disabled={blocked || undefined}
       onClick={blocked ? (event) => event.preventDefault() : onNavigate}
-      className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors motion-reduce:transition-none ${focusRing} ${
-        active ? 'bg-brand-100 text-brand-700' : 'text-slate-700 active:bg-slate-100'
+      className={`flex min-h-11 items-center gap-3 rounded-full px-3 text-sm font-semibold transition-colors motion-reduce:transition-none ${focusRing} ${
+        active ? 'bg-brand-soft text-brand-strong' : 'text-slate-700 active:bg-slate-100'
       } ${blocked ? 'cursor-not-allowed opacity-40' : ''}`}
     >
       <Icon aria-hidden className="size-5 shrink-0" />
@@ -112,7 +112,7 @@ function UserCard({ user, logout }: { user: SessionUser; logout: LogoutControl }
     <div className="flex items-center gap-3 border-t border-slate-200 pt-4">
       <span
         aria-hidden
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700"
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand"
       >
         {initialsOf(user.name)}
       </span>
@@ -126,7 +126,7 @@ function UserCard({ user, logout }: { user: SessionUser; logout: LogoutControl }
         title={logout.title}
         disabled={logout.disabled}
         onClick={logout.onLogout}
-        className={`grid size-11 shrink-0 place-items-center rounded-xl border border-slate-300 text-slate-800 disabled:opacity-40 ${focusRing}`}
+        className={`grid size-11 shrink-0 place-items-center rounded-full border border-slate-300 text-slate-800 disabled:opacity-40 ${focusRing}`}
       >
         <LogOut aria-hidden className="size-5" />
       </button>
@@ -184,7 +184,7 @@ export function MobileTopBar({ user, hash, logout }: { user: SessionUser; hash: 
           aria-controls={panelId}
           aria-label={open ? 'Fechar menu' : 'Abrir menu'}
           onClick={() => setOpen((current) => !current)}
-          className={`grid size-11 place-items-center rounded-xl border border-slate-300 text-slate-900 ${focusRing}`}
+          className={`grid size-11 place-items-center rounded-full border border-slate-300 text-slate-900 ${focusRing}`}
         >
           {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
         </button>

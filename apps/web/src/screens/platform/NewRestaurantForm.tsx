@@ -10,7 +10,7 @@ import {
 import { request } from '../../api/client';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
 const labelClasses = 'text-sm font-medium text-slate-700';
 
@@ -82,7 +82,7 @@ export function NewRestaurantForm({ onCreated }: { onCreated: (restaurant: Platf
         Novo restaurante
       </h2>
       {created && (
-        <p role="status" className="mt-3 text-sm font-medium text-emerald-800">
+        <p role="status" className="mt-3 text-sm font-medium text-success-strong">
           {created} criado. O gerente já pode entrar com o e-mail e a senha informados.
         </p>
       )}
@@ -156,7 +156,7 @@ export function NewRestaurantForm({ onCreated }: { onCreated: (restaurant: Platf
         <button
           type="submit"
           disabled={saving}
-          className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 sm:w-auto ${focusRing}`}
+          className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 sm:w-auto ${focusRing}`}
         >
           <Plus aria-hidden className="size-5" />
           {saving ? 'Criando...' : 'Criar restaurante'}

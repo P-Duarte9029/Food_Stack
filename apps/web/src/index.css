@@ -1,10 +1,19 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-600: #ea580c;
-  --color-brand-700: #c2410c;
+  /* Camada semântica sobre a paleta orange/teal/amber/red do Tailwind (as primitivas).
+     Telas usam estes nomes, nunca a cor crua. Texto branco sobre --color-brand: 5,18:1 (AA). */
+  --color-brand: var(--color-orange-700);
+  --color-brand-hover: var(--color-orange-800);
+  --color-brand-strong: var(--color-orange-800);
+  --color-brand-soft: var(--color-orange-100);
+  --color-brand-faint: var(--color-orange-50);
+  --color-success: var(--color-teal-700);
+  --color-success-strong: var(--color-teal-900);
+  --color-success-soft: var(--color-teal-100);
+  --color-success-faint: var(--color-teal-50);
+  --color-warning: var(--color-amber-500);
+  --color-danger: var(--color-red-600);
 }
 
 /* Superfície de card: o mesmo raio, borda e sombra em todas as telas. */

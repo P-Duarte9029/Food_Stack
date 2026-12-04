@@ -1,7 +1,7 @@
 import { RotateCcw, Save } from 'lucide-react';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 /** Avisos de "salvo" e de falha ao salvar o rascunho de uma tela do Controle. */
 export function DraftFeedback({ saved, error }: { saved: boolean; error: string | null }) {
@@ -10,7 +10,7 @@ export function DraftFeedback({ saved, error }: { saved: boolean; error: string 
       {saved && (
         <p
           role="status"
-          className="mx-4 mt-4 rounded-lg lg:mx-0 lg:mb-4 lg:mt-0 bg-emerald-100 px-4 py-3 text-sm font-medium text-emerald-900"
+          className="mx-4 mt-4 rounded-lg lg:mx-0 lg:mb-4 lg:mt-0 bg-success-soft px-4 py-3 text-sm font-medium text-success-strong"
         >
           Alterações salvas.
         </p>
@@ -51,7 +51,7 @@ export function DraftBar({
           type="button"
           onClick={onDiscard}
           disabled={saving}
-          className={`flex min-h-12 items-center gap-2 rounded-lg border border-slate-300 px-3 font-semibold text-slate-800 disabled:opacity-40 ${focusRing}`}
+          className={`flex min-h-12 items-center gap-2 rounded-full border border-slate-300 px-3 font-semibold text-slate-800 disabled:opacity-40 ${focusRing}`}
         >
           <RotateCcw aria-hidden className="size-5" />
           Descartar
@@ -60,7 +60,7 @@ export function DraftBar({
           type="button"
           disabled={!canSave}
           onClick={onSave}
-          className={`flex min-h-12 items-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
+          className={`flex min-h-12 items-center gap-2 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
         >
           <Save aria-hidden className="size-5" />
           {saving ? 'Salvando...' : 'Salvar alterações'}

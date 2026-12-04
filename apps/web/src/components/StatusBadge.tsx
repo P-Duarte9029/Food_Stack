@@ -5,7 +5,7 @@ import { STATUS_LABEL } from '../orders/status';
 const STATUS_STYLE: Record<OrderStatus, { icon: LucideIcon; classes: string }> = {
   placed: { icon: Inbox, classes: 'bg-sky-100 text-sky-900' },
   in_preparation: { icon: CookingPot, classes: 'bg-amber-100 text-amber-900' },
-  ready: { icon: CircleCheck, classes: 'bg-emerald-100 text-emerald-900' },
+  ready: { icon: CircleCheck, classes: 'bg-success-soft text-success-strong' },
   delivered: { icon: PackageCheck, classes: 'bg-slate-200 text-slate-800' },
 };
 
