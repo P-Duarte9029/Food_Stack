@@ -573,7 +573,7 @@ Estrutura e convenções do scaffold:
   (`De`/`Até`, inputs `date` nativos, inclusivo; data vazia deixa a ponta aberta, "Todo o
   período" limpa as duas) e separa os pedidos por dia, do mais recente ao mais antigo. O dia é
   o do fuso do navegador. O filtro é no cliente, sobre os pedidos que o `orders-store` já tem
-  (`GET /orders` devolve todos); a lógica pura está em `orders/history-period.ts`. Se o volume
+  (`GET /orders` devolve todos); a lógica pura está em `orders/history-period.ts`. Além das datas, há faixa de horário (`Das`/`Até às`, inputs `time`, inclusiva, vale em todos os dias do período, hora local; início depois do fim atravessa a meia-noite, ex.: 22:00 às 02:00, por horário do dia, não por turno; `Limpar filtros` zera datas e horários). Se o volume
   crescer, o próximo passo é filtrar no servidor.
 - Contador de prontos: a aba "Pedidos enviados" (`AttendantTabs`) mostra um badge verde com os
   pedidos prontos que o usuário pode entregar; ao entregar, o pedido sai da contagem. A regra

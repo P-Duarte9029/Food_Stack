@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterByPeriod,
+  filterByTimeRange,
   groupByDay,
   isInvertedPeriod,
   localDayKey,
   orderDayKey,
+  orderTimeKey,
 } from './history-period';
 
 // Datas montadas no fuso local, como o app as lê, para o teste valer em qualquer fuso.
@@ -65,5 +67,32 @@ describe('groupByDay', () => {
 
   it('sem pedidos, sem grupos', () => {
     expect(groupByDay([])).toEqual([]);
+  });
+});
+
+describe('filterByTimeRange', () => {
+  const orders = [at(11, 26, 9), at(11, 26, 18, 30), at(11, 27, 18, 30), at(11, 27, 23, 59)];
+
+  it('mantém o horário dentro da faixa, inclusive nas pontas, em qualquer dia', () => {
+    expect(filterByTimeRange(orders, '18:30', '23:00')).toEqual([orders[1], orders[2]]);
+  });
+
+  it('hora vazia deixa a ponta em aberto', () => {
+    expect(filterByTimeRange(orders, '', '09:00')).toEqual([orders[0]]);
+    expect(filterByTimeRange(orders, '23:00', '')).toEqual([orders[3]]);
+    expect(filterByTimeRange(orders, '', '')).toEqual(orders);
+  });
+
+  it('usa a hora local, com zeros à esquerda', () => {
+    expect(orderTimeKey(at(11, 26, 7, 5))).toBe('07:05');
+  });
+
+  it('atravessa a meia-noite quando o início é depois do fim', () => {
+    const night = [at(11, 26, 21, 59), at(11, 26, 22), at(11, 26, 23, 59), at(11, 27, 0), at(11, 27, 2), at(11, 27, 2, 1)];
+    expect(filterByTimeRange(night, '22:00', '02:00')).toEqual([night[1], night[2], night[3], night[4]]);
+  });
+
+  it('início igual ao fim traz só aquele minuto', () => {
+    expect(filterByTimeRange(orders, '18:30', '18:30')).toEqual([orders[1], orders[2]]);
   });
 });
