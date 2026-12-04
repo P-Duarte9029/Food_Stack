@@ -34,6 +34,8 @@ export const orderItemSchema = z.object({
   removedIngredients: z.array(z.string().min(1)).optional(),
   // Quantidade de cada ingrediente da época, na ordem de `ingredients` (gravada pelo servidor).
   ingredientQuantities: z.array(z.number().int().min(1)).optional(),
+  // Adicionais sem cobrança por unidade do prato na época (gravada pelo servidor); ausente = 0.
+  freeAddonQuantity: z.number().int().min(0).optional(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
 
@@ -43,18 +45,35 @@ export const orderItemLabel = (item: Pick<OrderItem, 'name' | 'size'>): string =
 
 interface PricedUnit {
   unitPriceCents?: number | null;
+  freeAddonQuantity?: number | null;
   addons?: readonly { quantity: number; unitPriceCents?: number | null }[];
 }
 
-/** Preço de uma unidade do item: prato mais adicionais; nulo se o prato ou um adicional não tem preço. */
-export const orderItemUnitCents = (item: PricedUnit): number | null => {
-  if (item.unitPriceCents == null) return null;
-  let total = item.unitPriceCents;
-  for (const addon of item.addons ?? []) {
+/**
+ * Valor cobrado pelos adicionais de uma unidade do prato. As primeiras `freeQuantity` unidades de
+ * adicional não são cobradas, começando pelas mais caras (a favor do cliente). Nulo se algum
+ * adicional não tem preço.
+ */
+export const addonsChargedCents = (
+  addons: PricedUnit['addons'],
+  freeQuantity: number | null | undefined,
+): number | null => {
+  let free = freeQuantity ?? 0;
+  let total = 0;
+  const byPriceDesc = [...(addons ?? [])].sort((a, b) => (b.unitPriceCents ?? 0) - (a.unitPriceCents ?? 0));
+  for (const addon of byPriceDesc) {
     if (addon.unitPriceCents == null) return null;
-    total += addon.quantity * addon.unitPriceCents;
+    total += Math.max(0, addon.quantity - free) * addon.unitPriceCents;
+    free = Math.max(0, free - addon.quantity);
   }
   return total;
+};
+
+/** Preço de uma unidade do item: prato mais adicionais cobrados; nulo se o prato ou um adicional não tem preço. */
+export const orderItemUnitCents = (item: PricedUnit): number | null => {
+  if (item.unitPriceCents == null) return null;
+  const addons = addonsChargedCents(item.addons, item.freeAddonQuantity);
+  return addons === null ? null : item.unitPriceCents + addons;
 };
 
 /** Total do pedido em centavos; nulo se algum item não tem preço (total incompleto). */

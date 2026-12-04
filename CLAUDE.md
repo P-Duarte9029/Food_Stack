@@ -566,6 +566,14 @@ Estrutura e convenções do scaffold:
   vermelho, ícone `−` e só o nome do ingrediente; "Tirar" fica só para leitor de tela) aparecem em linhas grandes, com ícone além da cor; a linha de
   ingredientes mostra só os que ficam (`orderItemKeptIngredients`) e, com quantidade maior que 1,
   avisa que a alteração vale para cada unidade.
+- Adicionais sem cobrança do prato: `menu_items.freeAddonQuantity` (`Int`, default 0 = todos cobrados;
+  pratos antigos, sem backfill; `MAX_FREE_ADDON_QUANTITY` = 20) diz quantas unidades de adicional, de
+  qualquer tipo, saem sem cobrança em cada unidade do prato. O servidor copia o valor para
+  `order_items.freeAddonQuantity` (snapshot, como o preço; pedidos antigos têm 0). A conta é
+  `addonsChargedCents` (shared, usada por `orderItemUnitCents`, pelo total, pelo consumo ao fechar e
+  pelo atendente): as primeiras unidades grátis são as dos adicionais mais caros (a favor do cliente).
+  A linha do consumo (`/bill`) separa itens com franquia diferente. Configurado no `DishForm` ("Adicionais
+  sem cobrança (por unidade)"); o painel de personalização avisa o atendente.
 - Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos, preços e ingredientes; pedidos
   já feitos guardam o nome da época. No Controle a edição entra no rascunho (`edited`,
   badge "Editado") e só vai ao servidor em "Salvar"; editar de volta aos valores originais

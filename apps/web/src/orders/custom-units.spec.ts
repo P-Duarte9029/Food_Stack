@@ -14,6 +14,7 @@ const unit = (overrides: Partial<CustomUnit> = {}): CustomUnit => ({
       { name: 'Carne', quantity: 1 },
       { name: 'Cebola', quantity: 1 },
     ],
+    freeAddonQuantity: 0,
   },
   addons: [{ addonId: 'a1', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 }],
   removedIngredients: ['Cebola'],
@@ -23,6 +24,13 @@ const unit = (overrides: Partial<CustomUnit> = {}): CustomUnit => ({
 describe('customUnitCents', () => {
   it('soma o prato e os adicionais com quantidade', () => {
     expect(customUnitCents(unit())).toBe(4000);
+  });
+
+  it('a franquia do prato desconta os adicionais da unidade', () => {
+    const withFree = (freeAddonQuantity: number) => unit({ line: { ...unit().line, freeAddonQuantity } });
+    expect(customUnitCents(withFree(1))).toBe(3500);
+    expect(customUnitCents(withFree(2))).toBe(3000);
+    expect(customUnitCents(withFree(5))).toBe(3000);
   });
 
   it('é nulo quando o prato não tem preço', () => {

@@ -14,6 +14,7 @@ import {
   orderItemLabel,
   orderItemUnitCents,
   orderTotalCents,
+  addonsChargedCents,
 } from './order';
 
 describe('nextOrderStatus', () => {
@@ -100,6 +101,26 @@ describe('adicionais e remoções no item', () => {
   it('é nulo se o prato ou um adicional não tem preço', () => {
     expect(orderItemUnitCents({ unitPriceCents: null, addons: [bacon] })).toBeNull();
     expect(orderItemUnitCents({ unitPriceCents: 3000, addons: [{ quantity: 1 }] })).toBeNull();
+  });
+
+  it('a franquia do prato desconta as primeiras unidades de adicional, das mais caras para as mais baratas', () => {
+    const cheese = { quantity: 1, unitPriceCents: 400 };
+    // bacon: 2 x 500; queijo: 1 x 400
+    expect(addonsChargedCents([bacon, cheese], 0)).toBe(1400);
+    expect(addonsChargedCents([bacon, cheese], undefined)).toBe(1400);
+    expect(addonsChargedCents([bacon, cheese], 1)).toBe(900);
+    expect(addonsChargedCents([bacon, cheese], 2)).toBe(400);
+    expect(addonsChargedCents([bacon, cheese], 3)).toBe(0);
+    expect(addonsChargedCents([bacon, cheese], 20)).toBe(0);
+    expect(orderItemUnitCents({ unitPriceCents: 3000, freeAddonQuantity: 2, addons: [bacon, cheese] })).toBe(3400);
+  });
+
+  it('pedido antigo, sem franquia, cobra todos os adicionais', () => {
+    expect(orderItemUnitCents({ unitPriceCents: 3000, addons: [bacon] })).toBe(4000);
+  });
+
+  it('adicional sem preço continua tornando o valor nulo, mesmo com franquia', () => {
+    expect(orderItemUnitCents({ unitPriceCents: 3000, freeAddonQuantity: 5, addons: [{ quantity: 1 }] })).toBeNull();
   });
 
   it('o total do pedido considera os adicionais de cada unidade', () => {

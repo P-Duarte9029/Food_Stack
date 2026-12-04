@@ -19,6 +19,7 @@ const MENU_ITEM_SELECT = {
   sizePrices: true,
   ingredients: true,
   ingredientQuantities: true,
+  freeAddonQuantity: true,
 } as const;
 
 /** Quantidade de cada ingrediente, sempre completa (ausente = 1). */
@@ -56,6 +57,7 @@ export class MenuService {
         sizes: input.sizes,
         ...ingredientData(input),
         ...priceData(input),
+        freeAddonQuantity: input.freeAddonQuantity,
         category,
         restaurantId,
       },
@@ -75,6 +77,7 @@ export class MenuService {
         sizes: input.sizes,
         ...ingredientData(input),
         ...priceData(input),
+        freeAddonQuantity: input.freeAddonQuantity,
         category,
       },
     });

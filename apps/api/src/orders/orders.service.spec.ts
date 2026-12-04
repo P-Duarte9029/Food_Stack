@@ -61,6 +61,7 @@ describe('toOrder', () => {
           ingredients: [],
           ingredientQuantities: [],
           removedIngredients: [],
+          freeAddonQuantity: 0,
           addons: [],
         },
       ],
@@ -598,6 +599,7 @@ describe('OrdersService.create (personalização)', () => {
     priceCents: 3000,
     sizePrices: [],
     ingredients: ['Pão', 'Carne', 'Cebola'],
+    freeAddonQuantity: 2,
   };
   const catalog = [
     { id: 'a1', name: 'Queijo extra', priceCents: 400, menuItemIds: [] },
@@ -639,6 +641,12 @@ describe('OrdersService.create (personalização)', () => {
     expect(created(create)[0].addons.create).toEqual([
       { addonId: 'a2', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 },
     ]);
+  });
+
+  it('grava a franquia de adicionais do prato na época, vinda do cardápio', async () => {
+    const { create, result } = run([{ menuItemId: 'm1', name: 'x', quantity: 1 }]);
+    await result;
+    expect(created(create)[0].freeAddonQuantity).toBe(2);
   });
 
   it('recusa adicional que não vale para o prato', async () => {

@@ -11,6 +11,7 @@ const item = (sizes: string[], priceCents: number | null = null, sizePrices: num
   sizePrices,
   ingredients: ['Batata', 'Sal'],
   ingredientQuantities: [2, 1],
+  freeAddonQuantity: 0,
 });
 
 describe('menuLines', () => {
@@ -26,6 +27,7 @@ describe('menuLines', () => {
           { name: 'Batata', quantity: 2 },
           { name: 'Sal', quantity: 1 },
         ],
+        freeAddonQuantity: 0,
       },
     ]);
   });
@@ -41,5 +43,10 @@ describe('menuLines', () => {
     expect(menuLines(item(['Média', 'Grande'], null, [2000, 3000])).map((line) => line.priceCents)).toEqual([
       2000, 3000,
     ]);
+  });
+
+  it('leva a franquia de adicionais do prato para cada linha', () => {
+    const withFree = { ...item(['Média', 'Grande'], null, [2000, 3000]), freeAddonQuantity: 2 };
+    expect(menuLines(withFree).map((line) => line.freeAddonQuantity)).toEqual([2, 2]);
   });
 });

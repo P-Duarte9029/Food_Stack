@@ -20,6 +20,7 @@ export interface OrderRecord {
     unitPriceCents?: number | null;
     ingredients?: string[];
     ingredientQuantities?: number[];
+    freeAddonQuantity?: number;
     removedIngredients?: string[];
     addons?: ReadonlyArray<{
       addonId: string;
@@ -52,6 +53,7 @@ export const toOrder = (record: OrderRecord): Order => ({
       ingredients,
       ingredientQuantities,
       removedIngredients,
+      freeAddonQuantity,
       addons,
     }) => ({
     menuItemId,
@@ -62,6 +64,7 @@ export const toOrder = (record: OrderRecord): Order => ({
     ingredients: ingredients ?? [],
     ingredientQuantities: ingredientQuantities ?? [],
     removedIngredients: removedIngredients ?? [],
+    freeAddonQuantity: freeAddonQuantity ?? 0,
     addons: (addons ?? []).map(({ addonId, name, unitPriceCents, quantity }) => ({
       addonId,
       name,

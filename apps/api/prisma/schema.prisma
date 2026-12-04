@@ -54,6 +54,8 @@ model MenuItem {
   ingredients          String[] @default([])
   // Quantidade de cada ingrediente, na mesma ordem de ingredients; ausente = 1 (pratos antigos).
   ingredientQuantities Int[]    @default([])
+  // Adicionais sem cobrança por unidade do prato; 0 = todos cobrados (pratos antigos).
+  freeAddonQuantity    Int      @default(0)
   createdAt            DateTime @default(now())
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id])
@@ -168,6 +170,8 @@ model OrderItem {
   // Ingredientes que o cliente pediu para tirar (do prato); vazio em pedidos antigos.
   // Repetir o nome tira mais de uma unidade (2x Queijo = ["Queijo", "Queijo"]).
   removedIngredients   String[] @default([])
+  // Adicionais sem cobrança por unidade do prato na época; 0 em pedidos antigos.
+  freeAddonQuantity    Int      @default(0)
 
   order  Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   addons OrderItemAddon[]

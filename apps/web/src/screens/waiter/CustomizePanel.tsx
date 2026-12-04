@@ -154,6 +154,14 @@ export function CustomizePanel({
             <h4 className="text-sm font-bold text-slate-900">{MODE_LABEL[mode]}</h4>
           )}
 
+          {mode === 'add' && unit.line.freeAddonQuantity > 0 && (
+            <p className="mt-1 text-sm font-medium text-slate-800">
+              Este prato inclui {unit.line.freeAddonQuantity}{' '}
+              {unit.line.freeAddonQuantity === 1 ? 'adicional sem cobrança' : 'adicionais sem cobrança'} por
+              unidade (os mais caros saem primeiro).
+            </p>
+          )}
+
           {mode === 'add' && (
             <ul className="mt-1 divide-y divide-slate-200">
               {addons.map((addon) => {

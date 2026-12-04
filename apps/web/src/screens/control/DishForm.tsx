@@ -4,6 +4,7 @@ import {
   canonicalCategory,
   createMenuItemInputSchema,
   dishIngredients,
+  MAX_FREE_ADDON_QUANTITY,
   MAX_INGREDIENT_QUANTITY,
   sameCategory,
   type CreateMenuItemInput,
@@ -41,7 +42,14 @@ export function DishForm({
   categories: readonly string[];
   initial?: Pick<
     MenuItem,
-    'name' | 'category' | 'sizes' | 'priceCents' | 'sizePrices' | 'ingredients' | 'ingredientQuantities'
+    | 'name'
+    | 'category'
+    | 'sizes'
+    | 'priceCents'
+    | 'sizePrices'
+    | 'ingredients'
+    | 'ingredientQuantities'
+    | 'freeAddonQuantity'
   >;
   submitLabel: string;
   submitIcon: ReactNode;
@@ -77,6 +85,7 @@ export function DishForm({
       }),
     ),
   );
+  const [freeAddonText, setFreeAddonText] = useState(String(initial?.freeAddonQuantity ?? 0));
   const [error, setError] = useState<string | null>(null);
   const sizes = parseList(sizesText);
 
@@ -103,6 +112,7 @@ export function DishForm({
       sizePrices: validSizePrices,
       ingredients: filledRows.map((row) => row.name),
       ingredientQuantities: filledRows.map((row) => row.quantity),
+      freeAddonQuantity: freeAddonText.trim() === '' ? 0 : Number(freeAddonText),
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Dados inválidos');
@@ -116,6 +126,7 @@ export function DishForm({
       setIngredientRows([newIngredientRow()]);
       setPriceText('');
       setSizePriceTexts({});
+      setFreeAddonText('0');
     }
   };
 
@@ -178,6 +189,27 @@ export function DishForm({
         />
         <p id={`${idPrefix}-tamanhos-ajuda`} className="mt-1 text-sm text-slate-600">
           Separe por vírgula, ex.: Pequena, Média, Grande. Deixe vazio se o prato não tem tamanhos.
+        </p>
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}-adicionais-gratis`} className="text-sm font-medium text-slate-700">
+          Adicionais sem cobrança (por unidade)
+        </label>
+        <input
+          id={`${idPrefix}-adicionais-gratis`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={MAX_FREE_ADDON_QUANTITY}
+          step={1}
+          value={freeAddonText}
+          onChange={(event) => setFreeAddonText(event.target.value)}
+          aria-describedby={`${idPrefix}-adicionais-gratis-ajuda`}
+          className={fieldClasses}
+        />
+        <p id={`${idPrefix}-adicionais-gratis-ajuda`} className="mt-1 text-sm text-slate-600">
+          Quantos adicionais, de qualquer tipo, saem sem cobrança em cada unidade do prato. Os mais caros
+          são os primeiros descontados. 0 cobra todos.
         </p>
       </div>
       <fieldset>

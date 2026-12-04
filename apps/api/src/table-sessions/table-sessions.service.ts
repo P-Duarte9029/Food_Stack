@@ -74,6 +74,7 @@ export class TableSessionsService {
             quantity: true,
             unitPriceCents: true,
             removedIngredients: true,
+            freeAddonQuantity: true,
             addons: {
               select: { addonId: true, name: true, unitPriceCents: true, quantity: true },
               orderBy: { name: 'asc' },

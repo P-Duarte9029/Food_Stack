@@ -23,7 +23,11 @@ export const newUnit = (line: MenuLine): CustomUnit => ({
 
 /** Preço da unidade (prato mais adicionais); nulo se o prato não tem preço. */
 export const customUnitCents = (unit: Pick<CustomUnit, 'line' | 'addons'>): number | null =>
-  orderItemUnitCents({ unitPriceCents: unit.line.priceCents, addons: unit.addons });
+  orderItemUnitCents({
+    unitPriceCents: unit.line.priceCents,
+    freeAddonQuantity: unit.line.freeAddonQuantity,
+    addons: unit.addons,
+  });
 
 /** Item enviado ao servidor: só ids e quantidades; nome e preço dos adicionais vêm do catálogo. */
 export const toOrderItem = (unit: CustomUnit): CreateOrderInput['items'][number] => ({
