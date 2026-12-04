@@ -1,5 +1,4 @@
 import { RotateCcw, Save } from 'lucide-react';
-import { CONTAINER_WIDTH } from '../../components/layout';
 
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
@@ -43,8 +42,8 @@ export function DraftBar({
   onSave: () => void;
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-4">
-      <div className={`mx-auto flex ${CONTAINER_WIDTH} flex-wrap items-center gap-3`}>
+    <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-4 lg:left-64">
+      <div className="flex flex-wrap items-center gap-3">
         <p role="status" className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
           {message}
         </p>

@@ -9,8 +9,6 @@ import {
   type Order,
   type OrderStatus,
 } from '@food-stack/shared';
-import { AttendantTabs } from '../components/AttendantTabs';
-import { SectionLayout } from '../components/SectionLayout';
 import { discardQueued, retryQueued, useOutbox, type QueuedEntry } from '../offline/outbox';
 import { useAuth } from '../auth/auth-store';
 import { canDeliverOrder } from '../orders/delivery-rule';
@@ -85,7 +83,7 @@ function SentOrderCard({ order }: { order: Order }) {
   };
 
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-4">
+    <li className="card-surface p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="min-w-0 break-words text-lg font-bold text-slate-900">
           {orderPlaceLabel(order)}
@@ -237,7 +235,7 @@ export function SentOrdersScreen() {
 
   return (
     <div className="mx-auto max-w-md pb-8 lg:max-w-none">
-      <SectionLayout nav={<AttendantTabs />}>
+      <div className="min-w-0">
         {queued.length > 0 && (
           <section aria-labelledby="fila-titulo" className="px-4 pt-6 lg:p-0">
             <h2 id="fila-titulo" className="text-lg font-bold text-slate-900">
@@ -270,7 +268,7 @@ export function SentOrdersScreen() {
             </ul>
           )}
         </section>
-      </SectionLayout>
+      </div>
     </div>
   );
 }

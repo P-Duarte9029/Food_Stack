@@ -77,7 +77,7 @@ function MenuSection({
 
   return (
     <div className="space-y-4">
-      <section aria-labelledby="novo-prato-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-labelledby="novo-prato-titulo" className="card-surface p-4">
         <h2 id="novo-prato-titulo" className="text-lg font-bold">
           Novo prato
         </h2>
@@ -93,7 +93,7 @@ function MenuSection({
         </div>
       </section>
 
-      <section aria-labelledby="cardapio-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-labelledby="cardapio-titulo" className="card-surface p-4">
         <h2 id="cardapio-titulo" className="text-lg font-bold">
           Cardápio
         </h2>

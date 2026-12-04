@@ -9,8 +9,6 @@ import {
   createReservationInputSchema,
   type Reservation,
 } from '@food-stack/shared';
-import { AttendantTabs } from '../components/AttendantTabs';
-import { SectionLayout } from '../components/SectionLayout';
 import { localDayKey } from '../orders/history-period';
 import { generateUuid } from '../lib/uuid';
 import { submitOpenTable } from '../offline/outbox';
@@ -91,7 +89,7 @@ function NewReservationForm() {
   };
 
   return (
-    <section aria-labelledby="nova-reserva-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+    <section aria-labelledby="nova-reserva-titulo" className="card-surface p-4">
       <h2 id="nova-reserva-titulo" className="text-lg font-bold text-slate-900">
         Nova reserva
       </h2>
@@ -309,10 +307,10 @@ export function ReservationsScreen() {
 
   return (
     <div className="mx-auto max-w-md pb-8 lg:max-w-none">
-      <SectionLayout nav={<AttendantTabs />}>
+      <div className="min-w-0">
         <div className="space-y-4 p-4 lg:p-0">
           <NewReservationForm />
-          <section aria-labelledby="reservas-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+          <section aria-labelledby="reservas-titulo" className="card-surface p-4">
             <h2 id="reservas-titulo" className="flex items-center gap-2 text-lg font-bold text-slate-900">
               <CalendarClock aria-hidden className="size-5" />
               Reservas <span className="text-slate-600">({reservations.length})</span>
@@ -341,7 +339,7 @@ export function ReservationsScreen() {
             ))}
           </section>
         </div>
-      </SectionLayout>
+      </div>
     </div>
   );
 }

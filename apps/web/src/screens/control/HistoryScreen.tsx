@@ -62,7 +62,7 @@ export function HistoryScreen() {
 
   return (
     <div className="p-4 lg:p-0">
-      <section aria-labelledby="historico-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-labelledby="historico-titulo" className="card-surface p-4">
         <h2 id="historico-titulo" className="text-lg font-bold">
           Histórico de pedidos <span className="text-slate-600">({inPeriod.length})</span>
         </h2>

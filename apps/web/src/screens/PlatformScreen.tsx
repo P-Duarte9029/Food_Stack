@@ -33,10 +33,10 @@ export function PlatformScreen() {
     );
 
   return (
-    <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+    <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:p-0 lg:items-start lg:gap-6">
       <NewRestaurantForm onCreated={(restaurant) => setRestaurants((current) => [...current, restaurant])} />
 
-      <section aria-labelledby="restaurantes-titulo" className="rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-labelledby="restaurantes-titulo" className="card-surface p-4">
         <h2 id="restaurantes-titulo" className="text-lg font-bold">
           Restaurantes <span className="text-slate-600">({restaurants.length})</span>
         </h2>

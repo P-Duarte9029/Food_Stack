@@ -15,8 +15,6 @@ import {
 import { useAddons } from '../restaurant/addons-store';
 import { useMenu, useMenuLoaded, useTablesCount } from '../restaurant/restaurant-store';
 import { CategoryAccordion } from '../components/CategoryAccordion';
-import { AttendantTabs } from '../components/AttendantTabs';
-import { SectionLayout } from '../components/SectionLayout';
 import { customUnitCents, newUnit, toOrderItem, type CustomUnit } from '../orders/custom-units';
 import { menuLines, type MenuLine } from '../orders/order-lines';
 import { submitOrder, type SubmitResult } from '../offline/outbox';
@@ -109,7 +107,7 @@ export function WaiterScreen() {
 
   return (
     <div className="mx-auto max-w-md pb-28 lg:max-w-none">
-      <SectionLayout nav={<AttendantTabs />}>
+      <div className="min-w-0">
         {error && (
           <p
             role="alert"
@@ -372,10 +370,10 @@ export function WaiterScreen() {
           </p>
         </section>
 
-      </SectionLayout>
+      </div>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-4">
-        <div className="mx-auto flex max-w-md items-center gap-3 lg:max-w-7xl lg:px-4">
+      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-4 lg:left-64">
+        <div className="mx-auto flex max-w-md items-center gap-3 lg:max-w-none lg:px-4">
           <p className="flex-1 text-sm text-slate-700">
             {counter
               ? `Balcão · ${counterName.trim() || 'informe o nome do cliente'}`

@@ -1,0 +1,111 @@
+import {
+  Building2,
+  BookOpen,
+  CalendarClock,
+  ChefHat,
+  CirclePlus,
+  ClipboardList,
+  ConciergeBell,
+  History,
+  LayoutGrid,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import type { Role } from '@food-stack/shared';
+import { canAccess, screenFromHash, type Screen } from '../auth/permissions';
+import { controlSectionFromHash, type ControlSection } from './control-sections';
+
+export type NavGroup = 'Atendimento' | 'Cozinha' | 'Gestão' | 'Plataforma';
+
+export interface NavItem {
+  id: string;
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  screen: Screen;
+  group: NavGroup;
+  isActive: (hash: string) => boolean;
+}
+
+const controlItem = (section: ControlSection, label: string, icon: LucideIcon): NavItem => ({
+  id: section,
+  href: `#/controle/${section}`,
+  label,
+  icon,
+  screen: 'controle',
+  group: 'Gestão',
+  isActive: (hash) => screenFromHash(hash) === 'controle' && controlSectionFromHash(hash) === section,
+});
+
+const ATTENDANT_SUB_ROUTES = ['#/atendente/enviados', '#/atendente/reservas'];
+
+/** Fonte única do menu lateral: cada item é uma tela ou seção, na ordem em que aparece. */
+export const NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: 'novo-pedido',
+    href: '#/atendente',
+    label: 'Novo pedido',
+    icon: ConciergeBell,
+    screen: 'atendente',
+    group: 'Atendimento',
+    isActive: (hash) =>
+      screenFromHash(hash) === 'atendente' && !ATTENDANT_SUB_ROUTES.some((route) => hash.startsWith(route)),
+  },
+  {
+    id: 'enviados',
+    href: '#/atendente/enviados',
+    label: 'Pedidos enviados',
+    icon: ClipboardList,
+    screen: 'atendente',
+    group: 'Atendimento',
+    isActive: (hash) => hash.startsWith('#/atendente/enviados'),
+  },
+  {
+    id: 'reservas',
+    href: '#/atendente/reservas',
+    label: 'Reservas',
+    icon: CalendarClock,
+    screen: 'atendente',
+    group: 'Atendimento',
+    isActive: (hash) => hash.startsWith('#/atendente/reservas'),
+  },
+  {
+    id: 'cozinha',
+    href: '#/cozinha',
+    label: 'Cozinha',
+    icon: ChefHat,
+    screen: 'cozinha',
+    group: 'Cozinha',
+    isActive: (hash) => screenFromHash(hash) === 'cozinha',
+  },
+  controlItem('cardapio', 'Cardápio', BookOpen),
+  controlItem('adicionais', 'Adicionais', CirclePlus),
+  controlItem('mesas', 'Mesas', LayoutGrid),
+  controlItem('equipe', 'Equipe', Users),
+  controlItem('historico', 'Histórico', History),
+  {
+    id: 'plataforma',
+    href: '#/plataforma',
+    label: 'Restaurantes',
+    icon: Building2,
+    screen: 'plataforma',
+    group: 'Plataforma',
+    isActive: (hash) => screenFromHash(hash) === 'plataforma',
+  },
+];
+
+export interface NavSection {
+  group: NavGroup;
+  items: readonly NavItem[];
+}
+
+/** Itens que o papel acessa, agrupados na ordem do menu. */
+export const navSectionsFor = (role: Role): NavSection[] => {
+  const sections: NavSection[] = [];
+  for (const item of NAV_ITEMS.filter((entry) => canAccess(role, entry.screen))) {
+    const last = sections[sections.length - 1];
+    if (last?.group === item.group) sections[sections.length - 1] = { group: item.group, items: [...last.items, item] };
+    else sections.push({ group: item.group, items: [item] });
+  }
+  return sections;
+};
