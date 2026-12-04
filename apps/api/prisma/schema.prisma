@@ -68,6 +68,8 @@ model Addon {
   restaurantId String
   name         String
   priceCents   Int
+  // Pratos em que o adicional pode entrar; vazio = qualquer prato (adicionais antigos).
+  menuItemIds  String[] @default([])
   createdAt    DateTime @default(now())
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id])

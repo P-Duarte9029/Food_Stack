@@ -3,10 +3,15 @@ import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   ADDON_NAME_MAX_LENGTH,
   createAddonInputSchema,
+  distinctCategories,
   formatPriceCents,
+  sameCategory,
   type Addon,
+  type CreateAddonInput,
 } from '@food-stack/shared';
+import { CategoryAccordion } from '../../components/CategoryAccordion';
 import { centsToInput, parsePriceToCents } from '../../lib/price';
+import { useMenu } from '../../restaurant/restaurant-store';
 import { addAddon, removeAddon, updateAddon, useAddons } from '../../restaurant/addons-store';
 
 const focusRing =
@@ -14,6 +19,12 @@ const focusRing =
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
 const secondaryButton = `min-h-11 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`;
 const primaryButton = `flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`;
+
+const countLabel = (count: number): string => `${count} ${count === 1 ? 'prato' : 'pratos'}`;
+
+/** Resumo na lista: sem prato marcado o adicional vale para todos. */
+const scopeLabel = (addon: Addon): string =>
+  addon.menuItemIds.length === 0 ? 'Todos os pratos' : countLabel(addon.menuItemIds.length);
 
 const messageOf = (failure: unknown, fallback: string): string =>
   failure instanceof Error ? failure.message : fallback;
@@ -31,10 +42,14 @@ function AddonForm({
   initial?: Addon;
   submitLabel: string;
   submitIcon: ReactNode;
-  onSubmit: (input: { name: string; priceCents: number }) => Promise<void>;
+  onSubmit: (input: CreateAddonInput) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const menu = useMenu();
+  const categories = distinctCategories(menu.map((item) => item.category));
   const [name, setName] = useState(initial?.name ?? '');
+  const [menuItemIds, setMenuItemIds] = useState<readonly string[]>(initial?.menuItemIds ?? []);
+  const [limited, setLimited] = useState((initial?.menuItemIds.length ?? 0) > 0);
   const [priceText, setPriceText] = useState(initial ? centsToInput(initial.priceCents) : '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -46,7 +61,15 @@ function AddonForm({
       setError(priceText.trim() === '' ? 'Informe o preço do adicional.' : 'Preço inválido. Use números, ex.: 5,00.');
       return;
     }
-    const parsed = createAddonInputSchema.safeParse({ name, priceCents });
+    if (limited && menuItemIds.length === 0) {
+      setError('Marque ao menos um prato ou escolha "Todos os pratos".');
+      return;
+    }
+    const parsed = createAddonInputSchema.safeParse({
+      name,
+      priceCents,
+      menuItemIds: limited ? menuItemIds : [],
+    });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Dados inválidos');
       return;
@@ -58,6 +81,8 @@ function AddonForm({
       if (!initial) {
         setName('');
         setPriceText('');
+        setMenuItemIds([]);
+        setLimited(false);
       }
     } catch (failure) {
       setError(messageOf(failure, 'Não foi possível salvar o adicional.'));
@@ -97,6 +122,73 @@ function AddonForm({
           className={fieldClasses}
         />
       </div>
+      <fieldset>
+        <legend className="text-sm font-medium text-slate-700">Em quais pratos vale</legend>
+        <div className="mt-1 space-y-1">
+          {([
+            { value: false, label: 'Todos os pratos' },
+            { value: true, label: 'Escolher pratos' },
+          ] as const).map((option) => {
+            const radioId = `${idPrefix}-escopo-${option.value ? 'escolher' : 'todos'}`;
+            return (
+              <label key={radioId} htmlFor={radioId} className="flex min-h-11 items-center gap-3 text-slate-900">
+                <input
+                  id={radioId}
+                  type="radio"
+                  name={`${idPrefix}-escopo`}
+                  checked={limited === option.value}
+                  onChange={() => setLimited(option.value)}
+                  className={`size-5 accent-brand-600 ${focusRing}`}
+                />
+                {option.label}
+              </label>
+            );
+          })}
+        </div>
+        {limited && (
+          <>
+            <p className="text-sm text-slate-600">
+              {menuItemIds.length === 0
+                ? 'Marque os pratos em que o adicional pode entrar.'
+                : `${countLabel(menuItemIds.length)} ${menuItemIds.length === 1 ? 'marcado' : 'marcados'}.`}
+            </p>
+            {categories.map((category) => {
+              const dishes = menu.filter((item) => sameCategory(item.category, category));
+              const selected = dishes.filter((dish) => menuItemIds.includes(dish.id)).length;
+              return (
+                <CategoryAccordion
+                  key={category}
+                  title={category}
+                  defaultOpen
+                  badge={selected > 0 ? `${selected} de ${dishes.length}` : undefined}
+                >
+                  {dishes.map((dish) => {
+                    const checkboxId = `${idPrefix}-prato-${dish.id}`;
+                    return (
+                      <li key={dish.id}>
+                        <label htmlFor={checkboxId} className="flex min-h-11 items-center gap-3 px-3 py-2 text-slate-900">
+                          <input
+                            id={checkboxId}
+                            type="checkbox"
+                            checked={menuItemIds.includes(dish.id)}
+                            onChange={(event) =>
+                              setMenuItemIds((current) =>
+                                event.target.checked ? [...current, dish.id] : current.filter((id) => id !== dish.id),
+                              )
+                            }
+                            className={`size-5 accent-brand-600 ${focusRing}`}
+                          />
+                          <span className="min-w-0 break-words">{dish.name}</span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </CategoryAccordion>
+              );
+            })}
+          </>
+        )}
+      </fieldset>
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
@@ -142,7 +234,7 @@ export function AddonsSection() {
           Novo adicional
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          Vale para qualquer prato. O atendente escolhe, se quiser, ao montar o pedido.
+          Escolha em quais pratos ele vale. O atendente escolhe, se quiser, ao montar o pedido.
         </p>
         <div className="mt-3">
           <AddonForm
@@ -186,7 +278,9 @@ export function AddonsSection() {
                 <li key={addon.id} className="flex items-center justify-between gap-3 py-3">
                   <span className="min-w-0 break-words text-slate-900">
                     {addon.name}
-                    <span className="block text-sm text-slate-600">{formatPriceCents(addon.priceCents)}</span>
+                    <span className="block text-sm text-slate-600">
+                      {formatPriceCents(addon.priceCents)} · {scopeLabel(addon)}
+                    </span>
                   </span>
                   {removingId === addon.id ? (
                     <span className="flex shrink-0 flex-wrap items-center gap-2">

@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { REALTIME_EVENTS } from '@food-stack/shared';
 import type { PrismaService } from '../prisma.service';
@@ -6,7 +6,7 @@ import type { RealtimeGateway } from '../realtime/realtime.gateway';
 import { AddonsService } from './addons.service';
 
 const RESTAURANT_ID = 'restaurant-1';
-const input = { name: 'Bacon extra', priceCents: 500 };
+const input = { name: 'Bacon extra', priceCents: 500, menuItemIds: [] };
 
 function setup(overrides: Record<string, unknown> = {}) {
   const addon = {
@@ -17,12 +17,13 @@ function setup(overrides: Record<string, unknown> = {}) {
     deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     ...overrides,
   };
+  const menuItem = { count: vi.fn().mockResolvedValue(2) };
   const publish = vi.fn();
   const service = new AddonsService(
-    { addon } as unknown as PrismaService,
+    { addon, menuItem } as unknown as PrismaService,
     { publish } as unknown as RealtimeGateway,
   );
-  return { service, addon, publish };
+  return { service, addon, menuItem, publish };
 }
 
 describe('AddonsService', () => {
@@ -39,8 +40,29 @@ describe('AddonsService', () => {
       ConflictException,
     );
     await expect(
-      service.update(RESTAURANT_ID, 'a1', { name: 'queijo extra', priceCents: 450 }),
+      service.update(RESTAURANT_ID, 'a1', { ...input, name: 'queijo extra', priceCents: 450 }),
     ).resolves.toBeDefined();
+  });
+
+  it('só aceita pratos do próprio restaurante na lista de pratos liberados', async () => {
+    const { service, addon, menuItem } = setup();
+    await service.create(RESTAURANT_ID, { ...input, menuItemIds: ['m1', 'm2'] });
+    expect(menuItem.count.mock.calls[0]?.[0].where).toEqual({
+      restaurantId: RESTAURANT_ID,
+      id: { in: ['m1', 'm2'] },
+    });
+    expect(addon.create.mock.calls[0]?.[0].data.menuItemIds).toEqual(['m1', 'm2']);
+
+    menuItem.count.mockResolvedValue(1);
+    await expect(service.update(RESTAURANT_ID, 'a1', { ...input, menuItemIds: ['m1', 'x'] })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('lista vazia não consulta o cardápio', async () => {
+    const { service, menuItem } = setup();
+    await service.create(RESTAURANT_ID, input);
+    expect(menuItem.count).not.toHaveBeenCalled();
   });
 
   it('atualiza e remove só dentro do restaurante; inexistente vira 404', async () => {

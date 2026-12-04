@@ -3,14 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { customizationKey, resolveAddons, resolveRemovedIngredients } from './order-customization';
 
 const catalog = new Map([
-  ['a1', { id: 'a1', name: 'Queijo extra', priceCents: 400 }],
-  ['a2', { id: 'a2', name: 'Bacon extra', priceCents: 500 }],
+  ['a1', { id: 'a1', name: 'Queijo extra', priceCents: 400, menuItemIds: [] }],
+  ['a2', { id: 'a2', name: 'Bacon extra', priceCents: 500, menuItemIds: ['burger'] }],
 ]);
 
 describe('resolveAddons', () => {
+  it('lista vazia libera qualquer prato; lista preenchida só os marcados', () => {
+    const request = [{ addonId: 'a2', quantity: 1 }];
+    expect(resolveAddons([{ addonId: 'a1', quantity: 1 }], catalog, 'pizza')).toHaveLength(1);
+    expect(resolveAddons(request, catalog, 'burger')).toHaveLength(1);
+    expect(() => resolveAddons(request, catalog, 'pizza')).toThrow(BadRequestException);
+  });
+
   it('sem adicionais devolve lista vazia', () => {
-    expect(resolveAddons(undefined, catalog)).toEqual([]);
-    expect(resolveAddons([], catalog)).toEqual([]);
+    expect(resolveAddons(undefined, catalog, 'burger')).toEqual([]);
+    expect(resolveAddons([], catalog, 'burger')).toEqual([]);
   });
 
   it('resolve nome e preço pelo catálogo e ordena por nome', () => {
@@ -20,7 +27,7 @@ describe('resolveAddons', () => {
           { addonId: 'a1', quantity: 1 },
           { addonId: 'a2', quantity: 2 },
         ],
-        catalog,
+        catalog, 'burger',
       ),
     ).toEqual([
       { addonId: 'a2', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 },
@@ -35,7 +42,7 @@ describe('resolveAddons', () => {
           { addonId: 'a1', quantity: 2 },
           { addonId: 'a1', quantity: 3 },
         ],
-        catalog,
+        catalog, 'burger',
       )[0]?.quantity,
     ).toBe(5);
     expect(() =>
@@ -44,13 +51,13 @@ describe('resolveAddons', () => {
           { addonId: 'a1', quantity: 9 },
           { addonId: 'a1', quantity: 1 },
         ],
-        catalog,
+        catalog, 'burger',
       ),
     ).toThrow(BadRequestException);
   });
 
   it('recusa adicional fora do catálogo do restaurante', () => {
-    expect(() => resolveAddons([{ addonId: 'outro', quantity: 1 }], catalog)).toThrow(BadRequestException);
+    expect(() => resolveAddons([{ addonId: 'outro', quantity: 1 }], catalog, 'burger')).toThrow(BadRequestException);
   });
 });
 

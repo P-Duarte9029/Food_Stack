@@ -534,7 +534,16 @@ Estrutura e convenções do scaffold:
   `orderItemKeptIngredients` devolve o que sobra com a quantidade. Remover ingrediente continua sem
   mudar o preço. Na aba "Tirar ingredientes" o atendente reduz cada ingrediente de N até 0.
 - Adicionais e remoção de ingredientes: o catálogo de adicionais é do restaurante (`addons`:
-  nome único ignorando caixa/acento, `priceCents`) e vale para qualquer prato. `/addons`: leitura
+  nome único ignorando caixa/acento, `priceCents`) e vale para qualquer prato, a menos que o gerente
+  libere só alguns: `addons.menuItemIds` (`String[]`, default vazio) lista os pratos em que o adicional
+  pode entrar, e vazio = todos (adicionais antigos, sem backfill). A regra única é `addonAppliesToDish`
+  (shared), usada pelo servidor (`resolveAddons` recusa com 400) e pelo atendente (só mostra os
+  adicionais do prato). A API valida que os pratos são do restaurante; remover um prato o tira das
+  listas (`MenuService.remove`) e, se a lista esvaziar, o adicional volta a valer para todos. No
+  Controle o formulário do adicional tem "Todos os pratos" ou "Escolher pratos" (lista por categoria,
+  `CategoryAccordion defaultOpen`); escolher pratos sem marcar nenhum é recusado na tela, para vazio
+  nunca virar "todos" por engano.
+  `/addons`: leitura
   para todos os papéis, escrita só do gerente, com evento `REALTIME_EVENTS.addonsChanged`; no
   Controle é a seção `#/controle/adicionais` (`AddonsSection`, salva na hora, sem rascunho) e o
   catálogo fica em cache local (`restaurant/addons-store.ts`) para o atendente usar offline.

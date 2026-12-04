@@ -118,7 +118,7 @@ export class OrdersService {
       (
         await this.prisma.addon.findMany({
           where: { restaurantId },
-          select: { id: true, name: true, priceCents: true },
+          select: { id: true, name: true, priceCents: true, menuItemIds: true },
         })
       ).map((addon) => [addon.id, addon]),
     );
@@ -142,7 +142,7 @@ export class OrdersService {
       const menuItem = menuItemById.get(item.menuItemId);
       if (!menuItem) throw new BadRequestException('Item inexistente no cardápio');
       const size = resolveSize(menuItem, item.size ?? null);
-      const addons = resolveAddons(item.addons, catalog);
+      const addons = resolveAddons(item.addons, catalog, menuItem.id);
       const removedIngredients = resolveRemovedIngredients(
         item.removedIngredients,
         dishIngredients(menuItem),

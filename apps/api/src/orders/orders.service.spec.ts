@@ -600,8 +600,9 @@ describe('OrdersService.create (personalização)', () => {
     ingredients: ['Pão', 'Carne', 'Cebola'],
   };
   const catalog = [
-    { id: 'a1', name: 'Queijo extra', priceCents: 400 },
-    { id: 'a2', name: 'Bacon extra', priceCents: 500 },
+    { id: 'a1', name: 'Queijo extra', priceCents: 400, menuItemIds: [] },
+    { id: 'a2', name: 'Bacon extra', priceCents: 500, menuItemIds: ['m1'] },
+    { id: 'a3', name: 'Calda de chocolate', priceCents: 300, menuItemIds: ['sobremesa'] },
   ];
 
   const run = (
@@ -638,6 +639,14 @@ describe('OrdersService.create (personalização)', () => {
     expect(created(create)[0].addons.create).toEqual([
       { addonId: 'a2', name: 'Bacon extra', unitPriceCents: 500, quantity: 2 },
     ]);
+  });
+
+  it('recusa adicional que não vale para o prato', async () => {
+    const { create, result } = run([
+      { menuItemId: 'm1', name: 'x', quantity: 1, addons: [{ addonId: 'a3', quantity: 1 }] },
+    ]);
+    await expect(result).rejects.toBeInstanceOf(BadRequestException);
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('grava os ingredientes retirados na grafia e na ordem do prato', async () => {

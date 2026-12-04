@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import {
   MAX_ADDON_QUANTITY,
+  addonAppliesToDish,
   sameName,
   type DishIngredient,
   type OrderItemAddon,
@@ -10,6 +11,7 @@ export interface CatalogAddon {
   id: string;
   name: string;
   priceCents: number;
+  menuItemIds: readonly string[];
 }
 
 export interface ResolvedAddon {
@@ -23,11 +25,15 @@ export interface ResolvedAddon {
 export function resolveAddons(
   requested: readonly Pick<OrderItemAddon, 'addonId' | 'quantity'>[] | undefined,
   catalog: ReadonlyMap<string, CatalogAddon>,
+  menuItemId: string,
 ): ResolvedAddon[] {
   const byId = new Map<string, ResolvedAddon>();
   for (const { addonId, quantity } of requested ?? []) {
     const addon = catalog.get(addonId);
     if (!addon) throw new BadRequestException('Adicional inexistente');
+    if (!addonAppliesToDish(addon, menuItemId)) {
+      throw new BadRequestException(`O adicional ${addon.name} não vale para este prato`);
+    }
     const current = byId.get(addonId);
     const total = (current?.quantity ?? 0) + quantity;
     if (total > MAX_ADDON_QUANTITY) {
