@@ -22,6 +22,12 @@ enum OrderStatus {
   delivered
 }
 
+enum ReservationStatus {
+  active
+  seated
+  cancelled
+}
+
 model Restaurant {
   id          String   @id @default(uuid())
   name        String
@@ -35,6 +41,7 @@ model Restaurant {
   orders        Order[]
   users         User[]
   tableSessions TableSession[]
+  reservations  Reservation[]
 
   @@map("restaurants")
 }
@@ -211,6 +218,7 @@ model User {
   createdOrders  Order[]        @relation("OrderCreator")
   advancedOrders Order[]        @relation("OrderAdvancer")
   openedTables   TableSession[] @relation("TableSessionOpener")
+  reservations   Reservation[]  @relation("ReservationCreator")
 
   @@index([restaurantId])
   @@map("users")
@@ -226,4 +234,28 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+model Reservation {
+  id             String            @id @default(uuid())
+  restaurantId   String
+  table          Int
+  customerName   String
+  partySize      Int
+  reservedAt     DateTime
+  phone          String?
+  notes          String?
+  status         ReservationStatus @default(active)
+  // Quem registrou (gravado pelo servidor a partir da sessão).
+  createdById    String?
+  // Mesa aberta a partir da reserva; nulo enquanto não foi atendida. Sem FK, como addonId.
+  tableSessionId String?
+  createdAt      DateTime          @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  createdBy  User?      @relation("ReservationCreator", fields: [createdById], references: [id])
+
+  @@index([restaurantId, status, reservedAt])
+  @@index([createdById])
+  @@map("reservations")
 }

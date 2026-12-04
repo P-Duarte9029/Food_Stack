@@ -9,13 +9,14 @@ export function AttendantTabs() {
   const { user } = useAuth();
   const ready = countReadyToDeliver(useOrders(), user);
   const sent = location.hash === '#/atendente/enviados';
+  const reservations = location.hash === '#/atendente/reservas';
 
   return (
     <SubNav
       sidebarOnDesktop
       label="Seções do atendente"
       tabs={[
-        { href: '#/atendente', label: 'Novo pedido', active: !sent },
+        { href: '#/atendente', label: 'Novo pedido', active: !sent && !reservations },
         {
           href: '#/atendente/enviados',
           label: 'Pedidos enviados',
@@ -41,6 +42,7 @@ export function AttendantTabs() {
             </>
           ),
         },
+        { href: '#/atendente/reservas', label: 'Reservas', active: reservations },
       ]}
     />
   );

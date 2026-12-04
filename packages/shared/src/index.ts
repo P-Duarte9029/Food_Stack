@@ -4,6 +4,7 @@ export * from './addon';
 export * from './menu';
 export * from './money';
 export * from './table-session';
+export * from './reservation';
 export * from './table-bill';
 export * from './restaurant';
 export * from './platform';

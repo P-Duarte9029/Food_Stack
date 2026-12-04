@@ -19,6 +19,8 @@ import { PrismaModule } from './prisma.service';
 import { RealtimeModule } from './realtime/realtime.gateway';
 import { RestaurantController } from './restaurant/restaurant.controller';
 import { RestaurantService } from './restaurant/restaurant.service';
+import { ReservationsController } from './reservations/reservations.controller';
+import { ReservationsService } from './reservations/reservations.service';
 import { TableSessionsController } from './table-sessions/table-sessions.controller';
 import { TableSessionsService } from './table-sessions/table-sessions.service';
 import { UsersController } from './users/users.controller';
@@ -36,6 +38,7 @@ import { UsersService } from './users/users.service';
     PlatformUsersController,
     RestaurantController,
     TableSessionsController,
+    ReservationsController,
     UsersController,
   ],
   providers: [
@@ -46,6 +49,7 @@ import { UsersService } from './users/users.service';
     PlatformService,
     RestaurantService,
     TableSessionsService,
+    ReservationsService,
     UsersService,
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: AuthGuard },

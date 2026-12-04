@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Minus, Plus, Send, SlidersHorizontal, Store } from 'lucide-react';
+import { CalendarClock, Minus, Plus, Send, SlidersHorizontal, Store } from 'lucide-react';
 import {
   COUNTER_NAME_MAX_LENGTH,
   addonAppliesToDish,
@@ -9,6 +9,7 @@ import {
   orderItemExtras,
   orderItemLabel,
   orderTotalCents,
+  reservationsTodayFor,
   sameCategory,
 } from '@food-stack/shared';
 import { useAddons } from '../restaurant/addons-store';
@@ -20,6 +21,8 @@ import { customUnitCents, newUnit, toOrderItem, type CustomUnit } from '../order
 import { menuLines, type MenuLine } from '../orders/order-lines';
 import { submitOrder, type SubmitResult } from '../offline/outbox';
 import { useIsConnected } from '../realtime/socket';
+import { formatReservationTime } from '../reservations/reservation-time';
+import { useActiveReservations } from '../reservations/use-active-reservations';
 import { useOpenTables } from '../table-sessions/use-open-tables';
 import { CustomizePanel } from './waiter/CustomizePanel';
 import { TableSessionPanel } from './waiter/TableSessionPanel';
@@ -49,6 +52,7 @@ export function WaiterScreen() {
   const tables = Array.from({ length: tablesCount ?? 0 }, (_, index) => index + 1);
   const categories = distinctCategories(menu.map((item) => item.category));
   const openTables = useOpenTables();
+  const reservations = useActiveReservations();
   const session = openTables.find((open) => open.table === table);
   const activeCheck = session?.checks.find((check) => check.id === checkId) ?? session?.checks[0];
 
@@ -155,6 +159,9 @@ export function WaiterScreen() {
             {tables.map((number) => {
               const occupant = openTables.find((open) => open.table === number);
               const extraPeople = occupant ? Math.max(0, occupant.checks.length - 1) : 0;
+              const nextReservation = occupant
+                ? undefined
+                : reservationsTodayFor(reservations, number, new Date())[0];
               return (
                 <button
                   key={number}
@@ -163,7 +170,9 @@ export function WaiterScreen() {
                   aria-label={
                     occupant
                       ? `Mesa ${number}, ocupada por ${occupant.checks[0]?.name ?? occupant.customerName}${extraPeople > 0 ? ` e mais ${extraPeople}` : ''}`
-                      : `Mesa ${number}, livre`
+                      : nextReservation
+                        ? `Mesa ${number}, livre, reservada para ${nextReservation.customerName} às ${formatReservationTime(nextReservation.reservedAt)}`
+                        : `Mesa ${number}, livre`
                   }
                   onClick={() => {
                     setTable(number);
@@ -183,6 +192,12 @@ export function WaiterScreen() {
                     <span className="max-w-full truncate text-xs font-medium leading-tight">
                       {occupant.checks[0]?.name ?? occupant.customerName}
                       {extraPeople > 0 && ` +${extraPeople}`}
+                    </span>
+                  )}
+                  {nextReservation && (
+                    <span className="flex max-w-full items-center gap-0.5 text-xs font-medium leading-tight text-amber-800">
+                      <CalendarClock aria-hidden className="size-3 shrink-0" />
+                      <span className="truncate">{formatReservationTime(nextReservation.reservedAt)}</span>
                     </span>
                   )}
                 </button>
@@ -209,6 +224,7 @@ export function WaiterScreen() {
             <TableSessionPanel
               table={table}
               session={session}
+              reservations={reservationsTodayFor(reservations, table, new Date())}
               activeCheck={activeCheck}
               onCheckChange={setCheckId}
             />

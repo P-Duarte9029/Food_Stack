@@ -411,6 +411,21 @@ Estrutura e convenções do scaffold:
   Fechar a comanda não encerra as outras; fechar a última fecha a mesa, e fechar a
   mesa fecha todas. A fila offline também guarda `add_check`; fechar comanda ou mesa
   exige conexão.
+- Reservas de mesa: `reservations` (nova tabela, só expand) guarda mesa, nome do cliente (até 40),
+  `partySize` (1 a `RESERVATION_PARTY_MAX` = 50), `reservedAt` (instante; o cliente converte data e hora
+  locais), telefone e observação opcionais, `status` (`active`, `seated`, `cancelled`), `createdById`
+  (gravado pelo servidor) e `tableSessionId` (sem FK, preenchido ao atender). `/reservations` (garçom e
+  gerente; lista só as ativas, por horário; qualquer um deles cria e cancela, e cancelar é idempotente) com
+  o evento `REALTIME_EVENTS.reservationsChanged`; não há duração nem conflito de horário, e uma reserva
+  vale até ser atendida ou cancelada (as que passam do horário ganham o aviso "Passou do horário").
+  A criação recusa horário passado (tolerância `RESERVATION_PAST_TOLERANCE_MS`) e mesa inexistente, e é
+  idempotente pelo `id` do cliente. Atender: `openTableSessionInputSchema` aceita `reservationId` e o
+  servidor, depois de abrir a mesa, marca a reserva como `seated` só se estiver ativa e for da mesma mesa
+  (senão ignora, nunca impede a abertura); como o campo vai na fila offline (`open_table`), abrir a partir da
+  reserva funciona sem rede. No atendente há a aba `#/atendente/reservas` (`ReservationsScreen`: formulário,
+  lista por dia, "Abrir mesa" e cancelar com confirmação) e, em "1. Mesa", a mesa livre com reserva hoje
+  mostra o horário (`reservationsTodayFor`, shared) e o painel oferece "Abrir para NOME"; abrir com outro
+  nome pede confirmação, sem bloquear. `useActiveReservations` esconde as reservas já na fila para abertura.
 - Quem fecha a mesa: qualquer garçom adiciona pedidos e comandas a uma mesa aberta, mas só
   quem a abriu ou o gerente fecha a mesa ou qualquer comanda dela (403 no servidor; a UI
   esconde os botões). `table_sessions.openedById` (opcional, sem backfill) é gravado pelo

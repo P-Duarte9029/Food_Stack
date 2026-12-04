@@ -9,6 +9,7 @@ import { REALTIME_EVENTS } from '@food-stack/shared';
 import type { AuthUser } from '../auth/session.service';
 import type { PrismaService } from '../prisma.service';
 import type { RealtimeGateway } from '../realtime/realtime.gateway';
+import type { ReservationsService } from '../reservations/reservations.service';
 import { DEFAULT_RESTAURANT_ID } from '../restaurant/default-restaurant';
 import { TableSessionsService } from './table-sessions.service';
 
@@ -35,6 +36,7 @@ const clientId = '6f1d2c3e-1111-4222-8333-444455556666';
 
 function setup(prisma: Record<string, unknown>) {
   const publish = vi.fn();
+  const markSeated = vi.fn().mockResolvedValue(undefined);
   const service = new TableSessionsService(
     {
       // Transação em lote: resolve cada operação já criada, como o Prisma faz.
@@ -42,8 +44,9 @@ function setup(prisma: Record<string, unknown>) {
       ...prisma,
     } as unknown as PrismaService,
     { publish } as unknown as RealtimeGateway,
+    { markSeated } as unknown as ReservationsService,
   );
-  return { service, publish };
+  return { service, publish, markSeated };
 }
 
 const restaurant = (tablesCount = 10) => ({
@@ -56,6 +59,31 @@ describe('TableSessionsService.open', () => {
   it('rejeita mesa acima da quantidade configurada', async () => {
     const { service } = setup({ restaurant: restaurant(3) });
     await expect(service.open(opener, input)).rejects.toThrow(BadRequestException);
+  });
+
+  it('abrir a partir de uma reserva a marca como atendida pela mesa criada', async () => {
+    const reservationId = '9a1d2c3e-1111-4222-8333-444455556666';
+    const { service, markSeated } = setup({
+      restaurant: restaurant(),
+      tableSession: {
+        create: vi.fn().mockResolvedValue(record),
+        findMany: vi.fn().mockResolvedValue([record]),
+      },
+    });
+    await service.open(opener, { ...input, reservationId });
+    expect(markSeated).toHaveBeenCalledWith(DEFAULT_RESTAURANT_ID, reservationId, expect.objectContaining({ id: 'session-1', table: 4 }));
+  });
+
+  it('sem reserva na abertura, não mexe nas reservas', async () => {
+    const { service, markSeated } = setup({
+      restaurant: restaurant(),
+      tableSession: {
+        create: vi.fn().mockResolvedValue(record),
+        findMany: vi.fn().mockResolvedValue([record]),
+      },
+    });
+    await service.open(opener, input);
+    expect(markSeated).not.toHaveBeenCalled();
   });
 
   it('cria a sessão com a chave de mesa aberta e a primeira comanda, e publica a lista', async () => {

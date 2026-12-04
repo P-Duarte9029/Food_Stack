@@ -17,6 +17,7 @@ import {
 import type { AuthUser } from '../auth/session.service';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { ReservationsService } from '../reservations/reservations.service';
 import { tableSessionSelect, toTableSession } from './table-session.mapper';
 import { buildTableBill, type BillGroup } from './table-bill';
 
@@ -28,6 +29,7 @@ export class TableSessionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeGateway,
+    private readonly reservations: ReservationsService,
   ) {}
 
   async listOpen(restaurantId: string): Promise<TableSession[]> {
@@ -104,7 +106,10 @@ export class TableSessionsService {
     const { restaurantId } = user;
     if (input.id) {
       const existing = await this.findForRetry(restaurantId, input.id);
-      if (existing) return existing;
+      if (existing) {
+        await this.seatReservation(restaurantId, input, existing);
+        return existing;
+      }
     }
 
     const restaurant = await this.prisma.restaurant.findUniqueOrThrow({
@@ -133,11 +138,24 @@ export class TableSessionsService {
       if (!isUniqueViolation(error)) throw error;
       // Reenvio simultâneo do mesmo id devolve a sessão já criada; senão a mesa já está ocupada.
       const existing = input.id ? await this.findForRetry(restaurantId, input.id) : null;
-      if (existing) return existing;
+      if (existing) {
+        await this.seatReservation(restaurantId, input, existing);
+        return existing;
+      }
       throw new ConflictException('A mesa já está aberta');
     }
     await this.publishChange(restaurantId);
+    await this.seatReservation(restaurantId, input, session);
     return session;
+  }
+
+  /** Abrir a mesa a partir de uma reserva a marca como atendida; se não valer mais, a abertura segue igual. */
+  private async seatReservation(
+    restaurantId: string,
+    input: OpenTableSessionInput,
+    session: TableSession,
+  ): Promise<void> {
+    if (input.reservationId) await this.reservations.markSeated(restaurantId, input.reservationId, session);
   }
 
   /** Fecha a mesa e todas as comandas abertas dela; só quem abriu a mesa ou o gerente. */
