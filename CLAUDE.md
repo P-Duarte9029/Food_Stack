@@ -128,6 +128,13 @@ arquitetura — não apenas como documentação.
 - Qualquer tarefa que envolva design, UI, UX ou alteração visual deve
   consultar a skill de design correspondente antes de implementar. Não pule
   essa etapa mesmo em ajustes aparentemente pequenos.
+- Padrão de qualidade visual (vale para toda tela nova ou alterada): nada aparece,
+  some ou muda de tamanho de forma seca. Campos condicionais, painéis e blocos
+  que abrem/fecham usam transição suave (ex.: `components/Collapsible.tsx`, que
+  anima a altura em vez de alternar `hidden`/`display`). Toda animação respeita
+  `motion-reduce`, o conteúdo fechado fica `inert` (sem foco nem leitura de tela)
+  e a transição não pode cortar o anel de foco. Antes de criar uma animação nova,
+  reutilize o componente existente.
 
 ## 8. Fluxo Git
 
@@ -591,7 +598,10 @@ Estrutura e convenções do scaffold:
   `addonsChargedCents` (shared, usada por `orderItemUnitCents`, pelo total, pelo consumo ao fechar e
   pelo atendente): as primeiras unidades grátis são as dos adicionais mais caros (a favor do cliente).
   A linha do consumo (`/bill`) separa itens com franquia diferente. Configurado no `DishForm` ("Adicionais
-  sem cobrança (por unidade)"); o painel de personalização avisa o atendente.
+  sem cobrança (por unidade)"); o painel de personalização avisa o atendente. No `DishForm`, tamanhos e
+  adicionais sem cobrança são opcionais por `Switch` (`components/Switch.tsx`): os campos só aparecem com o
+  switch ligado (abrem com transição de altura em `components/Collapsible.tsx`, `inert` quando fechados), que já nasce ligado ao editar prato que usa a opção; desligado, vale sem tamanhos e 0 adicionais
+  sem cobrança.
 - Edição de prato: `PUT /menu/:id` (gerente) substitui nome, categoria, tamanhos, preços e ingredientes; pedidos
   já feitos guardam o nome da época. No Controle a edição entra no rascunho (`edited`,
   badge "Editado") e só vai ao servidor em "Salvar"; editar de volta aos valores originais
