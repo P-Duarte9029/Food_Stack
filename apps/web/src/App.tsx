@@ -51,7 +51,7 @@ function Shell({ user }: { user: SessionUser }) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white">
-        <div className={`mx-auto flex ${CONTAINER_WIDTH} flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3`}>
+        <div className={`mx-auto flex ${CONTAINER_WIDTH} flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 lg:min-h-20`}>
           <h1 className="text-xl font-bold text-brand-600">Food Stack</h1>
           <div className="flex min-w-0 items-center gap-2">
             <p className="min-w-0 truncate text-right text-sm text-slate-700">

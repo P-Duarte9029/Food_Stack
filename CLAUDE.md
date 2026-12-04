@@ -487,13 +487,16 @@ Estrutura e convenções do scaffold:
 - Todo serviço recebe o `restaurantId` do usuário logado; o restaurante padrão
   e o primeiro gerente (`SEED_MANAGER_*` no `.env`) são criados por
   `bootstrap.service.ts`.
-- Telas: `#/atendente`, `#/cozinha` e `#/controle`. O controle tem quatro seções
-  (`SubNav`): `#/controle/cardapio` (mesas e cardápio, padrão), `#/controle/adicionais`, `#/controle/equipe` e
-  `#/controle/historico`. Só mesas e cardápio têm rascunho; enquanto houver alteração
-  não salva, `navigation/unsaved-changes.ts` impede qualquer troca de URL.
+- Telas: `#/atendente`, `#/cozinha` e `#/controle`. O controle tem cinco seções
+  (`SubNav`): `#/controle/cardapio` (padrão), `#/controle/adicionais`, `#/controle/mesas`,
+  `#/controle/equipe` e `#/controle/historico`. Só mesas e cardápio têm rascunho, cada um o seu
+  (`TablesScreen` e `MenuScreen`, com `DraftBar`/`DraftFeedback` em `control/DraftControls.tsx`, salvos
+  separadamente); enquanto houver alteração não salva, `navigation/unsaved-changes.ts` impede qualquer
+  troca de URL.
   Layout: container único `max-w-7xl` (`components/layout.ts`); telas com seções
   (controle e atendente) usam `SectionLayout` + `SubNav sidebarOnDesktop` (menu
-  lateral de 14rem a partir de `lg`, abas no topo no mobile). A cozinha não tem
+  lateral de 14rem a partir de `lg`, abas no topo no mobile; com `collapsibleOnMobile`, como no controle, o
+  mobile mostra um botão com a seção atual que abre a lista por cima da tela, sem empurrar o conteúdo). A cozinha não tem
   seções e só usa o container largo.
 - Categorias do cardápio: no atendente e no controle, os pratos ficam recolhidos por
   categoria (`components/CategoryAccordion.tsx`, fechado por padrão, com badge opcional
