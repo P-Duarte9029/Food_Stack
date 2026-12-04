@@ -88,3 +88,34 @@ describe('MenuService preços', () => {
     expect(updateMany.mock.calls[0]?.[0].data.ingredients).toEqual(['Batata', 'Sal']);
   });
 });
+
+describe('MenuService.remove', () => {
+  function setupRemove(addonsChanged: number) {
+    const deleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const executeRaw = vi.fn().mockResolvedValue(addonsChanged);
+    const addonFindMany = vi.fn().mockResolvedValue([{ id: 'a1', name: 'Bacon', priceCents: 500, menuItemIds: [] }]);
+    const publish = vi.fn();
+    const service = new MenuService(
+      {
+        menuItem: { deleteMany, findMany: vi.fn().mockResolvedValue([]) },
+        addon: { findMany: addonFindMany },
+        $executeRaw: executeRaw,
+      } as unknown as PrismaService,
+      { publish } as unknown as RealtimeGateway,
+    );
+    return { service, publish };
+  }
+
+  it('tira o prato das listas de adicionais e republica os adicionais', async () => {
+    const { service, publish } = setupRemove(1);
+    await service.remove(RESTAURANT_ID, 'm1');
+    expect(publish).toHaveBeenCalledWith(RESTAURANT_ID, REALTIME_EVENTS.addonsChanged, expect.anything());
+    expect(publish).toHaveBeenCalledWith(RESTAURANT_ID, REALTIME_EVENTS.menuChanged, expect.anything());
+  });
+
+  it('sem adicional afetado, não republica os adicionais', async () => {
+    const { service, publish } = setupRemove(0);
+    await service.remove(RESTAURANT_ID, 'm1');
+    expect(publish).not.toHaveBeenCalledWith(RESTAURANT_ID, REALTIME_EVENTS.addonsChanged, expect.anything());
+  });
+});

@@ -6,6 +6,7 @@ import {
   type CreateMenuItemInput,
   type MenuItem,
 } from '@food-stack/shared';
+import { ADDON_SELECT } from '../addons/addons.service';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -91,7 +92,26 @@ export class MenuService {
       where: { id, restaurantId },
     });
     if (count === 0) throw new NotFoundException('Prato não encontrado');
+    await this.releaseAddonsFrom(restaurantId, id);
     await this.publishChange(restaurantId);
+  }
+
+  /** Tira o prato removido das listas de adicionais; lista que esvazia volta a valer para todos os pratos. */
+  private async releaseAddonsFrom(restaurantId: string, menuItemId: string): Promise<void> {
+    const changed = await this.prisma.$executeRaw`
+      UPDATE "addons"
+      SET "menuItemIds" = array_remove("menuItemIds", ${menuItemId})
+      WHERE "restaurantId" = ${restaurantId} AND ${menuItemId} = ANY("menuItemIds")`;
+    if (changed === 0) return;
+    this.realtime.publish(
+      restaurantId,
+      REALTIME_EVENTS.addonsChanged,
+      await this.prisma.addon.findMany({
+        where: { restaurantId },
+        orderBy: { createdAt: 'asc' },
+        select: ADDON_SELECT,
+      }),
+    );
   }
 
   private async canonicalCategoryFor(restaurantId: string, input: string): Promise<string> {

@@ -1,9 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { REALTIME_EVENTS, sameName, type Addon, type CreateAddonInput } from '@food-stack/shared';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
-const ADDON_SELECT = { id: true, name: true, priceCents: true } as const;
+export const ADDON_SELECT = { id: true, name: true, priceCents: true, menuItemIds: true } as const;
 
 @Injectable()
 export class AddonsService {
@@ -22,6 +22,7 @@ export class AddonsService {
 
   async create(restaurantId: string, input: CreateAddonInput): Promise<Addon> {
     await this.assertNameFree(restaurantId, input.name);
+    await this.assertMenuItemsExist(restaurantId, input.menuItemIds);
     const addon = await this.prisma.addon.create({
       data: { ...input, restaurantId },
       select: ADDON_SELECT,
@@ -33,6 +34,7 @@ export class AddonsService {
   /** Pedidos já feitos guardam o nome e o preço da época. */
   async update(restaurantId: string, id: string, input: CreateAddonInput): Promise<Addon> {
     await this.assertNameFree(restaurantId, input.name, id);
+    await this.assertMenuItemsExist(restaurantId, input.menuItemIds);
     const { count } = await this.prisma.addon.updateMany({
       where: { id, restaurantId },
       data: input,
@@ -50,6 +52,14 @@ export class AddonsService {
     const { count } = await this.prisma.addon.deleteMany({ where: { id, restaurantId } });
     if (count === 0) throw new NotFoundException('Adicional não encontrado');
     await this.publishChange(restaurantId);
+  }
+
+  private async assertMenuItemsExist(restaurantId: string, menuItemIds: readonly string[]): Promise<void> {
+    if (menuItemIds.length === 0) return;
+    const found = await this.prisma.menuItem.count({
+      where: { restaurantId, id: { in: [...menuItemIds] } },
+    });
+    if (found !== menuItemIds.length) throw new BadRequestException('Prato inexistente no cardápio');
   }
 
   private async assertNameFree(restaurantId: string, name: string, ignoreId?: string): Promise<void> {

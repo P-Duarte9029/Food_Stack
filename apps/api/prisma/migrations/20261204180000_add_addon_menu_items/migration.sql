@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "addons" ADD COLUMN IF NOT EXISTS "menuItemIds" TEXT[] DEFAULT ARRAY[]::TEXT[];

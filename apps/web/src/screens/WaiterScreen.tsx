@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Minus, Plus, Send, SlidersHorizontal, Store } from 'lucide-react';
 import {
   COUNTER_NAME_MAX_LENGTH,
+  addonAppliesToDish,
   distinctCategories,
   formatPriceCents,
   ORDER_NOTES_MAX_LENGTH,
@@ -245,7 +246,8 @@ export function WaiterScreen() {
                     const lineUnits = unitsOf(line);
                     const quantity = lineUnits.length;
                     const label = orderItemLabel(line);
-                    const customizable = addons.length > 0 || line.ingredients.length > 0;
+                    const lineAddons = addons.filter((addon) => addonAppliesToDish(addon, line.menuItemId));
+                    const customizable = lineAddons.length > 0 || line.ingredients.length > 0;
                     return (
                       <li key={line.key} className="p-3">
                         <div className="flex items-center justify-between gap-3">
@@ -314,7 +316,7 @@ export function WaiterScreen() {
                                   {open && (
                                     <CustomizePanel
                                       unit={unit}
-                                      addons={addons}
+                                      addons={lineAddons}
                                       onChange={updateUnit}
                                       onClose={() => setCustomizingId(null)}
                                     />

@@ -4,13 +4,15 @@ import { ChevronDown } from 'lucide-react';
 export function CategoryAccordion({
   title,
   badge,
+  defaultOpen = false,
   children,
 }: {
   title: string;
   badge?: string;
+  defaultOpen?: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
 
   return (
