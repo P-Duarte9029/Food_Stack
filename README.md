@@ -47,10 +47,13 @@ every route, the UI only hides what the role cannot use.
 | Manager | Everything above plus Control (`#/controle`). |
 | Super admin | Restaurants (`#/plataforma`): create, edit and deactivate restaurants. |
 
-The Control screen has three sections:
+The Control screen has separate sections for the menu, add-ons, tables, team and
+  history. Two of them keep a draft:
 
-- **Tables and menu** (`#/controle/cardapio`): number of tables and menu items,
-  saved together. Leaving the section with unsaved changes is blocked. Menu
+- **Tables** (`#/controle/mesas`): number of tables. Leaving the section with
+  unsaved changes is blocked.
+- **Menu** (`#/controle/cardapio`): menu items, saved on their own (not together
+  with the tables). Leaving the section with unsaved changes is blocked. Menu
   categories are matched ignoring case and accents, so "Doce" and "doce" are
   the same category. A dish can have optional sizes (for example "Small, Large")
   and existing dishes can be edited; like the rest of the section, edits only
