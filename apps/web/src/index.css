@@ -15,6 +15,13 @@
   box-shadow: var(--shadow-sm);
 }
 
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
 @layer base {
   html {
     scrollbar-gutter: stable;
