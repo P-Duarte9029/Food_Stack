@@ -36,3 +36,19 @@ export const groupByDay = <T extends Dated>(orders: readonly T[]): DayGroup<T>[]
   }
   return [...groups].map(([day, dayOrders]) => ({ day, orders: dayOrders }));
 };
+
+/** Hora local, "HH:MM": o mesmo formato do input de hora e ordenável como texto. */
+export const localTimeKey = (date: Date): string => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+export const orderTimeKey = (order: Dated): string => localTimeKey(new Date(order.createdAt));
+
+/**
+ * Faixa de horário inclusiva (vale em todos os dias do período); hora vazia deixa a ponta em aberto.
+ * Com início depois do fim (ex.: 22:00 às 02:00) a faixa atravessa a meia-noite.
+ */
+export const filterByTimeRange = <T extends Dated>(orders: readonly T[], from: string, to: string): T[] =>
+  orders.filter((order) => {
+    const time = orderTimeKey(order);
+    if (from !== '' && to !== '' && from > to) return time >= from || time <= to;
+    return (from === '' || time >= from) && (to === '' || time <= to);
+  });

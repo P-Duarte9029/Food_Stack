@@ -8,6 +8,7 @@ import {
 import { StatusBadge } from '../../components/StatusBadge';
 import {
   filterByPeriod,
+  filterByTimeRange,
   groupByDay,
   isInvertedPeriod,
   localDayKey,
@@ -39,10 +40,19 @@ export function HistoryScreen() {
   const orders = useOrders();
   const [from, setFrom] = useState(() => localDayKey(new Date()));
   const [to, setTo] = useState(() => localDayKey(new Date()));
+  const [timeFrom, setTimeFrom] = useState('');
+  const [timeTo, setTimeTo] = useState('');
 
   const inverted = isInvertedPeriod(from, to);
-  const inPeriod = inverted ? [] : filterByPeriod(orders, from, to);
+  const inPeriod = inverted ? [] : filterByTimeRange(filterByPeriod(orders, from, to), timeFrom, timeTo);
   const days = groupByDay(inPeriod);
+
+  const clearFilters = () => {
+    setFrom('');
+    setTo('');
+    setTimeFrom('');
+    setTimeTo('');
+  };
 
   const showToday = () => {
     const today = localDayKey(new Date());
@@ -60,7 +70,7 @@ export function HistoryScreen() {
         <form
           aria-label="Período do histórico"
           onSubmit={(event) => event.preventDefault()}
-          className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,12rem)_auto] sm:items-end"
+          className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,12rem)_minmax(0,12rem)_minmax(0,12rem)] sm:items-end"
         >
           <div>
             <label htmlFor="historico-de" className="text-sm font-medium text-slate-700">
@@ -88,19 +98,36 @@ export function HistoryScreen() {
               className={dateFieldClasses}
             />
           </div>
-          <div className="flex gap-2">
+          <div>
+            <label htmlFor="historico-hora-de" className="text-sm font-medium text-slate-700">
+              Das
+            </label>
+            <input
+              id="historico-hora-de"
+              type="time"
+              value={timeFrom}
+              onChange={(event) => setTimeFrom(event.target.value)}
+              className={dateFieldClasses}
+            />
+          </div>
+          <div>
+            <label htmlFor="historico-hora-ate" className="text-sm font-medium text-slate-700">
+              Até às
+            </label>
+            <input
+              id="historico-hora-ate"
+              type="time"
+              value={timeTo}
+              onChange={(event) => setTimeTo(event.target.value)}
+              className={dateFieldClasses}
+            />
+          </div>
+          <div className="flex gap-2 sm:col-span-4">
             <button type="button" onClick={showToday} className={quickButtonClasses}>
               Hoje
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFrom('');
-                setTo('');
-              }}
-              className={quickButtonClasses}
-            >
-              Todo o período
+            <button type="button" onClick={clearFilters} className={quickButtonClasses}>
+              Limpar filtros
             </button>
           </div>
         </form>
@@ -115,7 +142,7 @@ export function HistoryScreen() {
           <p className="mt-3 text-sm text-slate-600">
             {orders.length === 0
               ? 'Nenhum pedido registrado.'
-              : 'Nenhum pedido neste período. Escolha outras datas ou use "Todo o período".'}
+              : 'Nenhum pedido com esses filtros. Ajuste a busca, o horário ou use "Limpar filtros".'}
           </p>
         )}
 
