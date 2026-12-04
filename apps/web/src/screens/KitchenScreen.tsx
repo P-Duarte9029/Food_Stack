@@ -27,7 +27,7 @@ function ItemChanges({ item }: { item: OrderItem }) {
   return (
     <div className="mt-2 space-y-1">
       {additions.length > 0 && (
-        <p className={`${changeRow} bg-emerald-100 text-emerald-900`}>
+        <p className={`${changeRow} bg-success-soft text-success-strong`}>
           <Plus aria-hidden className="size-5 shrink-0" />
           <span className="min-w-0 break-words">
             <span className="sr-only">Adicionar: </span>
@@ -134,7 +134,7 @@ function OrderCard({ order }: { order: Order }) {
             type="button"
             aria-expanded={showIngredients}
             onClick={() => setShowIngredients((current) => !current)}
-            className="flex min-h-9 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            className="flex min-h-9 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <ChevronDown
               aria-hidden
@@ -152,7 +152,7 @@ function OrderCard({ order }: { order: Order }) {
                 setError(failure instanceof Error ? failure.message : 'Falha ao atualizar o pedido.'),
               );
             }}
-            className="min-h-12 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            className="min-h-12 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             {action}
           </button>

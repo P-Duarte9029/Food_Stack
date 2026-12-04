@@ -204,6 +204,26 @@ Antes de criar ou alterar estilos, identifique qual abordagem de estilização j
 
 ---
 
+### Tokens de cor e contraste (padrão visual)
+
+Cores em três camadas, definidas em `@theme` (`apps/web/src/index.css`):
+
+1. **Primitivas** — a paleta do Tailwind (`orange-50…900`, `teal`, `amber`, `red`).
+2. **Semânticas** — `brand` (orange-700), `brand-hover`/`brand-strong` (800), `brand-soft` (100),
+   `brand-faint` (50), `success`/`success-strong`/`success-soft`/`success-faint` (teal; não use
+   `emerald`/`green`), `warning` (âmbar), `danger` (vermelho).
+3. **Componentes** — usam só os nomes semânticos (`bg-brand`, `text-brand-strong`), nunca a cor crua da marca.
+
+Botões (e o item ativo do menu) são em pílula: `rounded-full`; campos, cards e acordeões mantêm cantos
+arredondados. Os controles de quantidade do ingrediente no `DishForm` também têm 44 px.
+
+Três regras fixas: texto com contraste mínimo de 4,5:1 (WCAG AA; por isso o botão primário é
+`#C2410C`, branco sobre ele dá 5,18:1, e não `#EA580C`, 3,56:1); alvo de toque de 44 px; ícone sem
+texto tem `aria-label`. Chips de status usam fundo pastel com texto escuro (Pronto = teal, Em preparo =
+âmbar, Atrasado = vermelho).
+
+---
+
 ### SCSS / Sass
 
 Quando o projeto utilizar SCSS:

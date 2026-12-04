@@ -36,16 +36,16 @@ function ProgressSteps({ status }: { status: OrderStatus }) {
               <span
                 aria-hidden
                 className={`absolute right-1/2 top-3.5 h-0.5 w-full ${
-                  index <= currentIndex ? 'bg-brand-600' : 'bg-slate-200'
+                  index <= currentIndex ? 'bg-brand' : 'bg-slate-200'
                 }`}
               />
             )}
             <span
               className={`relative z-10 grid size-7 place-items-center rounded-full border-2 text-xs font-bold ${
                 done
-                  ? 'border-brand-600 bg-brand-600 text-white'
+                  ? 'border-brand bg-brand text-white'
                   : current
-                    ? 'border-brand-600 bg-white text-brand-700'
+                    ? 'border-brand bg-white text-brand'
                     : 'border-slate-300 bg-white text-slate-500'
               }`}
             >
@@ -114,7 +114,7 @@ function SentOrderCard({ order }: { order: Order }) {
           type="button"
           disabled={delivering}
           onClick={() => void deliver()}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <PackageCheck aria-hidden className="size-5" />
           {delivering ? 'Marcando...' : 'Marcar como entregue'}
@@ -208,7 +208,7 @@ function QueuedCard({ entry }: { entry: QueuedEntry }) {
           <button
             type="button"
             onClick={() => retryQueued(entry.input.id)}
-            className="flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            className="flex min-h-11 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <RotateCw aria-hidden className="size-4" />
             Tentar novamente
@@ -217,7 +217,7 @@ function QueuedCard({ entry }: { entry: QueuedEntry }) {
         <button
           type="button"
           onClick={() => discardQueued(entry.input.id)}
-          className="flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          className="flex min-h-11 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <X aria-hidden className="size-4" />
           {failed ? 'Descartar' : 'Cancelar envio'}

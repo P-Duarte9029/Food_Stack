@@ -22,7 +22,7 @@ import {
 } from '../../restaurant/restaurant-store';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 type MenuRow = MenuItem & { state: 'saved' | 'edited' | 'added' | 'removed' };
 
@@ -132,7 +132,7 @@ function MenuSection({
                           {row.name}
                         </span>
                         {row.state === 'added' && (
-                          <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
+                          <span className="ml-2 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-strong">
                             Novo
                           </span>
                         )}
@@ -168,7 +168,7 @@ function MenuSection({
                             type="button"
                             aria-label={`Editar ${row.name}`}
                             onClick={() => setEditingId(row.id)}
-                            className={`grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 text-slate-800 ${focusRing}`}
+                            className={`grid size-11 shrink-0 place-items-center rounded-full border border-slate-300 text-slate-800 ${focusRing}`}
                           >
                             <Pencil aria-hidden className="size-5" />
                           </button>
@@ -185,7 +185,7 @@ function MenuSection({
                         onClick={() =>
                           row.state === 'added' ? onDiscardAdded(row.id) : onToggleRemoval(row.id)
                         }
-                        className={`grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 ${focusRing} ${
+                        className={`grid size-11 shrink-0 place-items-center rounded-full border border-slate-300 ${focusRing} ${
                           row.state === 'removed' ? 'text-slate-800' : 'text-red-700'
                         }`}
                       >

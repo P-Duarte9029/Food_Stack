@@ -5,7 +5,7 @@ import { setTablesCount, useTablesCount } from '../../restaurant/restaurant-stor
 import { DraftBar, DraftFeedback } from './DraftControls';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
 
 /** Quantidade de mesas do restaurante: rascunho local, salvo só em "Salvar alterações". */

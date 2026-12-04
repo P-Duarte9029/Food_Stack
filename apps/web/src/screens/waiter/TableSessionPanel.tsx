@@ -18,9 +18,9 @@ import { BillSummary } from './BillSummary';
 import { CheckPicker } from './CheckPicker';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
-const secondaryButton = `flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`;
-const dangerButton = `flex min-h-11 items-center gap-2 rounded-lg bg-red-700 px-4 font-semibold text-white disabled:opacity-40 ${focusRing}`;
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+const secondaryButton = `flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`;
+const dangerButton = `flex min-h-11 items-center gap-2 rounded-full bg-red-700 px-4 font-semibold text-white disabled:opacity-40 ${focusRing}`;
 
 const messageOf = (failure: unknown, fallback: string): string =>
   failure instanceof Error ? failure.message : fallback;
@@ -79,7 +79,7 @@ function OpenTableForm({ table, reservations }: { table: number; reservations: r
                 type="button"
                 disabled={saving}
                 onClick={() => void open(reservation.customerName, reservation.id)}
-                className={`flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
+                className={`flex min-h-11 items-center gap-2 rounded-full bg-brand px-3 text-sm font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
               >
                 <DoorOpen aria-hidden className="size-4" />
                 Abrir para {reservation.customerName}
@@ -112,7 +112,7 @@ function OpenTableForm({ table, reservations }: { table: number; reservations: r
       <button
         type="submit"
         disabled={saving}
-        className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
+        className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
       >
         <DoorOpen aria-hidden className="size-5" />
         {saving ? 'Abrindo...' : confirmingOverride ? 'Abrir mesmo assim' : 'Abrir mesa'}

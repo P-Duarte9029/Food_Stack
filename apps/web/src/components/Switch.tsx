@@ -1,5 +1,5 @@
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 /** Liga/desliga uma opção; quem usa mostra ou esconde os campos dela conforme `checked`. */
 export function Switch({
@@ -30,7 +30,7 @@ export function Switch({
         aria-controls={controls}
         onClick={() => onChange(!checked)}
         className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${focusRing} ${
-          checked ? 'bg-brand-600' : 'bg-slate-500'
+          checked ? 'bg-brand' : 'bg-slate-500'
         }`}
       >
         <span

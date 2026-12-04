@@ -26,7 +26,7 @@ import { CustomizePanel } from './waiter/CustomizePanel';
 import { TableSessionPanel } from './waiter/TableSessionPanel';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 export function WaiterScreen() {
   const [table, setTable] = useState<number | null>(null);
@@ -120,7 +120,7 @@ export function WaiterScreen() {
           <p
             role="status"
             className={`mx-4 mt-4 rounded-lg lg:mx-0 lg:mb-4 lg:mt-0 px-4 py-3 text-sm font-medium ${
-              sentResult === 'sent' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'
+              sentResult === 'sent' ? 'bg-success-soft text-success-strong' : 'bg-amber-100 text-amber-900'
             }`}
           >
             {sentResult === 'sent'
@@ -144,9 +144,9 @@ export function WaiterScreen() {
               setTable(null);
               setSentPlace(null);
             }}
-            className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border px-3 font-semibold ${focusRing} ${
+            className={`mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border px-3 font-semibold ${focusRing} ${
               counter
-                ? 'border-brand-700 bg-brand-600 text-white'
+                ? 'border-brand bg-brand text-white'
                 : 'border-slate-300 bg-white text-slate-900 active:bg-slate-100'
             }`}
           >
@@ -177,11 +177,11 @@ export function WaiterScreen() {
                     setCounter(false);
                     setSentPlace(null);
                   }}
-                  className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-lg border px-1 font-semibold ${focusRing} ${
+                  className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-full border px-1 font-semibold ${focusRing} ${
                     table === number
-                      ? 'border-brand-700 bg-brand-600 text-white'
+                      ? 'border-brand bg-brand text-white'
                       : occupant
-                        ? 'border-brand-600 bg-brand-50 text-brand-700 active:bg-brand-100'
+                        ? 'border-brand bg-brand-faint text-brand active:bg-brand-soft'
                         : 'border-slate-300 bg-white text-slate-900 active:bg-slate-100'
                   }`}
                 >
@@ -280,7 +280,7 @@ export function WaiterScreen() {
                             aria-label={`Remover ${label}`}
                             disabled={quantity === 0}
                             onClick={() => removeLastUnit(line)}
-                            className={`grid size-11 place-items-center rounded-lg border border-slate-300 text-slate-900 disabled:opacity-40 ${focusRing}`}
+                            className={`grid size-11 place-items-center rounded-full border border-slate-300 text-slate-900 disabled:opacity-40 ${focusRing}`}
                           >
                             <Minus aria-hidden className="size-5" />
                           </button>
@@ -294,7 +294,7 @@ export function WaiterScreen() {
                             type="button"
                             aria-label={`Adicionar ${label}`}
                             onClick={() => addUnit(line)}
-                            className={`grid size-11 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700 ${focusRing}`}
+                            className={`grid size-11 place-items-center rounded-full bg-brand text-white active:bg-brand-hover ${focusRing}`}
                           >
                             <Plus aria-hidden className="size-5" />
                           </button>
@@ -322,7 +322,7 @@ export function WaiterScreen() {
                                       aria-label={`Personalizar ${label}${quantity > 1 ? `, unidade ${index + 1}` : ''}`}
                                       aria-expanded={open}
                                       onClick={() => setCustomizingId(open ? null : unit.id)}
-                                      className={`grid size-11 shrink-0 place-items-center rounded-lg border border-slate-300 text-slate-900 ${focusRing}`}
+                                      className={`grid size-11 shrink-0 place-items-center rounded-full border border-slate-300 text-slate-900 ${focusRing}`}
                                     >
                                       <SlidersHorizontal aria-hidden className="size-5" />
                                     </button>
@@ -397,7 +397,7 @@ export function WaiterScreen() {
             type="button"
             disabled={!canSend || sending}
             onClick={() => void send()}
-            className={`flex min-h-12 items-center gap-2 rounded-lg bg-brand-600 px-5 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
+            className={`flex min-h-12 items-center gap-2 rounded-full bg-brand px-5 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
           >
             <Send aria-hidden className="size-5" />
             Enviar pedido

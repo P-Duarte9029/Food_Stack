@@ -11,9 +11,9 @@ import { request } from '../../api/client';
 import { TeamSection } from '../TeamSection';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
-const secondaryButton = `flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`;
+const secondaryButton = `flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`;
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 type Mode = 'view' | 'edit' | 'confirm-toggle';
@@ -104,7 +104,7 @@ export function RestaurantRow({
             <button
               type="submit"
               disabled={saving}
-              className={`flex min-h-11 flex-1 items-center justify-center rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 sm:flex-none ${focusRing}`}
+              className={`flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 sm:flex-none ${focusRing}`}
             >
               {saving ? 'Salvando...' : 'Salvar'}
             </button>
@@ -125,7 +125,7 @@ export function RestaurantRow({
             </div>
             <span
               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                restaurant.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'
+                restaurant.active ? 'bg-success-soft text-success-strong' : 'bg-slate-200 text-slate-800'
               }`}
             >
               {restaurant.active ? (
@@ -149,8 +149,8 @@ export function RestaurantRow({
                   type="button"
                   disabled={saving}
                   onClick={() => void send({ active: !restaurant.active })}
-                  className={`flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold text-white disabled:opacity-40 ${focusRing} ${
-                    restaurant.active ? 'bg-red-700' : 'bg-brand-600'
+                  className={`flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold text-white disabled:opacity-40 ${focusRing} ${
+                    restaurant.active ? 'bg-red-700' : 'bg-brand'
                   }`}
                 >
                   {saving ? 'Salvando...' : restaurant.active ? 'Confirmar desativação' : 'Confirmar reativação'}

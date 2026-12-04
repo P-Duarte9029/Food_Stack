@@ -16,7 +16,7 @@ import { Switch } from '../../components/Switch';
 import { centsToInput, parsePriceToCents } from '../../lib/price';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
 
 const parseList = (text: string): string[] =>
@@ -171,7 +171,7 @@ export function DishForm({
                 onClick={() => setCategory(option)}
                 className={`min-h-11 max-w-full break-words rounded-full border px-3 text-sm font-medium ${focusRing} ${
                   sameCategory(category, option)
-                    ? 'border-brand-700 bg-brand-50 text-brand-700'
+                    ? 'border-brand bg-brand-faint text-brand'
                     : 'border-slate-300 bg-white text-slate-800'
                 }`}
               >
@@ -261,7 +261,7 @@ export function DishForm({
                   aria-label={`Diminuir a quantidade de ${row.name.trim() || `ingrediente ${index + 1}`}`}
                   disabled={row.quantity <= 1}
                   onClick={() => updateIngredientRow(row.key, { quantity: row.quantity - 1 })}
-                  className={`grid size-9 place-items-center rounded-lg border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
+                  className={`grid size-11 place-items-center rounded-full border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
                 >
                   <Minus aria-hidden className="size-4" />
                 </button>
@@ -273,7 +273,7 @@ export function DishForm({
                   aria-label={`Aumentar a quantidade de ${row.name.trim() || `ingrediente ${index + 1}`}`}
                   disabled={row.quantity >= MAX_INGREDIENT_QUANTITY}
                   onClick={() => updateIngredientRow(row.key, { quantity: row.quantity + 1 })}
-                  className={`grid size-9 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700 disabled:opacity-40 ${focusRing}`}
+                  className={`grid size-11 place-items-center rounded-full bg-brand text-white active:bg-brand-hover disabled:opacity-40 ${focusRing}`}
                 >
                   <Plus aria-hidden className="size-4" />
                 </button>
@@ -283,7 +283,7 @@ export function DishForm({
                   onClick={() =>
                     setIngredientRows((rows) => withFree(rows.filter((entry) => entry.key !== row.key)))
                   }
-                  className={`grid size-9 place-items-center rounded-lg border border-slate-300 bg-white text-red-700 ${focusRing}`}
+                  className={`grid size-11 place-items-center rounded-full border border-slate-300 bg-white text-red-700 ${focusRing}`}
                 >
                   <Trash2 aria-hidden className="size-4" />
                 </button>
@@ -338,7 +338,7 @@ export function DishForm({
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 ${focusRing} ${onCancel ? '' : 'w-full sm:w-auto'}`}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover ${focusRing} ${onCancel ? '' : 'w-full sm:w-auto'}`}
         >
           {submitIcon}
           {submitLabel}
@@ -347,7 +347,7 @@ export function DishForm({
           <button
             type="button"
             onClick={onCancel}
-            className={`min-h-11 rounded-lg border border-slate-300 px-4 font-semibold text-slate-800 ${focusRing}`}
+            className={`min-h-11 rounded-full border border-slate-300 px-4 font-semibold text-slate-800 ${focusRing}`}
           >
             Cancelar
           </button>

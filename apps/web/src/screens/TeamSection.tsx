@@ -15,7 +15,7 @@ import { useAuth } from '../auth/auth-store';
 import { MemberEditForm } from './team/MemberEditForm';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
 const usersSchema = z.array(userSummarySchema);
 const ROLES = staffRoleSchema.options;
@@ -169,14 +169,14 @@ export function TeamSection({
             </p>
           )}
           {created && (
-            <p role="status" className="mb-3 text-sm font-medium text-emerald-800">
+            <p role="status" className="mb-3 text-sm font-medium text-success-strong">
               Usuário {created} criado. Informe a senha inicial pessoalmente.
             </p>
           )}
           <button
             type="submit"
             disabled={saving}
-            className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 sm:w-auto ${focusRing}`}
+            className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 sm:w-auto ${focusRing}`}
           >
             <UserPlus aria-hidden className="size-5" />
             {saving ? 'Criando...' : 'Criar usuário'}
@@ -223,7 +223,7 @@ export function TeamSection({
                     setCreated(null);
                     setEditing(member.id);
                   }}
-                  className={`flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-800 ${focusRing}`}
+                  className={`flex min-h-11 items-center gap-2 rounded-full border border-slate-300 px-3 text-sm font-semibold text-slate-800 ${focusRing}`}
                 >
                   <Pencil aria-hidden className="size-4" />
                   Editar
@@ -235,14 +235,14 @@ export function TeamSection({
                     <button
                       type="button"
                       onClick={() => void setActive(member.id, false)}
-                      className={`min-h-11 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white ${focusRing}`}
+                      className={`min-h-11 rounded-full bg-red-700 px-3 text-sm font-semibold text-white ${focusRing}`}
                     >
                       Confirmar desativação
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirming(null)}
-                      className={`min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-800 ${focusRing}`}
+                      className={`min-h-11 rounded-full border border-slate-300 px-3 text-sm font-semibold text-slate-800 ${focusRing}`}
                     >
                       Cancelar
                     </button>
@@ -251,7 +251,7 @@ export function TeamSection({
                   <button
                     type="button"
                     onClick={() => (member.active ? setConfirming(member.id) : void setActive(member.id, true))}
-                    className={`min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold ${
+                    className={`min-h-11 rounded-full border border-slate-300 px-3 text-sm font-semibold ${
                       member.active ? 'text-red-700' : 'text-slate-800'
                     } ${focusRing}`}
                   >

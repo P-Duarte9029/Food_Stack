@@ -6,7 +6,7 @@ import { submitAddCheck } from '../../offline/outbox';
 import type { OpenTable } from '../../table-sessions/use-open-tables';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 function AddPersonForm({
   session,
@@ -68,7 +68,7 @@ function AddPersonForm({
         <button
           type="submit"
           disabled={saving}
-          className={`flex min-h-11 flex-1 items-center justify-center rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
+          className={`flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
         >
           {saving ? 'Adicionando...' : 'Adicionar'}
         </button>
@@ -76,7 +76,7 @@ function AddPersonForm({
           type="button"
           disabled={saving}
           onClick={onCancel}
-          className={`flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`}
+          className={`flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-4 font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`}
         >
           Cancelar
         </button>
@@ -117,7 +117,7 @@ export function CheckPicker({
                 onClick={() => onChange(check.id)}
                 className={`flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${focusRing} ${
                   active
-                    ? 'border-brand-700 bg-brand-50 text-brand-700'
+                    ? 'border-brand bg-brand-faint text-brand'
                     : 'border-slate-300 bg-white text-slate-800'
                 }`}
               >
@@ -143,7 +143,7 @@ export function CheckPicker({
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className={`mt-3 flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-900 ${focusRing}`}
+          className={`mt-3 flex min-h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 font-semibold text-slate-900 ${focusRing}`}
         >
           <UserPlus aria-hidden className="size-5" />
           Adicionar pessoa

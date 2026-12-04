@@ -23,14 +23,14 @@ export function CategoryAccordion({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((current) => !current)}
-          className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 text-left active:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 text-left active:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <span className="min-w-0 break-words text-sm font-semibold uppercase tracking-wide text-slate-700">
             {title}
           </span>
           <span className="flex shrink-0 items-center gap-2">
             {badge && (
-              <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">
+              <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white">
                 {badge}
               </span>
             )}

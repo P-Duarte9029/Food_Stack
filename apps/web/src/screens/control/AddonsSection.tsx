@@ -15,10 +15,10 @@ import { useMenu } from '../../restaurant/restaurant-store';
 import { addAddon, removeAddon, updateAddon, useAddons } from '../../restaurant/addons-store';
 
 const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
-const secondaryButton = `min-h-11 rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`;
-const primaryButton = `flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`;
+const secondaryButton = `min-h-11 rounded-full border border-slate-300 bg-white px-4 font-semibold text-slate-900 disabled:opacity-40 ${focusRing}`;
+const primaryButton = `flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-4 font-semibold text-white active:bg-brand-hover disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`;
 
 const countLabel = (count: number): string => `${count} ${count === 1 ? 'prato' : 'pratos'}`;
 
@@ -138,7 +138,7 @@ function AddonForm({
                   name={`${idPrefix}-escopo`}
                   checked={limited === option.value}
                   onChange={() => setLimited(option.value)}
-                  className={`size-5 accent-brand-600 ${focusRing}`}
+                  className={`size-5 accent-brand ${focusRing}`}
                 />
                 {option.label}
               </label>
@@ -176,7 +176,7 @@ function AddonForm({
                                 event.target.checked ? [...current, dish.id] : current.filter((id) => id !== dish.id),
                               )
                             }
-                            className={`size-5 accent-brand-600 ${focusRing}`}
+                            className={`size-5 accent-brand ${focusRing}`}
                           />
                           <span className="min-w-0 break-words">{dish.name}</span>
                         </label>
@@ -287,7 +287,7 @@ export function AddonsSection() {
                       <button
                         type="button"
                         onClick={() => void remove(addon.id)}
-                        className={`min-h-11 rounded-lg bg-red-700 px-3 font-semibold text-white ${focusRing}`}
+                        className={`min-h-11 rounded-full bg-red-700 px-3 font-semibold text-white ${focusRing}`}
                       >
                         Remover {addon.name}
                       </button>
@@ -301,7 +301,7 @@ export function AddonsSection() {
                         type="button"
                         aria-label={`Editar ${addon.name}`}
                         onClick={() => setEditingId(addon.id)}
-                        className={`grid size-11 place-items-center rounded-lg border border-slate-300 text-slate-800 ${focusRing}`}
+                        className={`grid size-11 place-items-center rounded-full border border-slate-300 text-slate-800 ${focusRing}`}
                       >
                         <Pencil aria-hidden className="size-5" />
                       </button>
@@ -309,7 +309,7 @@ export function AddonsSection() {
                         type="button"
                         aria-label={`Remover ${addon.name}`}
                         onClick={() => setRemovingId(addon.id)}
-                        className={`grid size-11 place-items-center rounded-lg border border-slate-300 text-red-700 ${focusRing}`}
+                        className={`grid size-11 place-items-center rounded-full border border-slate-300 text-red-700 ${focusRing}`}
                       >
                         <Trash2 aria-hidden className="size-5" />
                       </button>
