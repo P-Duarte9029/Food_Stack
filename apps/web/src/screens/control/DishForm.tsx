@@ -10,6 +10,8 @@ import {
   type CreateMenuItemInput,
   type MenuItem,
 } from '@food-stack/shared';
+import { Collapsible } from '../../components/Collapsible';
+import { Switch } from '../../components/Switch';
 import { centsToInput, parsePriceToCents } from '../../lib/price';
 
 const focusRing =
@@ -86,8 +88,12 @@ export function DishForm({
     ),
   );
   const [freeAddonText, setFreeAddonText] = useState(String(initial?.freeAddonQuantity ?? 0));
+  // Tamanhos e adicionais sem cobrança são opcionais: os campos só aparecem com o switch ligado, e
+  // desligado vale como se o prato não tivesse a opção (sem tamanhos; 0 adicionais sem cobrança).
+  const [sizesEnabled, setSizesEnabled] = useState((initial?.sizes.length ?? 0) > 0);
+  const [freeAddonEnabled, setFreeAddonEnabled] = useState((initial?.freeAddonQuantity ?? 0) > 0);
   const [error, setError] = useState<string | null>(null);
-  const sizes = parseList(sizesText);
+  const sizes = sizesEnabled ? parseList(sizesText) : [];
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -112,7 +118,7 @@ export function DishForm({
       sizePrices: validSizePrices,
       ingredients: filledRows.map((row) => row.name),
       ingredientQuantities: filledRows.map((row) => row.quantity),
-      freeAddonQuantity: freeAddonText.trim() === '' ? 0 : Number(freeAddonText),
+      freeAddonQuantity: !freeAddonEnabled || freeAddonText.trim() === '' ? 0 : Number(freeAddonText),
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Dados inválidos');
@@ -127,6 +133,8 @@ export function DishForm({
       setPriceText('');
       setSizePriceTexts({});
       setFreeAddonText('0');
+      setSizesEnabled(false);
+      setFreeAddonEnabled(false);
     }
   };
 
@@ -176,41 +184,62 @@ export function DishForm({
         )}
       </div>
       <div>
-        <label htmlFor={`${idPrefix}-tamanhos`} className="text-sm font-medium text-slate-700">
-          Tamanhos (opcional)
-        </label>
-        <input
-          id={`${idPrefix}-tamanhos`}
-          type="text"
-          value={sizesText}
-          onChange={(event) => setSizesText(event.target.value)}
-          aria-describedby={`${idPrefix}-tamanhos-ajuda`}
-          className={fieldClasses}
+        <Switch
+          id={`${idPrefix}-tamanhos-switch`}
+          label="Este prato tem tamanhos"
+          checked={sizesEnabled}
+          onChange={setSizesEnabled}
+          controls={`${idPrefix}-tamanhos-campos`}
         />
-        <p id={`${idPrefix}-tamanhos-ajuda`} className="mt-1 text-sm text-slate-600">
-          Separe por vírgula, ex.: Pequena, Média, Grande. Deixe vazio se o prato não tem tamanhos.
-        </p>
+        <Collapsible id={`${idPrefix}-tamanhos-campos`} open={sizesEnabled}>
+          <label htmlFor={`${idPrefix}-tamanhos`} className="text-sm font-medium text-slate-700">
+            Tamanhos
+          </label>
+          <input
+            id={`${idPrefix}-tamanhos`}
+            type="text"
+            value={sizesText}
+            onChange={(event) => setSizesText(event.target.value)}
+            aria-describedby={`${idPrefix}-tamanhos-ajuda`}
+            className={fieldClasses}
+          />
+          <p id={`${idPrefix}-tamanhos-ajuda`} className="mt-1 text-sm text-slate-600">
+            Separe por vírgula, ex.: Pequena, Média, Grande. Cada tamanho tem o seu preço.
+          </p>
+        </Collapsible>
       </div>
       <div>
-        <label htmlFor={`${idPrefix}-adicionais-gratis`} className="text-sm font-medium text-slate-700">
-          Adicionais sem cobrança (por unidade)
-        </label>
-        <input
-          id={`${idPrefix}-adicionais-gratis`}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={MAX_FREE_ADDON_QUANTITY}
-          step={1}
-          value={freeAddonText}
-          onChange={(event) => setFreeAddonText(event.target.value)}
-          aria-describedby={`${idPrefix}-adicionais-gratis-ajuda`}
-          className={fieldClasses}
+        <Switch
+          id={`${idPrefix}-adicionais-gratis-switch`}
+          label="Este prato inclui adicionais sem cobrança"
+          checked={freeAddonEnabled}
+          onChange={(enabled) => {
+            setFreeAddonEnabled(enabled);
+            if (enabled && (freeAddonText.trim() === '' || Number(freeAddonText) === 0)) setFreeAddonText('1');
+          }}
+          controls={`${idPrefix}-adicionais-gratis-campos`}
         />
-        <p id={`${idPrefix}-adicionais-gratis-ajuda`} className="mt-1 text-sm text-slate-600">
-          Quantos adicionais, de qualquer tipo, saem sem cobrança em cada unidade do prato. Os mais caros
-          são os primeiros descontados. 0 cobra todos.
-        </p>
+        <Collapsible id={`${idPrefix}-adicionais-gratis-campos`} open={freeAddonEnabled}>
+          <label htmlFor={`${idPrefix}-adicionais-gratis`} className="text-sm font-medium text-slate-700">
+            Adicionais sem cobrança (por unidade)
+          </label>
+          <input
+            id={`${idPrefix}-adicionais-gratis`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={MAX_FREE_ADDON_QUANTITY}
+            step={1}
+            value={freeAddonText}
+            onChange={(event) => setFreeAddonText(event.target.value)}
+            aria-describedby={`${idPrefix}-adicionais-gratis-ajuda`}
+            className={fieldClasses}
+          />
+          <p id={`${idPrefix}-adicionais-gratis-ajuda`} className="mt-1 text-sm text-slate-600">
+            Quantos adicionais, de qualquer tipo, saem sem cobrança em cada unidade do prato. Os mais caros
+            são os primeiros descontados.
+          </p>
+        </Collapsible>
       </div>
       <fieldset>
         <legend className="text-sm font-medium text-slate-700">Ingredientes</legend>
