@@ -15,6 +15,8 @@ export const openTableSessionInputSchema = z.object({
   customerName: customerNameSchema,
   // Id da primeira comanda, gerado no cliente para a fila offline referenciá-la.
   checkId: z.string().uuid().optional(),
+  // Reserva atendida por esta abertura (opcional); o servidor ignora se não valer mais.
+  reservationId: z.string().uuid().optional(),
 });
 export type OpenTableSessionInput = z.infer<typeof openTableSessionInputSchema>;
 
@@ -37,7 +39,7 @@ export type GuestCheck = z.infer<typeof guestCheckSchema>;
  * mesa; `checks` são as comandas abertas (vazio em mesas abertas antes das comandas);
  * `openedById` é o atendente que abriu (nulo em mesas antigas).
  */
-export const tableSessionSchema = openTableSessionInputSchema.omit({ checkId: true }).extend({
+export const tableSessionSchema = openTableSessionInputSchema.omit({ checkId: true, reservationId: true }).extend({
   id: z.string().min(1),
   openedAt: z.string().datetime(),
   openedById: z.string().min(1).nullable().default(null),

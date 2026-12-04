@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { CloudOff, DoorClosed, DoorOpen } from 'lucide-react';
+import { CalendarClock, CloudOff, DoorClosed, DoorOpen } from 'lucide-react';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
   canCloseTableSession,
   customerNameSchema,
+  type Reservation,
 } from '@food-stack/shared';
 import { useAuth } from '../../auth/auth-store';
 import { submitOpenTable, useOutbox } from '../../offline/outbox';
@@ -11,6 +12,7 @@ import { useIsConnected } from '../../realtime/socket';
 import { closeCheck, closeTableSession } from '../../table-sessions/table-sessions-store';
 import type { OpenCheck, OpenTable } from '../../table-sessions/use-open-tables';
 import { generateUuid } from '../../lib/uuid';
+import { formatReservationTime } from '../../reservations/reservation-time';
 import { useTableBill } from '../../table-sessions/use-table-bill';
 import { BillSummary } from './BillSummary';
 import { CheckPicker } from './CheckPicker';
@@ -23,10 +25,26 @@ const dangerButton = `flex min-h-11 items-center gap-2 rounded-lg bg-red-700 px-
 const messageOf = (failure: unknown, fallback: string): string =>
   failure instanceof Error ? failure.message : fallback;
 
-function OpenTableForm({ table }: { table: number }) {
+function OpenTableForm({ table, reservations }: { table: number; reservations: readonly Reservation[] }) {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Abrir sem usar a reserva do dia pede confirmação (não bloqueia: o cliente pode ter desistido).
+  const [confirmingOverride, setConfirmingOverride] = useState(false);
+
+  const open = async (customerName: string, reservationId?: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await submitOpenTable({ table, customerName, checkId: generateUuid(), reservationId });
+      setName('');
+      setConfirmingOverride(false);
+    } catch (failure) {
+      setError(messageOf(failure, 'Não foi possível abrir a mesa.'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -35,20 +53,41 @@ function OpenTableForm({ table }: { table: number }) {
       setError(parsed.error.issues[0]?.message ?? 'Nome inválido');
       return;
     }
-    setSaving(true);
-    setError(null);
-    try {
-      await submitOpenTable({ table, customerName: parsed.data, checkId: generateUuid() });
-      setName('');
-    } catch (failure) {
-      setError(messageOf(failure, 'Não foi possível abrir a mesa.'));
-    } finally {
-      setSaving(false);
+    if (reservations.length > 0 && !confirmingOverride) {
+      setError(null);
+      setConfirmingOverride(true);
+      return;
     }
+    await open(parsed.data);
   };
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="mt-4 space-y-3">
+      {reservations.length > 0 && (
+        <div role="group" aria-label={`Reservas da mesa ${table} hoje`} className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-amber-950">
+            <CalendarClock aria-hidden className="size-4" />
+            {reservations.length === 1 ? 'Mesa reservada hoje' : 'Mesa com reservas hoje'}
+          </p>
+          {reservations.map((reservation) => (
+            <div key={reservation.id} className="flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 break-words text-sm text-amber-950">
+                {formatReservationTime(reservation.reservedAt)} · {reservation.customerName} ·{' '}
+                {reservation.partySize} {reservation.partySize === 1 ? 'pessoa' : 'pessoas'}
+              </p>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void open(reservation.customerName, reservation.id)}
+                className={`flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
+              >
+                <DoorOpen aria-hidden className="size-4" />
+                Abrir para {reservation.customerName}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <div>
         <label htmlFor="cliente-nome" className="text-sm font-medium text-slate-700">
           Nome do cliente da mesa {table}
@@ -76,8 +115,18 @@ function OpenTableForm({ table }: { table: number }) {
         className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}
       >
         <DoorOpen aria-hidden className="size-5" />
-        {saving ? 'Abrindo...' : 'Abrir mesa'}
+        {saving ? 'Abrindo...' : confirmingOverride ? 'Abrir mesmo assim' : 'Abrir mesa'}
       </button>
+      {confirmingOverride && (
+        <div className="space-y-2">
+          <p role="status" className="text-sm text-slate-700">
+            Esta mesa tem reserva hoje. Abrir para {name.trim()} mesmo assim?
+          </p>
+          <button type="button" onClick={() => setConfirmingOverride(false)} className={secondaryButton}>
+            Voltar
+          </button>
+        </div>
+      )}
     </form>
   );
 }
@@ -287,11 +336,13 @@ function OpenTableSummary({
 export function TableSessionPanel({
   table,
   session,
+  reservations,
   activeCheck,
   onCheckChange,
 }: {
   table: number;
   session: OpenTable | undefined;
+  reservations: readonly Reservation[];
   activeCheck: OpenCheck | undefined;
   onCheckChange: (checkId: string) => void;
 }) {
@@ -308,7 +359,7 @@ export function TableSessionPanel({
           onCheckChange={onCheckChange}
         />
       ) : (
-        <OpenTableForm key={table} table={table} />
+        <OpenTableForm key={table} table={table} reservations={reservations} />
       )}
     </div>
   );

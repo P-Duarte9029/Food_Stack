@@ -35,6 +35,7 @@ describe('permissions', () => {
 
   it('resolve a tela pelo hash, inclusive subrotas', () => {
     expect(screenFromHash('#/atendente/enviados')).toBe('atendente');
+    expect(screenFromHash('#/atendente/reservas')).toBe('atendente');
     expect(screenFromHash('#/cozinha')).toBe('cozinha');
     expect(screenFromHash('#/plataforma')).toBe('plataforma');
     expect(screenFromHash('')).toBe('atendente');

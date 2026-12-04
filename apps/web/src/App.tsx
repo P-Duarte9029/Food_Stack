@@ -20,6 +20,7 @@ import { ControlScreen } from './screens/ControlScreen';
 import { KitchenScreen } from './screens/KitchenScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { PlatformScreen } from './screens/PlatformScreen';
+import { ReservationsScreen } from './screens/ReservationsScreen';
 import { SentOrdersScreen } from './screens/SentOrdersScreen';
 import { WaiterScreen } from './screens/WaiterScreen';
 
@@ -111,7 +112,13 @@ function Shell({ user }: { user: SessionUser }) {
       {allowed && screen === 'atendente' && <NoticeToasts />}
       <main className={`mx-auto ${CONTAINER_WIDTH}`}>
         {allowed && screen === 'atendente' &&
-          (hash === '#/atendente/enviados' ? <SentOrdersScreen /> : <WaiterScreen />)}
+          (hash === '#/atendente/enviados' ? (
+            <SentOrdersScreen />
+          ) : hash === '#/atendente/reservas' ? (
+            <ReservationsScreen />
+          ) : (
+            <WaiterScreen />
+          ))}
         {allowed && screen === 'cozinha' && <KitchenScreen />}
         {allowed && screen === 'controle' && <ControlScreen />}
         {allowed && screen === 'plataforma' && <PlatformScreen />}
