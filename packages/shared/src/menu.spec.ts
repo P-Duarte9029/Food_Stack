@@ -5,6 +5,7 @@ import {
   distinctCategories,
   dishIngredients,
   ingredientLabel,
+  MAX_FREE_ADDON_QUANTITY,
   MAX_INGREDIENT_QUANTITY,
   menuItemPriceCents,
   menuItemSchema,
@@ -24,6 +25,7 @@ describe('createMenuItemInputSchema', () => {
       sizePrices: [],
       ingredients: ['Leite'],
       ingredientQuantities: [],
+      freeAddonQuantity: 0,
     });
   });
 
@@ -181,5 +183,27 @@ describe('quantidade de ingredientes', () => {
     expect(item.ingredientQuantities).toEqual([]);
     expect(ingredientLabel({ name: 'Queijo', quantity: 2 })).toBe('2x Queijo');
     expect(ingredientLabel({ name: 'Queijo', quantity: 1 })).toBe('Queijo');
+  });
+});
+
+describe('adicionais sem cobrança do prato', () => {
+  const base = { name: 'X-Bacon', category: 'Lanches', priceCents: 3000, ingredients: ['Queijo'] };
+
+  it('sem a franquia, vale 0 (todos os adicionais cobrados)', () => {
+    expect(createMenuItemInputSchema.parse(base).freeAddonQuantity).toBe(0);
+  });
+
+  it('aceita de 0 até o limite e recusa negativo, fracionado ou acima', () => {
+    expect(createMenuItemInputSchema.parse({ ...base, freeAddonQuantity: 2 }).freeAddonQuantity).toBe(2);
+    expect(
+      createMenuItemInputSchema.safeParse({ ...base, freeAddonQuantity: MAX_FREE_ADDON_QUANTITY }).success,
+    ).toBe(true);
+    for (const freeAddonQuantity of [-1, 1.5, MAX_FREE_ADDON_QUANTITY + 1]) {
+      expect(createMenuItemInputSchema.safeParse({ ...base, freeAddonQuantity }).success).toBe(false);
+    }
+  });
+
+  it('prato antigo, sem a franquia, é lido com 0', () => {
+    expect(menuItemSchema.parse({ id: 'm1', name: 'Pudim', category: 'Sobremesas' }).freeAddonQuantity).toBe(0);
   });
 });

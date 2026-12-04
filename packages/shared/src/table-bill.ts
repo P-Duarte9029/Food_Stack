@@ -8,6 +8,8 @@ export const billItemSchema = z.object({
   quantity: z.number().int().positive(),
   // Preço da época; nulo em pratos sem preço e em pedidos antigos.
   unitPriceCents: z.number().int().nonnegative().nullable(),
+  // Adicionais sem cobrança por unidade do prato na época; 0 em pedidos antigos.
+  freeAddonQuantity: z.number().int().nonnegative().default(0),
   // Personalização do item (adicionais do catálogo e ingredientes retirados); vazia em pedidos antigos.
   addons: z
     .array(orderItemAddonSchema.required({ name: true, unitPriceCents: true }))

@@ -23,6 +23,7 @@ const lineKey = (item: BillItem): string =>
     item.menuItemId,
     item.size ?? '',
     item.unitPriceCents ?? 'sem-preco',
+    item.freeAddonQuantity,
     item.addons.map((addon) => `${addon.addonId}:${addon.quantity}:${addon.unitPriceCents}`).join(','),
     item.removedIngredients.join(','),
   ].join('|');

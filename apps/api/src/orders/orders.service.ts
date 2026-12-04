@@ -45,6 +45,7 @@ const orderInclude = {
       ingredients: true,
       ingredientQuantities: true,
       removedIngredients: true,
+      freeAddonQuantity: true,
       addons: {
         select: { addonId: true, name: true, unitPriceCents: true, quantity: true },
         orderBy: { name: 'asc' },
@@ -107,6 +108,7 @@ export class OrdersService {
         sizePrices: true,
         ingredients: true,
         ingredientQuantities: true,
+        freeAddonQuantity: true,
       },
     });
     if (menuItems.length !== menuItemIds.length) {
@@ -135,6 +137,7 @@ export class OrdersService {
         ingredients: string[];
         ingredientQuantities: number[];
         removedIngredients: string[];
+        freeAddonQuantity: number;
         addons: ResolvedAddon[];
       }
     >();
@@ -162,6 +165,8 @@ export class OrdersService {
           ingredients: menuItem.ingredients,
           ingredientQuantities: dishIngredients(menuItem).map((ingredient) => ingredient.quantity),
           removedIngredients,
+          // Franquia da época, como o preço: vem sempre do cardápio, nunca do cliente.
+          freeAddonQuantity: menuItem.freeAddonQuantity,
           addons,
         });
       }

@@ -10,6 +10,8 @@ export interface MenuLine {
   priceCents: number | null;
   /** Ingredientes do prato com a quantidade, para o atendente poder tirar algum. */
   ingredients: readonly DishIngredient[];
+  /** Adicionais sem cobrança por unidade do prato; 0 = todos cobrados. */
+  freeAddonQuantity: number;
 }
 
 export const menuLines = (item: MenuItem): MenuLine[] =>
@@ -22,6 +24,7 @@ export const menuLines = (item: MenuItem): MenuLine[] =>
           size: null,
           priceCents: menuItemPriceCents(item, null),
           ingredients: dishIngredients(item),
+          freeAddonQuantity: item.freeAddonQuantity,
         },
       ]
     : item.sizes.map((size) => ({
@@ -31,4 +34,5 @@ export const menuLines = (item: MenuItem): MenuLine[] =>
         size,
         priceCents: menuItemPriceCents(item, size),
         ingredients: dishIngredients(item),
+        freeAddonQuantity: item.freeAddonQuantity,
       }));

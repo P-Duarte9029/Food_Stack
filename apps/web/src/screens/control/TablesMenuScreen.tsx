@@ -192,6 +192,11 @@ function MenuSection({
                           </span>
                         )}
                         <PriceSummary row={row} />
+                        {row.freeAddonQuantity > 0 && (
+                          <span className="block text-sm text-slate-600">
+                            {row.freeAddonQuantity} {row.freeAddonQuantity === 1 ? 'adicional' : 'adicionais'} sem cobrança
+                          </span>
+                        )}
                         <span className="block text-sm text-slate-600">
                           {row.ingredients.length === 0 ? (
                             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
@@ -298,6 +303,7 @@ export function TablesMenuScreen() {
         sizePrices: item.sizePrices,
         ingredients: item.ingredients,
         ingredientQuantities: item.ingredientQuantities,
+        freeAddonQuantity: item.freeAddonQuantity,
         state: 'added',
       }),
     ),
@@ -339,6 +345,7 @@ export function TablesMenuScreen() {
           sizePrices: item.sizePrices,
           ingredients: item.ingredients,
           ingredientQuantities: item.ingredientQuantities,
+          freeAddonQuantity: item.freeAddonQuantity,
         });
         setAdded((current) => current.filter((entry) => entry.tempId !== item.tempId));
       }
@@ -407,6 +414,7 @@ export function TablesMenuScreen() {
                 original.sizes.join('|') === input.sizes.join('|') &&
                 original.priceCents === (input.priceCents ?? null) &&
                 original.sizePrices.join('|') === input.sizePrices.join('|') &&
+                original.freeAddonQuantity === input.freeAddonQuantity &&
                 original.ingredients.join('|') === input.ingredients.join('|') &&
                 dishIngredients(original).map((ingredient) => ingredient.quantity).join('|') ===
                   dishIngredients(input).map((ingredient) => ingredient.quantity).join('|');

@@ -36,6 +36,14 @@ const ingredientsSchema = z
     'Ingredientes repetidos',
   );
 
+/** Adicionais sem cobrança por unidade do prato; 0 = todos cobrados (pratos antigos). */
+export const MAX_FREE_ADDON_QUANTITY = 20;
+const freeAddonQuantitySchema = z
+  .number()
+  .int('Quantidade inválida')
+  .min(0, 'A quantidade não pode ser negativa')
+  .max(MAX_FREE_ADDON_QUANTITY, `Máximo de ${MAX_FREE_ADDON_QUANTITY} adicionais sem cobrança`);
+
 const ingredientQuantitiesSchema = z
   .array(
     z
@@ -72,6 +80,8 @@ export const createMenuItemInputSchema = menuItemFieldsSchema
     ingredients: ingredientsSchema.min(1, 'Informe ao menos um ingrediente'),
     // Na mesma ordem de ingredients; vazio = 1 de cada (clientes antigos).
     ingredientQuantities: ingredientQuantitiesSchema.default([]),
+    // Quantos adicionais, por unidade do prato, não são cobrados; vazio = nenhum.
+    freeAddonQuantity: freeAddonQuantitySchema.default(0),
   })
   .superRefine((item, ctx) => {
     if (item.ingredientQuantities.length > 0 && item.ingredientQuantities.length !== item.ingredients.length) {
@@ -103,6 +113,8 @@ export const menuItemSchema = menuItemFieldsSchema.extend({
   ingredients: z.array(z.string().min(1)).default([]),
   // Pratos anteriores à quantidade são lidos com 1 de cada (sem backfill).
   ingredientQuantities: z.array(z.number().int().min(1)).default([]),
+  // Pratos anteriores à franquia são lidos com 0 (todos os adicionais cobrados, sem backfill).
+  freeAddonQuantity: z.number().int().min(0).default(0),
 });
 export type MenuItem = z.infer<typeof menuItemSchema>;
 

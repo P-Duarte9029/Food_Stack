@@ -14,6 +14,7 @@ const input = {
   sizePrices: [2000, 3000],
   ingredients: ['Batata', 'Sal'],
   ingredientQuantities: [2, 1],
+  freeAddonQuantity: 0,
 };
 
 function setup(updated: number) {
@@ -62,6 +63,7 @@ describe('MenuService preços', () => {
     await service.create(RESTAURANT_ID, {
       name: 'Pudim',
       category: 'Sobremesas',
+      freeAddonQuantity: 0,
       sizes: [],
       priceCents: 1250,
       sizePrices: [],
@@ -117,5 +119,15 @@ describe('MenuService.remove', () => {
     const { service, publish } = setupRemove(0);
     await service.remove(RESTAURANT_ID, 'm1');
     expect(publish).not.toHaveBeenCalledWith(RESTAURANT_ID, REALTIME_EVENTS.addonsChanged, expect.anything());
+  });
+});
+
+describe('MenuService.freeAddonQuantity', () => {
+  it('grava a franquia de adicionais do prato ao criar e ao atualizar', async () => {
+    const { service, create, updateMany } = setup(1);
+    await service.create(RESTAURANT_ID, { ...input, freeAddonQuantity: 2 });
+    expect(create.mock.calls[0]?.[0].data.freeAddonQuantity).toBe(2);
+    await service.update(RESTAURANT_ID, 'm1', { ...input, freeAddonQuantity: 3 });
+    expect(updateMany.mock.calls[0]?.[0].data.freeAddonQuantity).toBe(3);
   });
 });
