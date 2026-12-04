@@ -550,7 +550,7 @@ Estrutura e convenções do scaffold:
   vazia, sem backfill), que o Controle marca como "Sem ingredientes". `order_items.ingredients`
   guarda os ingredientes da época, copiados do cardápio pelo servidor (o que o cliente enviar é
   ignorado); a cozinha os mostra em cada item do card só quando o cozinheiro aperta "Ver ingredientes" (itens com alteração não repetem a lista: mostram só as adições e remoções) (botão pequeno por card, no rodapé entre o status e a ação; fechado por padrão). No Controle, o cadastro
-  (`DishForm`) é uma lista com nome e quantidade de cada ingrediente (veja a quantidade abaixo).
+  (`DishForm`) é uma lista com nome e quantidade de cada ingrediente (veja a quantidade abaixo); não há botão de adicionar: sempre sobra um campo livre no fim, aberto ao preencher o último (`ingredient-rows.ts`, `withFreeRow`). Nome e controles de quantidade ficam na mesma linha, inclusive no mobile.
 - Quantidade do ingrediente: `menu_items.ingredientQuantities` (`Int[]`, default vazio) acompanha
   `ingredients` na mesma ordem, como `sizePrices`; ausente vale 1 (pratos e pedidos antigos, sem
   backfill). Salvar prato aceita `ingredientQuantities` (1 a `MAX_INGREDIENT_QUANTITY` = 20, vazio ou

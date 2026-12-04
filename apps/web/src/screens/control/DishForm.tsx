@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
+import { withFreeRow, type IngredientRow } from './ingredient-rows';
 import {
   canonicalCategory,
   createMenuItemInputSchema,
@@ -17,12 +18,6 @@ import { centsToInput, parsePriceToCents } from '../../lib/price';
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700';
 const fieldClasses = `min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 ${focusRing}`;
-
-interface IngredientRow {
-  key: number;
-  name: string;
-  quantity: number;
-}
 
 const parseList = (text: string): string[] =>
   text
@@ -69,12 +64,15 @@ export function DishForm({
     name,
     quantity,
   });
+  const withFree = (rows: readonly IngredientRow[]) => withFreeRow(rows, newIngredientRow);
   const [ingredientRows, setIngredientRows] = useState<readonly IngredientRow[]>(() => {
     const rows = dishIngredients(initial ?? {}).map(({ name, quantity }) => newIngredientRow(name, quantity));
-    return rows.length > 0 ? rows : [newIngredientRow()];
+    return withFree(rows);
   });
   const updateIngredientRow = (key: number, change: Partial<Omit<IngredientRow, 'key'>>) =>
-    setIngredientRows((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
+    setIngredientRows((rows) =>
+      withFree(rows.map((row) => (row.key === key ? { ...row, ...change } : row))),
+    );
   const [priceText, setPriceText] = useState(
     initial?.priceCents != null ? centsToInput(initial.priceCents) : '',
   );
@@ -129,7 +127,7 @@ export function DishForm({
     if (clearOnSubmit) {
       setName('');
       setSizesText('');
-      setIngredientRows([newIngredientRow()]);
+      setIngredientRows(withFree([]));
       setPriceText('');
       setSizePriceTexts({});
       setFreeAddonText('0');
@@ -244,29 +242,30 @@ export function DishForm({
       <fieldset>
         <legend className="text-sm font-medium text-slate-700">Ingredientes</legend>
         <p id={`${idPrefix}-ingredientes-ajuda`} className="mt-1 text-sm text-slate-600">
-          Informe o nome e a quantidade de cada ingrediente, ex.: Queijo, 2.
+          Digite o nome de cada ingrediente e ajuste a quantidade, ex.: Queijo, 2. Um novo campo abre ao preencher o último.
         </p>
         <ul className="mt-2 space-y-2" aria-describedby={`${idPrefix}-ingredientes-ajuda`}>
           {ingredientRows.map((row, index) => (
-            <li key={row.key} className="flex flex-wrap items-center gap-2">
+            <li key={row.key} className="flex items-center gap-2 motion-safe:animate-[row-in_150ms_ease-out]">
               <input
                 type="text"
                 aria-label={`Nome do ingrediente ${index + 1}`}
                 value={row.name}
                 onChange={(event) => updateIngredientRow(row.key, { name: event.target.value })}
-                className={`${fieldClasses} min-w-0 flex-1 basis-40`}
+                className={`${fieldClasses} min-w-0 flex-1`}
               />
-              <span className="flex shrink-0 items-center gap-2">
+              {row.name.trim() !== '' && (
+              <span className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   aria-label={`Diminuir a quantidade de ${row.name.trim() || `ingrediente ${index + 1}`}`}
                   disabled={row.quantity <= 1}
                   onClick={() => updateIngredientRow(row.key, { quantity: row.quantity - 1 })}
-                  className={`grid size-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
+                  className={`grid size-9 place-items-center rounded-lg border border-slate-300 bg-white text-slate-900 disabled:opacity-40 ${focusRing}`}
                 >
-                  <Minus aria-hidden className="size-5" />
+                  <Minus aria-hidden className="size-4" />
                 </button>
-                <span aria-live="polite" className="w-8 text-center text-lg font-semibold tabular-nums">
+                <span aria-live="polite" className="w-6 text-center text-base font-semibold tabular-nums">
                   {row.quantity}
                 </span>
                 <button
@@ -274,34 +273,25 @@ export function DishForm({
                   aria-label={`Aumentar a quantidade de ${row.name.trim() || `ingrediente ${index + 1}`}`}
                   disabled={row.quantity >= MAX_INGREDIENT_QUANTITY}
                   onClick={() => updateIngredientRow(row.key, { quantity: row.quantity + 1 })}
-                  className={`grid size-11 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700 disabled:opacity-40 ${focusRing}`}
+                  className={`grid size-9 place-items-center rounded-lg bg-brand-600 text-white active:bg-brand-700 disabled:opacity-40 ${focusRing}`}
                 >
-                  <Plus aria-hidden className="size-5" />
+                  <Plus aria-hidden className="size-4" />
                 </button>
                 <button
                   type="button"
                   aria-label={`Remover ${row.name.trim() || `ingrediente ${index + 1}`}`}
                   onClick={() =>
-                    setIngredientRows((rows) =>
-                      rows.length > 1 ? rows.filter((entry) => entry.key !== row.key) : [newIngredientRow()],
-                    )
+                    setIngredientRows((rows) => withFree(rows.filter((entry) => entry.key !== row.key)))
                   }
-                  className={`grid size-11 place-items-center rounded-lg border border-slate-300 bg-white text-red-700 ${focusRing}`}
+                  className={`grid size-9 place-items-center rounded-lg border border-slate-300 bg-white text-red-700 ${focusRing}`}
                 >
-                  <Trash2 aria-hidden className="size-5" />
+                  <Trash2 aria-hidden className="size-4" />
                 </button>
               </span>
+              )}
             </li>
           ))}
         </ul>
-        <button
-          type="button"
-          onClick={() => setIngredientRows((rows) => [...rows, newIngredientRow()])}
-          className={`mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 ${focusRing}`}
-        >
-          <Plus aria-hidden className="size-4" />
-          Adicionar ingrediente
-        </button>
       </fieldset>
       {sizes.length === 0 ? (
         <div>
