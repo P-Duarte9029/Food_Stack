@@ -566,8 +566,7 @@ Estrutura e convenções do scaffold:
   não guarda a hora da entrega); pedido sem preço completo conta como pedido mas não soma. O mês é
   comparado com os mesmos dias corridos do mês anterior. Clientes atendidos = nomes distintos de comanda e
   balcão no dia. Se o volume crescer, o próximo passo é agregar no servidor (`GET /orders` devolve tudo). O
-  Financeiro mistura dado real e de exemplo, e cada bloco diz qual (`source` em `ChartCard`/`MetricCard`: "Dados
-  reais" ou "Dados de exemplo"). Real: receita bruta, formas de pagamento, despesas, lucro, despesas por
+  Financeiro é todo real, e cada bloco diz a origem (`source` em `ChartCard`/`MetricCard`). Real: receita bruta, formas de pagamento, despesas, lucro, despesas por
   categoria, contas a pagar e o relatório do período, todos de `GET /finance/summary`
   (`finance/finance.service.ts`, só gerente e módulo ligado), que soma `payments` e as despesas pagas
   (`expenses.paidAt`) do mês até agora e compara com os mesmos dias do mês anterior. Receita líquida = receita
@@ -593,10 +592,8 @@ Estrutura e convenções do scaffold:
   pede para salvar ou descartar e `setUnsavedChanges` bloqueia a troca de tela. O resumo traz `fees`,
   `netRevenue` e `feesByMethod`, somando `ROUND(amountCents * feeBps / 10000)` por pagamento em SQL, a mesma
   conta de `paymentFeeCents` (shared). Não há taxa por delivery nem antecipação de recebíveis. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
-  `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (taxas de plataformas
-  de delivery, fechamento de caixa e contas a receber) não tem modelagem, então
-  vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
-  real) e a tela avisa "Dados de exemplo"; o gráfico de despesas do Painel usa a mesma fonte. Gráficos são
+  `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. Não há canal de delivery nem
+  venda a prazo, então o sistema não tem taxa de plataforma nem contas a receber. Gráficos são
   SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,
   com tabela `sr-only` para leitor de tela; `MetricCard`/`Change` e `ChartCard` padronizam cartões e
   variação (ícone e sinal além da cor). Fonte do desenho: frame "Gestão · Painel" do Figma.
@@ -614,6 +611,18 @@ Estrutura e convenções do scaffold:
   Rotas do Financeiro no servidor levam `@RequiresModule('finance')` (`auth/module.guard.ts`, guard global depois
   do `AuthGuard`; 403 com o módulo desligado), porque esconder a aba é só interface: rota nova do Financeiro deve repetir isso. Com o módulo desligado, o gráfico "Faturamento
   e despesas" do Painel vira só "Faturamento" (dado real, 6 meses).
+- Caixa (módulo Financeiro, só gerente, cartão "Fechamento de caixa" no Financeiro): `cash_sessions` (turno; um
+  aberto por restaurante, garantido por `openKey` único, igual ao `restaurantId` enquanto aberto e nulo ao fechar) e
+  `cash_movements` (sangria tira dinheiro da gaveta, suprimento coloca; motivo opcional de até 80 caracteres),
+  tabelas novas, só expand. Fundo de caixa (o valor esperado na gaveta, `expectedCents`) = abertura + pagamentos em dinheiro (`payments.method = cash`)
+  recebidos desde a abertura + suprimentos − sangrias (`expectedCashCents`, shared), sempre calculado pelo
+  servidor. Ao fechar, o servidor guarda a fotografia dos totais, o esperado e o contado (`cashSalesCents`,
+  `suppliesCents`, `withdrawalsCents`, `expectedCents`, `countedCents`), então o histórico não muda se os
+  pagamentos mudarem depois; diferença = contado − esperado (negativa é falta). `/finance/cash` (`GET` estado com o
+  aberto e os últimos 5 fechados; `POST open`, `movements` e `close`; 409 sem caixa aberto, com caixa já aberto e em
+  fechamento repetido) leva `@Roles('manager')` e `@RequiresModule('finance')`, com `REALTIME_EVENTS.cashChanged`.
+  Fechar não tem desfazer. Sangria maior que o dinheiro esperado não é bloqueada: a diferença aparece no fechamento.
+  Valores em reais nos campos usam a máscara `maskMoneyInput` (`lib/price.ts`).
 - Despesas e contas (módulo Financeiro, só gerente, `#/controle/despesas`): `expenses` (tabela nova, só
   expand) guarda descrição, `category` (`ExpenseCategory`: supplies, payroll, rent_utilities, marketing,
   other, com rótulos em `EXPENSE_CATEGORY_LABEL`), `amountCents`, `dueDate` (`@db.Date`: data de calendário,

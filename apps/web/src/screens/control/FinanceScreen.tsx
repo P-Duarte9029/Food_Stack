@@ -4,6 +4,7 @@ import {
   PAYMENT_METHOD_LABEL,
   formatPriceCents,
   type FinanceSummary,
+  type MoneyComparison,
 } from '@food-stack/shared';
 import { BarChart } from '../../components/charts/BarChart';
 import { seriesColor } from '../../components/charts/chart-colors';
@@ -17,19 +18,10 @@ import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
 import { useExpenses } from '../../expenses/expenses-store';
 import { dayShortLabel, momentLabel, monthLabel, monthShortLabel } from '../../finance/period-label';
 import { useFinanceTransactions } from '../../finance/use-finance-transactions';
-import { useHasUnsavedChanges } from '../../navigation/unsaved-changes';
-import { PaymentFeesCard } from './PaymentFeesCard';
 import { useFinanceSummary, type FinanceSummaryState } from '../../finance/use-finance-summary';
-import {
-  SAMPLE_COMPARISON_LABEL,
-  expectedCashCents,
-  sampleBillsToReceive,
-  sampleCashClose,
-  sampleIndicators,
-  samplePlatformFees,
-  type DueBill,
-  type Money,
-} from '../../finance/sample-data';
+import { useHasUnsavedChanges } from '../../navigation/unsaved-changes';
+import { CashCard } from './CashCard';
+import { PaymentFeesCard } from './PaymentFeesCard';
 
 const TRANSACTION_STATUS: Record<'in' | 'out', { label: string; classes: string }> = {
   in: { label: 'Recebido', classes: 'bg-success-soft text-success-strong' },
@@ -56,15 +48,15 @@ function Indicator({
   money,
   upIsGood = true,
   detail,
-  source = 'sample',
-  versus = SAMPLE_COMPARISON_LABEL,
+  source,
+  versus,
 }: {
   label: string;
-  money: Money;
+  money: MoneyComparison;
   upIsGood?: boolean;
   detail?: string;
-  source?: DataSource;
-  versus?: string;
+  source: DataSource;
+  versus: string;
 }) {
   return (
     <MetricCard
@@ -123,30 +115,6 @@ function PayableList() {
   );
 }
 
-function DueList({ title, bills, tone }: { title: string; bills: readonly DueBill[]; tone: string }) {
-  return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <h4 className="text-sm font-semibold text-slate-900">{title}</h4>
-        <span className={`text-sm font-semibold tabular-nums ${tone}`}>
-          {formatPriceCents(sum(bills.map((bill) => bill.cents)))}
-        </span>
-      </div>
-      <ul className="mt-2 divide-y divide-slate-100 text-sm">
-        {bills.map((bill) => (
-          <li key={bill.id} className="flex items-center justify-between gap-3 py-2">
-            <span className="min-w-0 truncate text-slate-800">{bill.name}</span>
-            <span className="w-20 shrink-0 text-xs text-slate-600">vence {bill.dueOn}</span>
-            <span className="w-24 shrink-0 text-right tabular-nums text-slate-900">
-              {formatPriceCents(bill.cents)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /** Indicador calculado pelo servidor: enquanto o resumo não chega (ou falha), mostra o estado no lugar do número. */
 function LiveIndicator({
   state,
@@ -157,7 +125,7 @@ function LiveIndicator({
 }: {
   state: FinanceSummaryState;
   label: string;
-  money: (summary: FinanceSummary) => Money;
+  money: (summary: FinanceSummary) => MoneyComparison;
   upIsGood?: boolean;
   detail?: string;
 }) {
@@ -184,7 +152,6 @@ function LiveIndicator({
 }
 
 export function FinanceScreen() {
-  const { platformFees, accountsReceivable } = sampleIndicators;
   const { state: finance, retry } = useFinanceSummary();
   // A barra de salvar das taxas é fixa no rodapé: com ela aberta, o fim da tela ganha folga.
   const editingFees = useHasUnsavedChanges();
@@ -193,18 +160,7 @@ export function FinanceScreen() {
     finance.status === 'ready'
       ? sum(finance.summary.daily.map((point) => point.inflowCents - point.outflowCents))
       : 0;
-  const expectedCash = expectedCashCents(sampleCashClose);
-  const cashDifference = sampleCashClose.countedCents - expectedCash;
-
-  const cashRows: readonly { label: string; cents: number }[] = [
-    { label: 'Abertura', cents: sampleCashClose.openingCents },
-    { label: 'Vendas em dinheiro', cents: sampleCashClose.cashSalesCents },
-    { label: 'Sangrias', cents: -sampleCashClose.withdrawalsCents },
-    { label: 'Esperado em caixa', cents: expectedCash },
-    { label: 'Contado', cents: sampleCashClose.countedCents },
-  ];
-
-  const report: readonly { label: string; money: Money; upIsGood: boolean }[] =
+  const report: readonly { label: string; money: MoneyComparison; upIsGood: boolean }[] =
     finance.status === 'ready'
       ? [
           { label: 'Receita bruta', money: finance.summary.grossRevenue, upIsGood: true },
@@ -227,17 +183,19 @@ export function FinanceScreen() {
           </p>
         </div>
       </header>
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        Receita, taxas de pagamento, despesas, lucro, contas a pagar, gráficos e histórico vêm do que o sistema registra.
-        Plataformas de delivery, contas a receber e fechamento de caixa ainda não existem no sistema, então aparecem como exemplo.
-      </p>
-
       <section aria-label="Indicadores financeiros" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <LiveIndicator
           state={finance}
           label="Receita bruta"
           money={(summary) => summary.grossRevenue}
           detail="Soma dos pagamentos do mês"
+        />
+        <LiveIndicator
+          state={finance}
+          label="Taxas de pagamento"
+          money={(summary) => summary.fees}
+          upIsGood={false}
+          detail="Cobradas sobre os pagamentos do mês"
         />
         <LiveIndicator
           state={finance}
@@ -272,7 +230,6 @@ export function FinanceScreen() {
             value={finance.status === 'loading' ? 'Carregando...' : 'Indisponível'}
           />
         )}
-        <Indicator label="Contas a receber" money={accountsReceivable} detail="2 recebimentos a liquidar" />
       </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -457,42 +414,6 @@ export function FinanceScreen() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <ChartCard source="sample" title="Taxas de delivery e plataformas" subtitle="Quanto cada canal custou no mês">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-96">
-              <caption className="sr-only">Taxas cobradas por plataforma de delivery</caption>
-              <thead className="border-b border-slate-200">
-                <tr>
-                  <th scope="col" className={th}>Canal</th>
-                  <th scope="col" className={`${th} text-right`}>Vendas</th>
-                  <th scope="col" className={`${th} text-right`}>Taxa</th>
-                  <th scope="col" className={`${th} text-right`}>Valor</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {samplePlatformFees.map((fee) => (
-                  <tr key={fee.name}>
-                    <th scope="row" className={`${td} text-left font-medium`}>{fee.name}</th>
-                    <td className={`${td} text-right tabular-nums`}>{formatPriceCents(fee.salesCents)}</td>
-                    <td className={`${td} text-right tabular-nums`}>{fee.rate}</td>
-                    <td className={`${td} text-right tabular-nums`}>{formatPriceCents(fee.feeCents)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="border-t border-slate-200">
-                <tr>
-                  <th scope="row" colSpan={3} className={`${td} text-left font-semibold`}>Total em taxas</th>
-                  <td className={`${td} text-right font-semibold tabular-nums`}>
-                    {formatPriceCents(platformFees.current)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </ChartCard>
-      </div>
-
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <ChartCard
           className="xl:col-span-2"
@@ -572,24 +493,7 @@ export function FinanceScreen() {
         </ChartCard>
 
         <div className="space-y-5">
-          <ChartCard source="sample" title="Fechamento de caixa" subtitle="Dinheiro na gaveta, hoje">
-            <dl className="space-y-2 text-sm">
-              {cashRows.map((row) => (
-                <div key={row.label} className="flex items-baseline justify-between gap-3">
-                  <dt className="text-slate-700">{row.label}</dt>
-                  <dd className="tabular-nums text-slate-900">{formatPriceCents(row.cents)}</dd>
-                </div>
-              ))}
-              <div className="flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2 font-semibold">
-                <dt>Diferença</dt>
-                <dd className={`tabular-nums ${cashDifference === 0 ? 'text-success' : 'text-danger'}`}>
-                  {cashDifference === 0
-                    ? 'Caixa conferido'
-                    : `${signed(cashDifference)} (${cashDifference < 0 ? 'falta' : 'sobra'} no caixa)`}
-                </dd>
-              </div>
-            </dl>
-          </ChartCard>
+          <CashCard />
 
           <ChartCard
             source="real"
@@ -602,10 +506,6 @@ export function FinanceScreen() {
             }
           >
             <PayableList />
-          </ChartCard>
-
-          <ChartCard source="sample" title="Contas a receber" subtitle="Próximos recebimentos">
-            <DueList title="A receber" bills={sampleBillsToReceive} tone="text-success" />
           </ChartCard>
         </div>
       </div>

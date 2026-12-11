@@ -4,6 +4,7 @@ export const REALTIME_EVENTS = {
   menuChanged: 'menu:changed',
   addonsChanged: 'addons:changed',
   expensesChanged: 'expenses:changed',
+  cashChanged: 'cash:changed',
   tableSessionsChanged: 'table-sessions:changed',
   reservationsChanged: 'reservations:changed',
   settingsChanged: 'settings:changed',
