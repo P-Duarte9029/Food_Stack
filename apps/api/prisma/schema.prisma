@@ -242,6 +242,7 @@ model User {
 
   restaurant     Restaurant     @relation(fields: [restaurantId], references: [id])
   sessions       Session[]
+  passwordResets PasswordReset[]
   createdOrders  Order[]        @relation("OrderCreator")
   advancedOrders Order[]        @relation("OrderAdvancer")
   openedTables   TableSession[] @relation("TableSessionOpener")
@@ -263,6 +264,21 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+/// Link de redefinição de senha: só o hash SHA-256 do token é guardado; uso único e curta duração.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
 }
 
 model Reservation {

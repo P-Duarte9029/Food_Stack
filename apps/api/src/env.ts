@@ -11,6 +11,9 @@ const envSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   // Pasta do front buildado; quando definida, a API o serve na mesma origem (produção).
   WEB_DIST_DIR: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  // Envio de e-mail (recuperação de senha) pelo Resend. Sem chave, nada é enviado.
+  RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  MAIL_FROM: z.preprocess(emptyToUndefined, z.string().min(3).default('Food Stack <onboarding@resend.dev>')),
   SEED_MANAGER_NAME: z.preprocess(emptyToUndefined, z.string().min(1).default('Gerente')),
   SEED_MANAGER_EMAIL: z.preprocess(
     emptyToUndefined,

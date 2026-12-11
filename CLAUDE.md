@@ -539,6 +539,18 @@ Estrutura e convenções do scaffold:
   Para trocar as fotos, basta trocar os arquivos dessa pasta. Os neutros quentes do Figma são tokens
   `canvas`, `surface`, `line`, `muted` e a sombra `raised` em `@theme`; só o login os usa, o resto do app segue em slate.
   O botão continua em pílula de 48 px (padrão do projeto) e a fonte é a do app.
+- Recuperação de senha: `password_resets` (tabela nova, só expand) guarda só o hash SHA-256 do token, `expiresAt` (30 min,
+  `RESET_TTL_MS`) e `usedAt`. `POST /auth/forgot-password` (`@Public`, sempre 204, exista o e-mail ou não) só cria o link
+  e envia o e-mail se a conta e o restaurante estiverem ativos; cada pedido apaga os links anteriores do usuário, o envio
+  não é aguardado e a taxa é limitada por IP+e-mail e por e-mail (o `LoginRateLimiter`, em memória). `POST /auth/reset-password`
+  (`@Public`, 204) gasta o link (uso único, `updateMany ... usedAt: null`), troca a senha e apaga todas as sessões na mesma
+  transação; link inexistente, usado, expirado ou de usuário inativo dá o mesmo 400. Não há login automático depois. O
+  link é `WEB_ORIGIN/#/redefinir-senha?token=...`: o token fica no fragmento, que o navegador não envia ao servidor nem
+  ao Referer. `mail/mail.service.ts` envia pela API HTTP do Resend (`RESEND_API_KEY`, `MAIL_FROM`; SMTP é bloqueado no Render
+  grátis); sem chave não envia (fora de produção escreve o e-mail, com o link, no log; em produção só avisa). No front, as telas
+  sem sessão são `#/esqueci-a-senha` e `#/redefinir-senha` (`navigation/auth-routes.ts`; `ForgotPasswordScreen`,
+  `ResetPasswordScreen`), sobre o `components/AuthLayout.tsx` que o login também usa. Não há confirmação de que o e-mail é do
+  usuário no cadastro (o gerente cadastra); o e-mail cadastrado errado recebe o link, então a conta só é tão segura quanto ele.
 - Página 404 (`screens/NotFoundScreen.tsx`, desenho "v3 · 404" do Figma): `isKnownRoute` (`auth/permissions.ts`, com spec)
   diz se a URL existe: caminho `/` (ou `/index.html`) e hash vazio ou uma das telas (`#/atendente`, `#/cozinha`, `#/controle`,
   `#/plataforma`, com ou sem subrota). Caminho desconhecido (`/qualquer`) mostra a 404 sozinha, com ou sem sessão; hash

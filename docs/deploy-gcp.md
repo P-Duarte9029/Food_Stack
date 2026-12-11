@@ -114,7 +114,17 @@ gcloud run services update food-stack --region=$REGION --update-env-vars=WEB_ORI
 ```
 
 Sem `WEB_ORIGIN` correto o login e o tempo real são recusados (anti-CSRF). Com domínio próprio,
-use a URL do domínio (aceita vários, separados por vírgula).
+use a URL do domínio (aceita vários, separados por vírgula; o link do e-mail de recuperação de
+senha usa o primeiro).
+
+**E-mail de recuperação de senha (opcional):** guarde a chave do Resend como segredo e informe-a,
+com o remetente (domínio verificado no Resend):
+
+```bash
+gcloud run services update food-stack --region=$REGION \
+  --update-secrets=RESEND_API_KEY=resend-api-key:latest \
+  --update-env-vars="MAIL_FROM=Food Stack <no-reply@seu-dominio.com>"
+```
 
 **Primeiro acesso:** o gerente e o super admin são criados na primeira execução, se ainda não
 houver usuários. Depois disso, remova as variáveis `SEED_*` do serviço:
