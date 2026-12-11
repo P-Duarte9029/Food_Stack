@@ -1,6 +1,5 @@
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { DataSourceBadge, type DataSource } from './ChartCard';
 
 interface ChangeProps {
   /** Variação percentual; nulo quando não há base de comparação. */
@@ -36,17 +35,12 @@ interface MetricCardProps {
   /** Linha de variação (`Change`) ou texto de apoio com o mesmo peso visual. */
   highlight?: ReactNode;
   detail?: string;
-  /** Origem do número, quando a tela mistura dados reais e de exemplo. */
-  source?: DataSource;
 }
 
-export function MetricCard({ label, value, highlight, detail, source }: MetricCardProps) {
+export function MetricCard({ label, value, highlight, detail }: MetricCardProps) {
   return (
     <div className="card-surface flex min-w-0 flex-col gap-2 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-medium text-slate-600">{label}</p>
-        {source && <DataSourceBadge source={source} />}
-      </div>
+      <p className="text-[13px] font-medium text-slate-600">{label}</p>
       <p className="truncate text-2xl font-bold tabular-nums text-slate-900">{value}</p>
       {highlight ? <div className="min-h-4">{highlight}</div> : null}
       {detail ? <p className="text-xs text-slate-600">{detail}</p> : null}

@@ -89,7 +89,6 @@ export function PaymentFeesCard({ charged }: { charged: ReadonlyMap<PaymentMetho
 
   return (
     <ChartCard
-      source="real"
       title="Taxas por forma de pagamento"
       subtitle="Valem para os próximos pagamentos; os já feitos não mudam"
     >

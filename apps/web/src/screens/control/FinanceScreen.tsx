@@ -11,7 +11,7 @@ import { seriesColor } from '../../components/charts/chart-colors';
 import { DonutChart } from '../../components/charts/DonutChart';
 import { HorizontalBars } from '../../components/charts/HorizontalBars';
 import { LineChart } from '../../components/charts/LineChart';
-import { ChartCard, Legend, type DataSource } from '../../components/ChartCard';
+import { ChartCard, Legend } from '../../components/ChartCard';
 import { Change, MetricCard } from '../../components/MetricCard';
 import { percentChange } from '../../dashboard/metrics';
 import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
@@ -48,20 +48,17 @@ function Indicator({
   money,
   upIsGood = true,
   detail,
-  source,
   versus,
 }: {
   label: string;
   money: MoneyComparison;
   upIsGood?: boolean;
   detail?: string;
-  source: DataSource;
   versus: string;
 }) {
   return (
     <MetricCard
       label={label}
-      source={source}
       value={formatPriceCents(money.current)}
       highlight={
         <Change
@@ -133,7 +130,6 @@ function LiveIndicator({
     return (
       <MetricCard
         label={label}
-        source="real"
         value={state.status === 'loading' ? 'Carregando...' : 'Indisponível'}
         detail={state.status === 'error' ? state.message : undefined}
       />
@@ -142,7 +138,6 @@ function LiveIndicator({
   return (
     <Indicator
       label={label}
-      source="real"
       money={money(state.summary)}
       upIsGood={upIsGood}
       versus="vs. mesmos dias do mês anterior"
@@ -219,14 +214,12 @@ export function FinanceScreen() {
         {finance.status === 'ready' ? (
           <MetricCard
             label="Contas a pagar"
-            source="real"
             value={formatPriceCents(finance.summary.payable.totalCents)}
             detail={payableDetail(finance.summary.payable)}
           />
         ) : (
           <MetricCard
             label="Contas a pagar"
-            source="real"
             value={finance.status === 'loading' ? 'Carregando...' : 'Indisponível'}
           />
         )}
@@ -235,7 +228,6 @@ export function FinanceScreen() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <ChartCard
           className="xl:col-span-2"
-          source="real"
           title="Fluxo de caixa"
           subtitle="Últimos 14 dias"
           aside={
@@ -272,7 +264,7 @@ export function FinanceScreen() {
           )}
         </ChartCard>
 
-        <ChartCard source="real" title="Despesas por categoria" subtitle="Contas pagas no mês">
+        <ChartCard title="Despesas por categoria" subtitle="Contas pagas no mês">
           {finance.status === 'loading' && (
             <p role="status" className="text-sm text-slate-600">
               Carregando...
@@ -297,7 +289,7 @@ export function FinanceScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <ChartCard title="Formas de pagamento" subtitle="Receita bruta do mês" source="real">
+        <ChartCard title="Formas de pagamento" subtitle="Receita bruta do mês">
           {finance.status === 'loading' && (
             <p role="status" className="text-sm text-slate-600">
               Carregando...
@@ -331,7 +323,6 @@ export function FinanceScreen() {
 
         <ChartCard
           className="xl:col-span-2"
-          source="real"
           title="Receitas e despesas"
           subtitle="Comparação dos últimos 6 meses"
         >
@@ -365,7 +356,6 @@ export function FinanceScreen() {
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <ChartCard
-          source="real"
           title="Relatório do período"
           subtitle={
             finance.status === 'ready'
@@ -417,7 +407,6 @@ export function FinanceScreen() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <ChartCard
           className="xl:col-span-2"
-          source="real"
           title="Histórico de transações"
           subtitle="Pagamentos recebidos e despesas pagas, mais recentes primeiro"
         >
@@ -496,7 +485,6 @@ export function FinanceScreen() {
           <CashCard />
 
           <ChartCard
-            source="real"
             title="Contas a pagar"
             subtitle="Próximos vencimentos"
             aside={

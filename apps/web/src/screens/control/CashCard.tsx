@@ -168,7 +168,7 @@ export function CashCard() {
   };
 
   return (
-    <ChartCard source="real" title="Fechamento de caixa" subtitle="Dinheiro na gaveta">
+    <ChartCard title="Fechamento de caixa" subtitle="Dinheiro na gaveta">
       {state.status === 'loading' && (
         <p role="status" className="text-sm text-slate-600">
           Carregando...
