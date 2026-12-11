@@ -35,13 +35,17 @@ const offsetMs = (instant: Date, timeZone: string): number => {
   return wallAsUtc - (instant.getTime() - instant.getMilliseconds());
 };
 
-/** Instante da meia-noite do dia 1 do mês (`month` de 0 a 11; valores fora do intervalo rolam o ano). */
-export function zonedStartOfMonth(year: number, month: number, timeZone: string): Date {
-  const wallAsUtc = Date.UTC(year, month, 1);
+/** Instante da meia-noite do dia no fuso (`month` de 0 a 11; valores fora do intervalo rolam mês e ano). */
+export function zonedStartOfDay(year: number, month: number, day: number, timeZone: string): Date {
+  const wallAsUtc = Date.UTC(year, month, day);
   // Duas passadas: o deslocamento do fuso pode mudar entre o palpite e o instante real (horário de verão).
   const first = wallAsUtc - offsetMs(new Date(wallAsUtc), timeZone);
   return new Date(wallAsUtc - offsetMs(new Date(first), timeZone));
 }
+
+/** Instante da meia-noite do dia 1 do mês (`month` de 0 a 11; valores fora do intervalo rolam o ano). */
+export const zonedStartOfMonth = (year: number, month: number, timeZone: string): Date =>
+  zonedStartOfDay(year, month, 1, timeZone);
 
 /**
  * O mês corrente até agora e os mesmos dias corridos do mês anterior, com os meses cortados no fuso

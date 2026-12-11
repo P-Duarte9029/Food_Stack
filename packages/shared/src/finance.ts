@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { expenseCategorySchema } from './expense';
+import { expenseCategorySchema, isoDateSchema } from './expense';
 import { paymentMethodSchema } from './payment';
 
 /** Fuso em que o restaurante corta os dias e os meses. Cada restaurante guarda o seu; este é o padrão. */
@@ -32,6 +32,26 @@ export const financeSummarySchema = z.object({
   // Despesas pagas no período corrente por categoria; só as que tiveram gasto.
   expensesByCategory: z
     .array(z.object({ category: expenseCategorySchema, cents: z.number().int().positive() }))
+    .default([]),
+  // Últimos 6 meses (o atual até agora), do mais antigo ao mais novo, cortados no fuso do restaurante.
+  monthly: z
+    .array(
+      z.object({
+        month: z.string().regex(/^\d{4}-\d{2}$/),
+        revenueCents: z.number().int().nonnegative(),
+        expensesCents: z.number().int().nonnegative(),
+      }),
+    )
+    .default([]),
+  // Últimos 14 dias (hoje incluído): entradas = pagamentos recebidos, saídas = despesas pagas.
+  daily: z
+    .array(
+      z.object({
+        date: isoDateSchema,
+        inflowCents: z.number().int().nonnegative(),
+        outflowCents: z.number().int().nonnegative(),
+      }),
+    )
     .default([]),
   // Contas ainda não pagas, de qualquer mês; as vencidas já estão incluídas no total.
   payable: z

@@ -9,6 +9,9 @@ interface Spend {
   byCategory?: { category: string; amount: number }[];
   payable?: { total: number | null; count: number };
   overdue?: { total: number | null; count: number };
+  // Linhas das séries, na ordem em que o serviço consulta: pagamentos por mês, despesas por mês,
+  // pagamentos por dia, despesas por dia.
+  series?: { bucket: string; cents: number }[][];
 }
 
 const setup = (
@@ -30,12 +33,19 @@ const setup = (
   const expenseGroupBy = vi
     .fn()
     .mockResolvedValue((spend.byCategory ?? []).map((row) => ({ category: row.category, _sum: { amountCents: row.amount } })));
+  const queryRaw = vi.fn();
+  for (let call = 0; call < 4; call += 1) {
+    queryRaw.mockResolvedValueOnce(
+      (spend.series?.[call] ?? []).map((row) => ({ bucket: row.bucket, cents: BigInt(row.cents) })),
+    );
+  }
   const prisma = {
     restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ timezone }) },
     payment: { groupBy, aggregate },
     expense: { aggregate: expenseAggregate, groupBy: expenseGroupBy },
+    $queryRaw: queryRaw,
   } as unknown as PrismaService;
-  return { service: new FinanceService(prisma), groupBy, aggregate, expenseAggregate, expenseGroupBy };
+  return { service: new FinanceService(prisma), groupBy, aggregate, expenseAggregate, expenseGroupBy, queryRaw };
 };
 
 // 11/12/2026, 15:00 em São Paulo.
@@ -150,4 +160,54 @@ describe('FinanceService.summary', () => {
     expect(summary.payable).toEqual({ totalCents: 0, count: 0, overdueCents: 0, overdueCount: 0 });
     expect(summary.expensesByCategory).toEqual([]);
   });
+
+  it('séries: 6 meses e 14 dias, do mais antigo ao mais novo, com zero onde não houve movimento', async () => {
+    const { service } = setup([], null, 'America/Sao_Paulo', {
+      series: [
+        [{ bucket: '2026-12', cents: 3750 }, { bucket: '2026-10', cents: 1000 }],
+        [{ bucket: '2026-12', cents: 42000 }],
+        [{ bucket: '2026-12-11', cents: 1250 }, { bucket: '2026-12-01', cents: 2500 }],
+        [{ bucket: '2026-12-10', cents: 700 }],
+      ],
+    });
+    const { monthly, daily } = await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(monthly.map((point) => point.month)).toEqual([
+      '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12',
+    ]);
+    expect(monthly[3]).toEqual({ month: '2026-10', revenueCents: 1000, expensesCents: 0 });
+    expect(monthly[4]).toEqual({ month: '2026-11', revenueCents: 0, expensesCents: 0 });
+    expect(monthly[5]).toEqual({ month: '2026-12', revenueCents: 3750, expensesCents: 42000 });
+    expect(daily).toHaveLength(14);
+    expect(daily[0]?.date).toBe('2026-11-28');
+    expect(daily.at(-1)).toEqual({ date: '2026-12-11', inflowCents: 1250, outflowCents: 0 });
+    expect(daily.find((point) => point.date === '2026-12-10')).toEqual({
+      date: '2026-12-10',
+      inflowCents: 0,
+      outflowCents: 700,
+    });
+  });
+
+  it('séries: janelas começam à meia-noite do fuso do restaurante e consultam só o restaurante dele', async () => {
+    const { service, queryRaw } = setup([], null);
+    await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(queryRaw).toHaveBeenCalledTimes(4);
+    // Valores interpolados no template: fuso, formato, restaurante, início, fim.
+    const monthCall = queryRaw.mock.calls[0] ?? [];
+    expect(monthCall.slice(1)).toEqual([
+      'America/Sao_Paulo',
+      'YYYY-MM',
+      DEFAULT_RESTAURANT_ID,
+      new Date('2026-07-01T03:00:00.000Z'),
+      now,
+    ]);
+    const dayCall = queryRaw.mock.calls[2] ?? [];
+    expect(dayCall.slice(1)).toEqual([
+      'America/Sao_Paulo',
+      'YYYY-MM-DD',
+      DEFAULT_RESTAURANT_ID,
+      new Date('2026-11-28T03:00:00.000Z'),
+      now,
+    ]);
+  });
 });
+

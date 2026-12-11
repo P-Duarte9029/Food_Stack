@@ -15,16 +15,14 @@ import { Change, MetricCard } from '../../components/MetricCard';
 import { percentChange } from '../../dashboard/metrics';
 import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
 import { useExpenses } from '../../expenses/expenses-store';
-import { monthLabel } from '../../finance/period-label';
+import { dayShortLabel, monthLabel, monthShortLabel } from '../../finance/period-label';
 import { useFinanceSummary, type FinanceSummaryState } from '../../finance/use-finance-summary';
 import {
   SAMPLE_COMPARISON_LABEL,
   expectedCashCents,
   sampleBillsToReceive,
   sampleCashClose,
-  sampleCashFlow,
   sampleIndicators,
-  sampleMonthly,
   samplePlatformFees,
   sampleTransactions,
   type DueBill,
@@ -188,7 +186,10 @@ function LiveIndicator({
 export function FinanceScreen() {
   const { netRevenue, platformFees, accountsReceivable } = sampleIndicators;
   const { state: finance, retry } = useFinanceSummary();
-  const cashNet = sum(sampleCashFlow.map((point) => point.inflow - point.outflow));
+  const cashNet =
+    finance.status === 'ready'
+      ? sum(finance.summary.daily.map((point) => point.inflowCents - point.outflowCents))
+      : 0;
   const expectedCash = expectedCashCents(sampleCashClose);
   const cashDifference = sampleCashClose.countedCents - expectedCash;
 
@@ -267,29 +268,41 @@ export function FinanceScreen() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <ChartCard
           className="xl:col-span-2"
-          source="sample"
+          source="real"
           title="Fluxo de caixa"
           subtitle="Últimos 14 dias"
           aside={
-            <p className="text-[13px] font-semibold tabular-nums text-success">
-              Saldo do período {signed(cashNet)}
-            </p>
+            finance.status === 'ready' ? (
+              <p className={`text-[13px] font-semibold tabular-nums ${cashNet < 0 ? 'text-danger' : 'text-success'}`}>
+                Saldo do período {signed(cashNet)}
+              </p>
+            ) : undefined
           }
         >
-          <Legend
-            items={[
-              { name: 'Entradas', swatch: seriesColor(1).swatch },
-              { name: 'Saídas', swatch: seriesColor(0).swatch, dashed: true },
-            ]}
-          />
-          <LineChart
-            labels={sampleCashFlow.map((point) => point.label)}
-            series={[
-              { name: 'Entradas', values: sampleCashFlow.map((point) => point.inflow), colorIndex: 1, area: true },
-              { name: 'Saídas', values: sampleCashFlow.map((point) => point.outflow), colorIndex: 0, dashed: true },
-            ]}
-            ariaLabel="Entradas e saídas de caixa nos últimos 14 dias, dados de exemplo"
-          />
+          {finance.status === 'loading' && (
+            <p role="status" className="text-sm text-slate-600">
+              Carregando...
+            </p>
+          )}
+          {finance.status === 'error' && <p role="alert" className="text-sm text-red-700">{finance.message}</p>}
+          {finance.status === 'ready' && (
+            <>
+              <Legend
+                items={[
+                  { name: 'Entradas (pagamentos recebidos)', swatch: seriesColor(1).swatch },
+                  { name: 'Saídas (despesas pagas)', swatch: seriesColor(0).swatch, dashed: true },
+                ]}
+              />
+              <LineChart
+                labels={finance.summary.daily.map((point) => dayShortLabel(point.date))}
+                series={[
+                  { name: 'Entradas', values: finance.summary.daily.map((point) => point.inflowCents), colorIndex: 1, area: true },
+                  { name: 'Saídas', values: finance.summary.daily.map((point) => point.outflowCents), colorIndex: 0, dashed: true },
+                ]}
+                ariaLabel="Entradas e saídas de caixa nos últimos 14 dias"
+              />
+            </>
+          )}
         </ChartCard>
 
         <ChartCard source="real" title="Despesas por categoria" subtitle="Contas pagas no mês">
@@ -351,21 +364,35 @@ export function FinanceScreen() {
 
         <ChartCard
           className="xl:col-span-2"
-          source="sample" title="Receitas e despesas"
+          source="real"
+          title="Receitas e despesas"
           subtitle="Comparação dos últimos 6 meses"
         >
-          <Legend
-            items={[
-              { name: 'Receita', swatch: seriesColor(1).swatch },
-              { name: 'Despesas', swatch: seriesColor(2).swatch },
-            ]}
-          />
-          <BarChart
-            groups={sampleMonthly.map((point) => ({ label: point.label, values: [point.revenue, point.expenses] }))}
-            seriesNames={['Receita', 'Despesas']}
-            colorIndexes={[1, 2]}
-            ariaLabel="Receita e despesas dos últimos seis meses, dados de exemplo"
-          />
+          {finance.status === 'loading' && (
+            <p role="status" className="text-sm text-slate-600">
+              Carregando...
+            </p>
+          )}
+          {finance.status === 'error' && <p role="alert" className="text-sm text-red-700">{finance.message}</p>}
+          {finance.status === 'ready' && (
+            <>
+              <Legend
+                items={[
+                  { name: 'Receita', swatch: seriesColor(1).swatch },
+                  { name: 'Despesas', swatch: seriesColor(2).swatch },
+                ]}
+              />
+              <BarChart
+                groups={finance.summary.monthly.map((point) => ({
+                  label: monthShortLabel(point.month),
+                  values: [point.revenueCents, point.expensesCents],
+                }))}
+                seriesNames={['Receita', 'Despesas']}
+                colorIndexes={[1, 2]}
+                ariaLabel="Receita e despesas dos últimos seis meses"
+              />
+            </>
+          )}
         </ChartCard>
       </div>
 
