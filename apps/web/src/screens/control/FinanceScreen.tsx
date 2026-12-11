@@ -1,4 +1,10 @@
-import { PAYMENT_METHOD_LABEL, formatPriceCents } from '@food-stack/shared';
+import { TriangleAlert } from 'lucide-react';
+import {
+  EXPENSE_CATEGORY_LABEL,
+  PAYMENT_METHOD_LABEL,
+  formatPriceCents,
+  type FinanceSummary,
+} from '@food-stack/shared';
 import { BarChart } from '../../components/charts/BarChart';
 import { seriesColor } from '../../components/charts/chart-colors';
 import { DonutChart } from '../../components/charts/DonutChart';
@@ -7,17 +13,16 @@ import { LineChart } from '../../components/charts/LineChart';
 import { ChartCard, Legend, type DataSource } from '../../components/ChartCard';
 import { Change, MetricCard } from '../../components/MetricCard';
 import { percentChange } from '../../dashboard/metrics';
+import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
+import { useExpenses } from '../../expenses/expenses-store';
 import { monthLabel } from '../../finance/period-label';
-import { useFinanceSummary } from '../../finance/use-finance-summary';
+import { useFinanceSummary, type FinanceSummaryState } from '../../finance/use-finance-summary';
 import {
   SAMPLE_COMPARISON_LABEL,
-  SAMPLE_PERIOD_LABEL,
   expectedCashCents,
-  sampleBillsToPay,
   sampleBillsToReceive,
   sampleCashClose,
   sampleCashFlow,
-  sampleExpenseCategories,
   sampleIndicators,
   sampleMonthly,
   samplePlatformFees,
@@ -36,6 +41,14 @@ const STATUS_CLASSES: Record<TransactionStatus, string> = {
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
 const signed = (cents: number): string => `${cents > 0 ? '+' : ''}${formatPriceCents(cents)}`;
+
+const payableDetail = (payable: FinanceSummary['payable']): string => {
+  if (payable.count === 0) return 'Nenhuma conta em aberto';
+  const open = `${payable.count} ${payable.count === 1 ? 'conta em aberto' : 'contas em aberto'}`;
+  return payable.overdueCount === 0
+    ? open
+    : `${open}, ${payable.overdueCount} ${payable.overdueCount === 1 ? 'vencida' : 'vencidas'}`;
+};
 
 const th = 'px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-600';
 const td = 'px-3 py-2.5 text-sm text-slate-800';
@@ -72,6 +85,46 @@ function Indicator({
   );
 }
 
+const PAYABLE_PREVIEW = 6;
+
+/** Próximas contas a pagar, vindas das despesas lançadas; as vencidas aparecem primeiro e com aviso. */
+function PayableList() {
+  const upcoming = filterExpenses(useExpenses(), 'open');
+  const shown = upcoming.slice(0, PAYABLE_PREVIEW);
+  if (shown.length === 0) return <p className="text-sm text-slate-600">Nenhuma conta em aberto.</p>;
+  return (
+    <div>
+      <ul className="divide-y divide-slate-100 text-sm">
+        {shown.map((expense) => (
+          <li key={expense.id} className="flex items-center justify-between gap-3 py-2">
+            <span className="min-w-0 truncate text-slate-800">{expense.description}</span>
+            <span
+              className={`flex shrink-0 items-center gap-1 text-xs ${
+                expense.status === 'overdue' ? 'font-semibold text-red-800' : 'text-slate-600'
+              }`}
+            >
+              {expense.status === 'overdue' && <TriangleAlert aria-hidden className="size-3.5" />}
+              {expense.status === 'overdue' ? 'vencida ' : 'vence '}
+              {formatIsoDate(expense.dueDate).slice(0, 5)}
+            </span>
+            <span className="w-24 shrink-0 text-right tabular-nums text-slate-900">
+              {formatPriceCents(expense.amountCents)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {upcoming.length > shown.length && (
+        <p className="mt-2 text-xs text-slate-600">
+          e mais {upcoming.length - shown.length} em{' '}
+          <a href="#/controle/despesas" className="font-semibold text-brand-strong underline">
+            Despesas
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function DueList({ title, bills, tone }: { title: string; bills: readonly DueBill[]; tone: string }) {
   return (
     <div>
@@ -96,9 +149,44 @@ function DueList({ title, bills, tone }: { title: string; bills: readonly DueBil
   );
 }
 
+/** Indicador calculado pelo servidor: enquanto o resumo não chega (ou falha), mostra o estado no lugar do número. */
+function LiveIndicator({
+  state,
+  label,
+  money,
+  upIsGood = true,
+  detail,
+}: {
+  state: FinanceSummaryState;
+  label: string;
+  money: (summary: FinanceSummary) => Money;
+  upIsGood?: boolean;
+  detail?: string;
+}) {
+  if (state.status !== 'ready') {
+    return (
+      <MetricCard
+        label={label}
+        source="real"
+        value={state.status === 'loading' ? 'Carregando...' : 'Indisponível'}
+        detail={state.status === 'error' ? state.message : undefined}
+      />
+    );
+  }
+  return (
+    <Indicator
+      label={label}
+      source="real"
+      money={money(state.summary)}
+      upIsGood={upIsGood}
+      versus="vs. mesmos dias do mês anterior"
+      detail={detail}
+    />
+  );
+}
+
 export function FinanceScreen() {
-  const { grossRevenue, platformFees, netRevenue, expenses, estimatedProfit, accountsPayable, accountsReceivable } =
-    sampleIndicators;
+  const { netRevenue, platformFees, accountsReceivable } = sampleIndicators;
   const { state: finance, retry } = useFinanceSummary();
   const cashNet = sum(sampleCashFlow.map((point) => point.inflow - point.outflow));
   const expectedCash = expectedCashCents(sampleCashClose);
@@ -112,13 +200,14 @@ export function FinanceScreen() {
     { label: 'Contado', cents: sampleCashClose.countedCents },
   ];
 
-  const comparison: readonly { label: string; money: Money; upIsGood: boolean }[] = [
-    { label: 'Receita bruta', money: grossRevenue, upIsGood: true },
-    { label: 'Taxas de plataformas e cartão', money: platformFees, upIsGood: false },
-    { label: 'Receita líquida', money: netRevenue, upIsGood: true },
-    { label: 'Despesas', money: expenses, upIsGood: false },
-    { label: 'Lucro estimado', money: estimatedProfit, upIsGood: true },
-  ];
+  const report: readonly { label: string; money: Money; upIsGood: boolean }[] =
+    finance.status === 'ready'
+      ? [
+          { label: 'Receita bruta', money: finance.summary.grossRevenue, upIsGood: true },
+          { label: 'Despesas', money: finance.summary.expenses, upIsGood: false },
+          { label: 'Lucro estimado', money: finance.summary.profit, upIsGood: true },
+        ]
+      : [];
 
   return (
     <div className="space-y-5 p-4 lg:p-0">
@@ -138,26 +227,40 @@ export function FinanceScreen() {
       </p>
 
       <section aria-label="Indicadores financeiros" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <LiveIndicator
+          state={finance}
+          label="Receita bruta"
+          money={(summary) => summary.grossRevenue}
+          detail="Soma dos pagamentos do mês"
+        />
+        <Indicator label="Receita líquida" money={netRevenue} detail="Bruta menos taxas de plataformas e cartão" />
+        <LiveIndicator
+          state={finance}
+          label="Despesas"
+          money={(summary) => summary.expenses}
+          upIsGood={false}
+          detail="Contas pagas no mês"
+        />
+        <LiveIndicator
+          state={finance}
+          label="Lucro estimado"
+          money={(summary) => summary.profit}
+          detail="Receita bruta menos despesas pagas"
+        />
         {finance.status === 'ready' ? (
-          <Indicator
-            label="Receita bruta"
+          <MetricCard
+            label="Contas a pagar"
             source="real"
-            money={finance.summary.grossRevenue}
-            versus="vs. mesmos dias do mês anterior"
-            detail="Soma dos pagamentos do mês"
+            value={formatPriceCents(finance.summary.payable.totalCents)}
+            detail={payableDetail(finance.summary.payable)}
           />
         ) : (
           <MetricCard
-            label="Receita bruta"
+            label="Contas a pagar"
             source="real"
             value={finance.status === 'loading' ? 'Carregando...' : 'Indisponível'}
-            detail={finance.status === 'error' ? finance.message : undefined}
           />
         )}
-        <Indicator label="Receita líquida" money={netRevenue} detail="Bruta menos taxas de plataformas e cartão" />
-        <Indicator label="Despesas" money={expenses} upIsGood={false} />
-        <Indicator label="Lucro estimado" money={estimatedProfit} detail="Receita líquida menos despesas" />
-        <Indicator label="Contas a pagar" money={accountsPayable} upIsGood={false} detail="4 contas nos próximos 10 dias" />
         <Indicator label="Contas a receber" money={accountsReceivable} detail="2 recebimentos a liquidar" />
       </section>
 
@@ -189,13 +292,27 @@ export function FinanceScreen() {
           />
         </ChartCard>
 
-        <ChartCard source="sample" title="Despesas por categoria" subtitle="Estrutura de custos do mês">
-          <DonutChart
-            slices={sampleExpenseCategories.map((slice) => ({ label: slice.label, cents: slice.cents }))}
-            totalLabel="em despesas"
-            layout="stack"
-            ariaLabel="Despesas do mês por categoria, dados de exemplo"
-          />
+        <ChartCard source="real" title="Despesas por categoria" subtitle="Contas pagas no mês">
+          {finance.status === 'loading' && (
+            <p role="status" className="text-sm text-slate-600">
+              Carregando...
+            </p>
+          )}
+          {finance.status === 'error' && <p role="alert" className="text-sm text-red-700">{finance.message}</p>}
+          {finance.status === 'ready' &&
+            (finance.summary.expensesByCategory.length === 0 ? (
+              <p className="text-sm text-slate-600">Nenhuma despesa paga neste mês.</p>
+            ) : (
+              <DonutChart
+                slices={finance.summary.expensesByCategory.map((slice) => ({
+                  label: EXPENSE_CATEGORY_LABEL[slice.category],
+                  cents: slice.cents,
+                }))}
+                totalLabel="em despesas"
+                layout="stack"
+                ariaLabel="Despesas pagas no mês por categoria"
+              />
+            ))}
         </ChartCard>
       </div>
 
@@ -253,7 +370,20 @@ export function FinanceScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <ChartCard source="sample" title="Relatório do período" subtitle={`${SAMPLE_PERIOD_LABEL} ${SAMPLE_COMPARISON_LABEL}`}>
+        <ChartCard
+          source="real"
+          title="Relatório do período"
+          subtitle={
+            finance.status === 'ready'
+              ? `${monthLabel(finance.summary.period.from, finance.summary.timezone)}, até agora, comparado com os mesmos dias do mês anterior`
+              : 'Mês atual até agora'
+          }
+        >
+          {finance.status !== 'ready' && (
+            <p role={finance.status === 'error' ? 'alert' : 'status'} className="text-sm text-slate-600">
+              {finance.status === 'loading' ? 'Carregando...' : finance.message}
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full min-w-96">
               <caption className="sr-only">Comparação de receitas e despesas com o mês anterior</caption>
@@ -266,7 +396,7 @@ export function FinanceScreen() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {comparison.map((row) => (
+                {report.map((row) => (
                   <tr key={row.label}>
                     <th scope="row" className={`${td} text-left font-medium`}>{row.label}</th>
                     <td className={`${td} text-right tabular-nums`}>{formatPriceCents(row.money.current)}</td>
@@ -384,8 +514,20 @@ export function FinanceScreen() {
             </dl>
           </ChartCard>
 
-          <ChartCard source="sample" title="Contas" subtitle="Próximos vencimentos">
-            <DueList title="A pagar" bills={sampleBillsToPay} tone="text-danger" />
+          <ChartCard
+            source="real"
+            title="Contas a pagar"
+            subtitle="Próximos vencimentos"
+            aside={
+              <a href="#/controle/despesas" className="text-[13px] font-semibold text-brand-strong underline">
+                Gerenciar
+              </a>
+            }
+          >
+            <PayableList />
+          </ChartCard>
+
+          <ChartCard source="sample" title="Contas a receber" subtitle="Próximos recebimentos">
             <DueList title="A receber" bills={sampleBillsToReceive} tone="text-success" />
           </ChartCard>
         </div>

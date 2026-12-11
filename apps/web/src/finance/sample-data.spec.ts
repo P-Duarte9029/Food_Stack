@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   expectedCashCents,
-  sampleBillsToPay,
   sampleBillsToReceive,
   sampleCashClose,
-  sampleExpenseCategories,
   sampleIndicators,
-  samplePaymentMethods,
   samplePlatformFees,
   sampleMonthly,
   sampleTransactions,
@@ -29,10 +26,7 @@ describe('números de exemplo do financeiro', () => {
   });
 
   it('o detalhe bate com os indicadores', () => {
-    expect(sum(sampleExpenseCategories.map((slice) => slice.cents))).toBe(sampleIndicators.expenses.current);
-    expect(sum(samplePaymentMethods.map((slice) => slice.cents))).toBe(sampleIndicators.grossRevenue.current);
     expect(sum(samplePlatformFees.map((fee) => fee.feeCents))).toBe(sampleIndicators.platformFees.current);
-    expect(sum(sampleBillsToPay.map((bill) => bill.cents))).toBe(sampleIndicators.accountsPayable.current);
     expect(sum(sampleBillsToReceive.map((bill) => bill.cents))).toBe(sampleIndicators.accountsReceivable.current);
   });
 

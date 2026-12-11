@@ -567,11 +567,16 @@ Estrutura e convenções do scaffold:
   comparado com os mesmos dias corridos do mês anterior. Clientes atendidos = nomes distintos de comanda e
   balcão no dia. Se o volume crescer, o próximo passo é agregar no servidor (`GET /orders` devolve tudo). O
   Financeiro mistura dado real e de exemplo, e cada bloco diz qual (`source` em `ChartCard`/`MetricCard`: "Dados
-  reais" ou "Dados de exemplo"). Real: receita bruta e formas de pagamento, de `GET /finance/summary`
-  (`finance/finance.service.ts`, só gerente e módulo ligado), que soma `payments` do mês até agora e compara com
-  os mesmos dias do mês anterior. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
-  `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (despesas, contas,
-  caixa, taxas de plataforma) não tem modelagem, então vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
+  reais" ou "Dados de exemplo"). Real: receita bruta, formas de pagamento, despesas, lucro, despesas por
+  categoria, contas a pagar e o relatório do período, todos de `GET /finance/summary`
+  (`finance/finance.service.ts`, só gerente e módulo ligado), que soma `payments` e as despesas pagas
+  (`expenses.paidAt`) do mês até agora e compara com os mesmos dias do mês anterior. Lucro estimado = receita
+  bruta menos despesas pagas (pode ser negativo; taxas de cartão/plataforma não são modeladas); contas a pagar
+  = tudo o que está sem `paidAt`, de qualquer mês, com as vencidas à parte. `percentChange` usa a base em
+  módulo, para o lucro sair do prejuízo contar como melhora. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
+  `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (receita líquida, taxas de
+  plataforma, caixa, transações, contas a receber e as séries de 6 meses e 14 dias) não tem modelagem, então
+  vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
   real) e a tela avisa "Dados de exemplo"; o gráfico de despesas do Painel usa a mesma fonte. Gráficos são
   SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,
   com tabela `sr-only` para leitor de tela; `MetricCard`/`Change` e `ChartCard` padronizam cartões e

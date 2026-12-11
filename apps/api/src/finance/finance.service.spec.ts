@@ -3,14 +3,39 @@ import { DEFAULT_RESTAURANT_ID } from '../restaurant/default-restaurant';
 import type { PrismaService } from '../prisma.service';
 import { FinanceService } from './finance.service';
 
-const setup = (groups: { method: string; amount: number | null }[], previous: number | null, timezone = 'America/Sao_Paulo') => {
+interface Spend {
+  paid?: number | null;
+  paidBefore?: number | null;
+  byCategory?: { category: string; amount: number }[];
+  payable?: { total: number | null; count: number };
+  overdue?: { total: number | null; count: number };
+}
+
+const setup = (
+  groups: { method: string; amount: number | null }[],
+  previous: number | null,
+  timezone = 'America/Sao_Paulo',
+  spend: Spend = {},
+) => {
   const groupBy = vi.fn().mockResolvedValue(groups.map((g) => ({ method: g.method, _sum: { amountCents: g.amount } })));
   const aggregate = vi.fn().mockResolvedValue({ _sum: { amountCents: previous } });
+  const sum = (total: number | null | undefined, count = 0) => ({ _sum: { amountCents: total ?? null }, _count: count });
+  const expenseAggregate = vi
+    .fn()
+    // Ordem das chamadas no serviço: pagas no período, pagas no anterior, em aberto, vencidas.
+    .mockResolvedValueOnce(sum(spend.paid))
+    .mockResolvedValueOnce(sum(spend.paidBefore))
+    .mockResolvedValueOnce(sum(spend.payable?.total, spend.payable?.count))
+    .mockResolvedValueOnce(sum(spend.overdue?.total, spend.overdue?.count));
+  const expenseGroupBy = vi
+    .fn()
+    .mockResolvedValue((spend.byCategory ?? []).map((row) => ({ category: row.category, _sum: { amountCents: row.amount } })));
   const prisma = {
     restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ timezone }) },
     payment: { groupBy, aggregate },
+    expense: { aggregate: expenseAggregate, groupBy: expenseGroupBy },
   } as unknown as PrismaService;
-  return { service: new FinanceService(prisma), groupBy, aggregate };
+  return { service: new FinanceService(prisma), groupBy, aggregate, expenseAggregate, expenseGroupBy };
 };
 
 // 11/12/2026, 15:00 em São Paulo.
@@ -58,5 +83,71 @@ describe('FinanceService.summary', () => {
     const { service, groupBy } = setup([], null, 'UTC');
     await service.summary(DEFAULT_RESTAURANT_ID, now);
     expect(groupBy.mock.calls[0]?.[0].where.createdAt.gte).toEqual(new Date('2026-12-01T00:00:00.000Z'));
+  });
+
+  it('despesas: soma o que foi pago no período, compara com o anterior e calcula o lucro', async () => {
+    const { service } = setup([{ method: 'pix', amount: 10000 }], 8000, 'America/Sao_Paulo', {
+      paid: 4000,
+      paidBefore: 9000,
+    });
+    const summary = await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(summary.expenses).toEqual({ current: 4000, previous: 9000 });
+    expect(summary.profit).toEqual({ current: 6000, previous: -1000 });
+  });
+
+  it('o lucro pode ser negativo quando a despesa passa da receita', async () => {
+    const { service } = setup([{ method: 'pix', amount: 1000 }], 0, 'America/Sao_Paulo', { paid: 5000 });
+    expect((await service.summary(DEFAULT_RESTAURANT_ID, now)).profit.current).toBe(-4000);
+  });
+
+  it('despesas por categoria na ordem de exibição, sem as zeradas', async () => {
+    const { service } = setup([], null, 'America/Sao_Paulo', {
+      byCategory: [
+        { category: 'marketing', amount: 700 },
+        { category: 'supplies', amount: 2500 },
+        { category: 'other', amount: 0 },
+      ],
+    });
+    expect((await service.summary(DEFAULT_RESTAURANT_ID, now)).expensesByCategory).toEqual([
+      { category: 'supplies', cents: 2500 },
+      { category: 'marketing', cents: 700 },
+    ]);
+  });
+
+  it('contas a pagar: total em aberto (de qualquer mês) e quanto disso já venceu', async () => {
+    const { service, expenseAggregate } = setup([], null, 'America/Sao_Paulo', {
+      payable: { total: 371000, count: 3 },
+      overdue: { total: 350000, count: 1 },
+    });
+    const summary = await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(summary.payable).toEqual({ totalCents: 371000, count: 3, overdueCents: 350000, overdueCount: 1 });
+    // Em aberto = sem pagamento; vencida = vencimento antes de hoje no fuso do restaurante.
+    expect(expenseAggregate.mock.calls[2]?.[0].where).toEqual({ restaurantId: DEFAULT_RESTAURANT_ID, paidAt: null });
+    expect(expenseAggregate.mock.calls[3]?.[0].where).toEqual({
+      restaurantId: DEFAULT_RESTAURANT_ID,
+      paidAt: null,
+      dueDate: { lt: new Date('2026-12-11T00:00:00.000Z') },
+    });
+  });
+
+  it('despesas são do período por data de pagamento e só do restaurante do usuário', async () => {
+    const { service, expenseAggregate, expenseGroupBy } = setup([], null);
+    await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(expenseAggregate.mock.calls[0]?.[0].where).toEqual({
+      restaurantId: DEFAULT_RESTAURANT_ID,
+      paidAt: { gte: new Date('2026-12-01T03:00:00.000Z'), lt: now },
+    });
+    expect(expenseAggregate.mock.calls[1]?.[0].where.paidAt).toEqual({
+      gte: new Date('2026-11-01T03:00:00.000Z'),
+      lt: new Date('2026-11-11T18:00:00.000Z'),
+    });
+    expect(expenseGroupBy.mock.calls[0]?.[0].where.restaurantId).toBe(DEFAULT_RESTAURANT_ID);
+  });
+
+  it('sem nada lançado, tudo zerado', async () => {
+    const summary = await setup([], null).service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(summary.expenses).toEqual({ current: 0, previous: 0 });
+    expect(summary.payable).toEqual({ totalCents: 0, count: 0, overdueCents: 0, overdueCount: 0 });
+    expect(summary.expensesByCategory).toEqual([]);
   });
 });

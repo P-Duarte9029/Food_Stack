@@ -29,7 +29,7 @@ export class ModuleGuard implements CanActivate {
       select: { financeEnabled: true },
     });
     const enabled = { finance: restaurant?.financeEnabled === true } satisfies Record<RestaurantModule, boolean>;
-    if (!enabled[required]) throw new ForbiddenException('Este módulo não está ativo para o seu restaurante');
+    if (!enabled[required]) throw new ForbiddenException('Este módulo não está configurado no seu restaurante');
     return true;
   }
 }

@@ -113,6 +113,8 @@ describe('percentChange', () => {
   it('calcula a variação com uma casa decimal', () => {
     expect(percentChange(112, 100)).toBe(12);
     expect(percentChange(50, 80)).toBe(-37.5);
+    expect(percentChange(100, -50)).toBe(300);
+    expect(percentChange(-100, -50)).toBe(-100);
   });
 
   it('sem base de comparação devolve nulo', () => {

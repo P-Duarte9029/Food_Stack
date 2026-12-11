@@ -9,8 +9,8 @@ export type FinanceSummaryState =
   | { status: 'ready'; summary: FinanceSummary };
 
 /**
- * Receita do Financeiro, calculada pelo servidor. Recarrega quando uma mesa ou comanda fecha, que é
- * quando um pagamento novo entra; `retry` tenta de novo após falha.
+ * Receita do Financeiro, calculada pelo servidor. Recarrega quando uma mesa ou comanda fecha (entra um
+ * pagamento) e quando uma despesa muda; `retry` tenta de novo após falha.
  */
 export function useFinanceSummary(): { state: FinanceSummaryState; retry: () => void } {
   const [state, setState] = useState<FinanceSummaryState>({ status: 'loading' });
@@ -35,9 +35,11 @@ export function useFinanceSummary(): { state: FinanceSummaryState; retry: () => 
     load(true);
     const reload = () => load(false);
     socket.on(REALTIME_EVENTS.tableSessionsChanged, reload);
+    socket.on(REALTIME_EVENTS.expensesChanged, reload);
     return () => {
       cancelled = true;
       socket.off(REALTIME_EVENTS.tableSessionsChanged, reload);
+      socket.off(REALTIME_EVENTS.expensesChanged, reload);
     };
   }, [attempt]);
 
