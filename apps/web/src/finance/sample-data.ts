@@ -14,12 +14,7 @@ export interface Money {
 export const SAMPLE_COMPARISON_LABEL = 'vs. novembro';
 
 export const sampleIndicators = {
-  grossRevenue: { current: brl(84250), previous: brl(74100) },
-  platformFees: { current: brl(3980), previous: brl(3400) },
-  netRevenue: { current: brl(80270), previous: brl(70700) },
-  expenses: { current: brl(45200), previous: brl(41800) },
-  estimatedProfit: { current: brl(35070), previous: brl(28900) },
-  accountsPayable: { current: brl(12340), previous: brl(11200) },
+  platformFees: { current: brl(2695), previous: brl(2300) },
   accountsReceivable: { current: brl(6890), previous: brl(7300) },
 } as const satisfies Record<string, Money>;
 
@@ -39,7 +34,6 @@ export const samplePlatformFees: readonly PlatformFee[] = [
   { name: 'iFood', salesCents: brl(12600), rate: '12%', feeCents: brl(1512) },
   { name: 'Rappi', salesCents: brl(5200), rate: '15%', feeCents: brl(780) },
   { name: '99Food', salesCents: brl(3100), rate: '13%', feeCents: brl(403) },
-  { name: 'Cartão (crédito e débito)', salesCents: brl(42400), rate: '3%', feeCents: brl(1285) },
 ];
 
 export interface DueBill {

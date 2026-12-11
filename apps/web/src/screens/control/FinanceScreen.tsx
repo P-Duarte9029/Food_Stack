@@ -17,6 +17,8 @@ import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
 import { useExpenses } from '../../expenses/expenses-store';
 import { dayShortLabel, momentLabel, monthLabel, monthShortLabel } from '../../finance/period-label';
 import { useFinanceTransactions } from '../../finance/use-finance-transactions';
+import { useHasUnsavedChanges } from '../../navigation/unsaved-changes';
+import { PaymentFeesCard } from './PaymentFeesCard';
 import { useFinanceSummary, type FinanceSummaryState } from '../../finance/use-finance-summary';
 import {
   SAMPLE_COMPARISON_LABEL,
@@ -182,8 +184,10 @@ function LiveIndicator({
 }
 
 export function FinanceScreen() {
-  const { netRevenue, platformFees, accountsReceivable } = sampleIndicators;
+  const { platformFees, accountsReceivable } = sampleIndicators;
   const { state: finance, retry } = useFinanceSummary();
+  // A barra de salvar das taxas é fixa no rodapé: com ela aberta, o fim da tela ganha folga.
+  const editingFees = useHasUnsavedChanges();
   const { state: transactions, retry: retryTransactions } = useFinanceTransactions();
   const cashNet =
     finance.status === 'ready'
@@ -204,13 +208,15 @@ export function FinanceScreen() {
     finance.status === 'ready'
       ? [
           { label: 'Receita bruta', money: finance.summary.grossRevenue, upIsGood: true },
+          { label: 'Taxas de pagamento', money: finance.summary.fees, upIsGood: false },
+          { label: 'Receita líquida', money: finance.summary.netRevenue, upIsGood: true },
           { label: 'Despesas', money: finance.summary.expenses, upIsGood: false },
           { label: 'Lucro estimado', money: finance.summary.profit, upIsGood: true },
         ]
       : [];
 
   return (
-    <div className="space-y-5 p-4 lg:p-0">
+    <div className={`space-y-5 p-4 lg:p-0 ${editingFees ? 'pb-28' : ''}`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold sm:text-3xl">Financeiro</h2>
@@ -222,8 +228,8 @@ export function FinanceScreen() {
         </div>
       </header>
       <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        A receita bruta e as formas de pagamento vêm dos pagamentos registrados ao fechar mesas e comandas.
-        O sistema ainda não registra despesas, contas nem caixa, então os demais números são de exemplo.
+        Receita, taxas de pagamento, despesas, lucro, contas a pagar, gráficos e histórico vêm do que o sistema registra.
+        Plataformas de delivery, contas a receber e fechamento de caixa ainda não existem no sistema, então aparecem como exemplo.
       </p>
 
       <section aria-label="Indicadores financeiros" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -233,7 +239,12 @@ export function FinanceScreen() {
           money={(summary) => summary.grossRevenue}
           detail="Soma dos pagamentos do mês"
         />
-        <Indicator label="Receita líquida" money={netRevenue} detail="Bruta menos taxas de plataformas e cartão" />
+        <LiveIndicator
+          state={finance}
+          label="Receita líquida"
+          money={(summary) => summary.netRevenue}
+          detail="Bruta menos as taxas das formas de pagamento"
+        />
         <LiveIndicator
           state={finance}
           label="Despesas"
@@ -245,7 +256,7 @@ export function FinanceScreen() {
           state={finance}
           label="Lucro estimado"
           money={(summary) => summary.profit}
-          detail="Receita bruta menos despesas pagas"
+          detail="Receita líquida menos despesas pagas"
         />
         {finance.status === 'ready' ? (
           <MetricCard
@@ -441,10 +452,16 @@ export function FinanceScreen() {
           </div>
         </ChartCard>
 
+        <PaymentFeesCard
+          charged={new Map(finance.status === 'ready' ? finance.summary.feesByMethod.map((row) => [row.method, row.cents]) : [])}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <ChartCard source="sample" title="Taxas de delivery e plataformas" subtitle="Quanto cada canal custou no mês">
           <div className="overflow-x-auto">
             <table className="w-full min-w-96">
-              <caption className="sr-only">Taxas cobradas por plataforma de delivery e por cartão</caption>
+              <caption className="sr-only">Taxas cobradas por plataforma de delivery</caption>
               <thead className="border-b border-slate-200">
                 <tr>
                   <th scope="col" className={th}>Canal</th>

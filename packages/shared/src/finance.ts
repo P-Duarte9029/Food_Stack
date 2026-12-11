@@ -26,7 +26,13 @@ export const financeSummarySchema = z.object({
   grossRevenue: moneyComparisonSchema,
   // Receita do período corrente por forma de pagamento; só as formas que tiveram pagamento.
   byMethod: z.array(z.object({ method: paymentMethodSchema, cents: z.number().int().positive() })),
-  // Despesas pagas no período, e o que sobra da receita bruta depois delas (pode ser negativo).
+  // Taxas cobradas sobre os pagamentos do período (a taxa de cada pagamento é a vigente quando ele foi feito) e o
+  // que sobra da receita bruta depois delas.
+  fees: moneyComparisonSchema.default({ current: 0, previous: 0 }),
+  netRevenue: moneyComparisonSchema.default({ current: 0, previous: 0 }),
+  // Taxas do período corrente por forma de pagamento; só as que cobraram algo.
+  feesByMethod: z.array(z.object({ method: paymentMethodSchema, cents: z.number().int().positive() })).default([]),
+  // Despesas pagas no período, e o que sobra da receita líquida depois delas (pode ser negativo).
   expenses: moneyComparisonSchema.default({ current: 0, previous: 0 }),
   profit: signedComparisonSchema.default({ current: 0, previous: 0 }),
   // Despesas pagas no período corrente por categoria; só as que tiveram gasto.

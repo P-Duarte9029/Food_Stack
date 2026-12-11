@@ -568,7 +568,13 @@ describe('fechar com pagamento', () => {
       items: [{ menuItemId: 'm1', name: 'Suco', size: null, quantity: 2, unitPriceCents: 800, addons: [], removedIngredients: [] }],
     },
   ];
-  const build = (found: unknown, sessionCount = 1, checkCount = 1, openChecks = 1) => {
+  const build = (
+    found: unknown,
+    sessionCount = 1,
+    checkCount = 1,
+    openChecks = 1,
+    feeRates: { method: string; rateBps: number }[] = [],
+  ) => {
     const createMany = vi.fn().mockResolvedValue({ count: 0 });
     const sessionUpdate = vi.fn().mockResolvedValue({ count: sessionCount });
     const checkUpdate = vi.fn().mockResolvedValue({ count: checkCount });
@@ -585,18 +591,31 @@ describe('fechar com pagamento', () => {
         findFirst: vi.fn().mockResolvedValue({ id: 'check-1' }),
       },
       payment: { createMany },
+      paymentFeeRate: { findMany: vi.fn().mockResolvedValue(feeRates) },
     });
     return { service, publish, createMany, sessionUpdate, checkUpdate };
   };
   const pix = (amountCents: number) => ({ method: 'pix' as const, amountCents });
+
+  it('congela a taxa vigente de cada forma na linha do pagamento (forma sem taxa vale zero)', async () => {
+    const { service, createMany } = build(session(), 1, 1, 1, [{ method: 'credit', rateBps: 320 }]);
+    await service.close(opener, 'session-1', {
+      payments: [{ method: 'credit', amountCents: 1400 }, { method: 'pix', amountCents: 1000 }],
+    });
+    const rows = createMany.mock.calls[0]?.[0].data as { method: string; feeBps: number }[];
+    expect(rows.map((row) => [row.method, row.feeBps])).toEqual([
+      ['credit', 320],
+      ['pix', 0],
+    ]);
+  });
 
   it('mesa: grava as linhas na mesma transação do fechamento, com autor e sem comanda', async () => {
     const { service, createMany } = build(session());
     await service.close(opener, 'session-1', { payments: [pix(1400), { method: 'cash', amountCents: 1000 }] });
     expect(createMany).toHaveBeenCalledWith({
       data: [
-        { restaurantId: DEFAULT_RESTAURANT_ID, tableSessionId: 'session-1', checkId: null, method: 'pix', amountCents: 1400, createdById: 'waiter-1' },
-        { restaurantId: DEFAULT_RESTAURANT_ID, tableSessionId: 'session-1', checkId: null, method: 'cash', amountCents: 1000, createdById: 'waiter-1' },
+        { restaurantId: DEFAULT_RESTAURANT_ID, tableSessionId: 'session-1', checkId: null, method: 'pix', amountCents: 1400, feeBps: 0, createdById: 'waiter-1' },
+        { restaurantId: DEFAULT_RESTAURANT_ID, tableSessionId: 'session-1', checkId: null, method: 'cash', amountCents: 1000, feeBps: 0, createdById: 'waiter-1' },
       ],
     });
   });
@@ -691,6 +710,7 @@ describe('fechar com pagamento', () => {
       order: { findMany: vi.fn().mockResolvedValue(withLegacy) },
       guestCheck: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), count: vi.fn().mockResolvedValue(0) },
       payment: { createMany },
+      paymentFeeRate: { findMany: vi.fn().mockResolvedValue([]) },
     });
     await expect(service.closeCheck(opener, 'session-1', 'check-2', { payments: [pix(1600)] })).rejects.toBeInstanceOf(
       BadRequestException,

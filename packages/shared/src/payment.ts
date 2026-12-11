@@ -47,3 +47,32 @@ export const paymentDifferenceCents = (
   dueCents: number,
   payments: readonly Pick<PaymentInput, 'amountCents'>[],
 ): number => dueCents - paymentsTotalCents(payments);
+
+/** Taxa em pontos-base: 100 = 1%. Evita decimal: 3,2% é 320. */
+export const MAX_FEE_BPS = 3000;
+
+/** Valor da taxa de um pagamento. Arredonda por pagamento (meio centavo sobe), a mesma conta do servidor. */
+export const paymentFeeCents = (amountCents: number, feeBps: number): number =>
+  Math.round((amountCents * feeBps) / 10_000);
+
+export const feeBpsSchema = z
+  .number()
+  .int('Taxa inválida')
+  .min(0, 'A taxa não pode ser negativa')
+  .max(MAX_FEE_BPS, 'Taxa acima de 30%');
+
+export const paymentFeeRateSchema = z.object({ method: paymentMethodSchema, rateBps: feeBpsSchema });
+export type PaymentFeeRate = z.infer<typeof paymentFeeRateSchema>;
+
+/** Uma taxa por forma de pagamento; a que não vier vale zero. Sem forma repetida. */
+export const updatePaymentFeesInputSchema = z.object({
+  rates: z
+    .array(paymentFeeRateSchema)
+    .max(PAYMENT_METHODS.length)
+    .refine((rates) => new Set(rates.map((rate) => rate.method)).size === rates.length, 'Forma de pagamento repetida'),
+});
+export type UpdatePaymentFeesInput = z.infer<typeof updatePaymentFeesInputSchema>;
+
+/** Taxas vigentes, sempre com as cinco formas (zero quando não configuradas). */
+export const paymentFeesViewSchema = z.object({ rates: z.array(paymentFeeRateSchema) });
+export type PaymentFeesView = z.infer<typeof paymentFeesViewSchema>;

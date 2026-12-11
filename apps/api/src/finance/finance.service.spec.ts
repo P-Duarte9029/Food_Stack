@@ -12,6 +12,8 @@ interface Spend {
   // Linhas das séries, na ordem em que o serviço consulta: pagamentos por mês, despesas por mês,
   // pagamentos por dia, despesas por dia.
   series?: { bucket: string; cents: number }[][];
+  // Taxas: por forma no período e total do período anterior (consultadas depois das séries).
+  fees?: { byMethod?: { method: string; cents: number }[]; previous?: number };
 }
 
 const setup = (
@@ -39,6 +41,10 @@ const setup = (
       (spend.series?.[call] ?? []).map((row) => ({ bucket: row.bucket, cents: BigInt(row.cents) })),
     );
   }
+  queryRaw.mockResolvedValueOnce(
+    (spend.fees?.byMethod ?? []).map((row) => ({ method: row.method, cents: BigInt(row.cents) })),
+  );
+  queryRaw.mockResolvedValueOnce([{ cents: BigInt(spend.fees?.previous ?? 0) }]);
   const prisma = {
     restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ timezone }) },
     payment: { groupBy, aggregate },
@@ -190,7 +196,7 @@ describe('FinanceService.summary', () => {
   it('séries: janelas começam à meia-noite do fuso do restaurante e consultam só o restaurante dele', async () => {
     const { service, queryRaw } = setup([], null);
     await service.summary(DEFAULT_RESTAURANT_ID, now);
-    expect(queryRaw).toHaveBeenCalledTimes(4);
+    expect(queryRaw).toHaveBeenCalledTimes(6);
     // Valores interpolados no template: fuso, formato, restaurante, início, fim.
     const monthCall = queryRaw.mock.calls[0] ?? [];
     expect(monthCall.slice(1)).toEqual([
@@ -324,5 +330,85 @@ describe('FinanceService.transactions', () => {
     );
     expect(items).toHaveLength(30);
     expect(items[0]?.id).toBe('e1');
+  });
+});
+
+describe('FinanceService: taxas e receita líquida', () => {
+  it('receita líquida = bruta menos taxas, e o lucro sai da líquida', async () => {
+    const { service } = setup(
+      [
+        { method: 'credit', amount: 10_000 },
+        { method: 'pix', amount: 5_000 },
+      ],
+      8_000,
+      'America/Sao_Paulo',
+      { paid: 2_000, paidBefore: 500, fees: { byMethod: [{ method: 'credit', cents: 320 }], previous: 100 } },
+    );
+    const summary = await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(summary.fees).toEqual({ current: 320, previous: 100 });
+    expect(summary.netRevenue).toEqual({ current: 14_680, previous: 7_900 });
+    expect(summary.profit).toEqual({ current: 12_680, previous: 7_400 });
+    expect(summary.feesByMethod).toEqual([{ method: 'credit', cents: 320 }]);
+  });
+
+  it('sem taxa configurada, líquida igual à bruta e sem linhas por forma', async () => {
+    const { service } = setup([{ method: 'pix', amount: 5_000 }], 0);
+    const summary = await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(summary.fees).toEqual({ current: 0, previous: 0 });
+    expect(summary.netRevenue.current).toBe(5_000);
+    expect(summary.feesByMethod).toEqual([]);
+  });
+
+  it('taxas por forma seguem a ordem de exibição', async () => {
+    const { service } = setup([], 0, 'America/Sao_Paulo', {
+      fees: {
+        byMethod: [
+          { method: 'meal_voucher', cents: 50 },
+          { method: 'debit', cents: 30 },
+        ],
+      },
+    });
+    const { feesByMethod } = await service.summary(DEFAULT_RESTAURANT_ID, now);
+    expect(feesByMethod.map((row) => row.method)).toEqual(['debit', 'meal_voucher']);
+  });
+});
+
+describe('FinanceService: configuração das taxas', () => {
+  const build = (rows: { method: string; rateBps: number }[]) => {
+    const findMany = vi.fn().mockResolvedValue(rows);
+    const upsert = vi.fn((args: unknown) => args);
+    const $transaction = vi.fn().mockResolvedValue([]);
+    const prisma = { paymentFeeRate: { findMany, upsert }, $transaction } as unknown as PrismaService;
+    return { service: new FinanceService(prisma), findMany, upsert, $transaction };
+  };
+
+  it('devolve as cinco formas, com zero nas não configuradas', async () => {
+    const { service, findMany } = build([{ method: 'credit', rateBps: 320 }]);
+    const { rates } = await service.getFees(DEFAULT_RESTAURANT_ID);
+    expect(rates).toEqual([
+      { method: 'pix', rateBps: 0 },
+      { method: 'credit', rateBps: 320 },
+      { method: 'debit', rateBps: 0 },
+      { method: 'cash', rateBps: 0 },
+      { method: 'meal_voucher', rateBps: 0 },
+    ]);
+    expect(findMany.mock.calls[0]?.[0].where).toEqual({ restaurantId: DEFAULT_RESTAURANT_ID });
+  });
+
+  it('grava cada taxa só para o restaurante do usuário, numa transação', async () => {
+    const { service, upsert, $transaction } = build([]);
+    await service.updateFees(DEFAULT_RESTAURANT_ID, {
+      rates: [
+        { method: 'credit', rateBps: 320 },
+        { method: 'pix', rateBps: 0 },
+      ],
+    });
+    expect($transaction).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledTimes(2);
+    expect(upsert.mock.calls[0]?.[0]).toEqual({
+      where: { restaurantId_method: { restaurantId: DEFAULT_RESTAURANT_ID, method: 'credit' } },
+      create: { restaurantId: DEFAULT_RESTAURANT_ID, method: 'credit', rateBps: 320 },
+      update: { rateBps: 320 },
+    });
   });
 });
