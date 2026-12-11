@@ -7,7 +7,7 @@ import { PLATFORM_RESTAURANT_ID } from '../restaurant/default-restaurant';
 import { PlatformService } from './platform.service';
 
 const createdAt = new Date('2026-11-25T12:00:00.000Z');
-const record = { id: 'r1', name: 'Bistrô', tablesCount: 8, active: true, createdAt };
+const record = { id: 'r1', name: 'Bistrô', tablesCount: 8, active: true, financeEnabled: false, createdAt };
 
 function setup(prisma: Record<string, unknown>) {
   const publish = vi.fn();
@@ -27,7 +27,14 @@ describe('PlatformService.list', () => {
     const list = await service.list();
 
     expect(list).toEqual([
-      { id: 'r1', name: 'Bistrô', tablesCount: 8, active: true, createdAt: '2026-11-25T12:00:00.000Z' },
+      {
+        id: 'r1',
+        name: 'Bistrô',
+        tablesCount: 8,
+        active: true,
+        financeEnabled: false,
+        createdAt: '2026-11-25T12:00:00.000Z',
+      },
     ]);
     expect(findMany.mock.calls[0]?.[0].where).toEqual({ id: { not: PLATFORM_RESTAURANT_ID } });
   });
@@ -121,7 +128,47 @@ describe('PlatformService.update', () => {
       },
     });
     await service.update('r1', { tablesCount: 20 });
-    expect(publish).toHaveBeenCalledWith('r1', REALTIME_EVENTS.settingsChanged, { tablesCount: 20 });
+    expect(publish).toHaveBeenCalledWith('r1', REALTIME_EVENTS.settingsChanged, {
+      tablesCount: 20,
+      modules: { finance: false },
+    });
+  });
+
+  it('ligar o módulo financeiro grava a flag e avisa as telas abertas com os módulos atuais', async () => {
+    const update = vi.fn().mockResolvedValue({ ...record, financeEnabled: true });
+    const { service, publish } = setup({ restaurant: { findFirst: found(), update } });
+
+    const updated = await service.update('r1', { financeEnabled: true });
+
+    expect(updated.financeEnabled).toBe(true);
+    expect(update.mock.calls[0]?.[0].data.financeEnabled).toBe(true);
+    expect(publish).toHaveBeenCalledWith('r1', REALTIME_EVENTS.settingsChanged, {
+      tablesCount: 8,
+      modules: { finance: true },
+    });
+  });
+
+  it('desligar o módulo financeiro avisa as telas abertas e não derruba ninguém', async () => {
+    const { service, publish, disconnectRestaurant } = setup({
+      restaurant: {
+        findFirst: found(),
+        update: vi.fn().mockResolvedValue({ ...record, financeEnabled: false }),
+      },
+    });
+    await service.update('r1', { financeEnabled: false });
+    expect(publish).toHaveBeenCalledWith(
+      'r1',
+      REALTIME_EVENTS.settingsChanged,
+      expect.objectContaining({ modules: { finance: false } }),
+    );
+    expect(disconnectRestaurant).not.toHaveBeenCalled();
+  });
+
+  it('não mexe no módulo quando a edição não o menciona', async () => {
+    const update = vi.fn().mockResolvedValue({ ...record, name: 'Novo' });
+    const { service } = setup({ restaurant: { findFirst: found(), update } });
+    await service.update('r1', { name: 'Novo' });
+    expect(update.mock.calls[0]?.[0].data.financeEnabled).toBeUndefined();
   });
 
   it('ao desativar, apaga as sessões e derruba os sockets do restaurante', async () => {

@@ -1,3 +1,5 @@
+import type { RestaurantModule, RestaurantModules } from '@food-stack/shared';
+
 export type ControlSection =
   | 'painel'
   | 'financeiro'
@@ -15,4 +17,17 @@ export const controlSectionFromHash = (hash: string): ControlSection => {
   if (hash.startsWith('#/controle/equipe')) return 'equipe';
   if (hash.startsWith('#/controle/historico')) return 'historico';
   return 'painel';
+};
+
+/** Seção que só existe com um módulo opcional ligado no restaurante. */
+const SECTION_MODULE: Partial<Record<ControlSection, RestaurantModule>> = {
+  financeiro: 'finance',
+};
+
+export const controlSectionModule = (section: ControlSection): RestaurantModule | undefined =>
+  SECTION_MODULE[section];
+
+export const isControlSectionEnabled = (section: ControlSection, modules: RestaurantModules): boolean => {
+  const module = SECTION_MODULE[section];
+  return module === undefined || modules[module];
 };

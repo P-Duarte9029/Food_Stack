@@ -4,6 +4,7 @@ import { ROLE_LABEL, type SessionUser } from '@food-stack/shared';
 import { useAuth } from '../auth/auth-store';
 import { useHasUnsavedChanges } from '../navigation/unsaved-changes';
 import { navSectionsFor, type NavItem } from '../navigation/nav-items';
+import { useModules } from '../restaurant/restaurant-store';
 import { useOutbox } from '../offline/outbox';
 import { countReadyToDeliver } from '../orders/delivery-rule';
 import { useOrders } from '../orders/orders-store';
@@ -80,7 +81,8 @@ function NavLink({ item, hash, onNavigate }: { item: NavItem; hash: string; onNa
 }
 
 function NavList({ user, hash, onNavigate }: { user: SessionUser; hash: string; onNavigate?: () => void }) {
-  const sections = navSectionsFor(user.role);
+  const modules = useModules();
+  const sections = navSectionsFor(user.role, modules);
   return (
     <nav aria-label="Menu principal" className="space-y-5">
       {sections.map((section) => (

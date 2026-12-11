@@ -25,7 +25,7 @@ import {
 } from '../../dashboard/metrics';
 import { sampleMonthly } from '../../finance/sample-data';
 import { useOrders } from '../../orders/orders-store';
-import { useMenu, useTablesCount } from '../../restaurant/restaurant-store';
+import { useMenu, useModules, useTablesCount } from '../../restaurant/restaurant-store';
 import { useTableSessions } from '../../table-sessions/table-sessions-store';
 
 const GRANULARITY_OPTIONS: readonly { value: Granularity; label: string; subtitle: string }[] = [
@@ -50,6 +50,7 @@ export function DashboardScreen() {
   const orders = useOrders();
   const menu = useMenu();
   const tablesCount = useTablesCount();
+  const { finance } = useModules();
   const openSessions = useTableSessions();
   const [granularity, setGranularity] = useState<Granularity>('day');
 
@@ -65,6 +66,7 @@ export function DashboardScreen() {
   const hours = salesByHour(todayDelivered);
   const peak = hours.reduce((best, bucket) => (bucket.cents > best.cents ? bucket : best), { hour: 0, cents: 0 });
   const series = revenueSeries(allDelivered(orders), granularity, now);
+  const monthlyRevenue = revenueSeries(allDelivered(orders), 'month', now);
   const categories = salesByCategory(monthDelivered, menu);
   const ranking = topProducts(monthDelivered, TOP_PRODUCTS);
   const topToday = topProducts(todayDelivered, 1)[0];
@@ -234,24 +236,34 @@ export function DashboardScreen() {
           )}
         </ChartCard>
 
-        <ChartCard
-          title="Faturamento e despesas"
-          subtitle="Últimos 6 meses"
-          aside={<SampleDataBadge />}
-        >
-          <Legend
-            items={[
-              { name: 'Faturamento', swatch: seriesColor(0).swatch },
-              { name: 'Despesas', swatch: seriesColor(2).swatch },
-            ]}
-          />
-          <BarChart
-            groups={sampleMonthly.map((point) => ({ label: point.label, values: [point.revenue, point.expenses] }))}
-            seriesNames={['Faturamento', 'Despesas']}
-            ariaLabel="Faturamento e despesas dos últimos seis meses, dados de exemplo"
-            colorIndexes={[0, 2]}
-          />
-        </ChartCard>
+        {finance ? (
+          <ChartCard
+            title="Faturamento e despesas"
+            subtitle="Últimos 6 meses"
+            aside={<SampleDataBadge />}
+          >
+            <Legend
+              items={[
+                { name: 'Faturamento', swatch: seriesColor(0).swatch },
+                { name: 'Despesas', swatch: seriesColor(2).swatch },
+              ]}
+            />
+            <BarChart
+              groups={sampleMonthly.map((point) => ({ label: point.label, values: [point.revenue, point.expenses] }))}
+              seriesNames={['Faturamento', 'Despesas']}
+              ariaLabel="Faturamento e despesas dos últimos seis meses, dados de exemplo"
+              colorIndexes={[0, 2]}
+            />
+          </ChartCard>
+        ) : (
+          <ChartCard title="Faturamento" subtitle="Últimos 6 meses, pedidos entregues">
+            <BarChart
+              groups={monthlyRevenue.map((point) => ({ label: point.label, values: [point.cents] }))}
+              seriesNames={['Faturamento']}
+              ariaLabel="Faturamento dos últimos seis meses"
+            />
+          </ChartCard>
+        )}
       </div>
     </div>
   );

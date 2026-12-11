@@ -13,9 +13,9 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import type { Role } from '@food-stack/shared';
+import { NO_MODULES, type RestaurantModule, type RestaurantModules, type Role } from '@food-stack/shared';
 import { canAccess, screenFromHash, type Screen } from '../auth/permissions';
-import { controlSectionFromHash, type ControlSection } from './control-sections';
+import { controlSectionFromHash, controlSectionModule, type ControlSection } from './control-sections';
 
 export type NavGroup = 'Atendimento' | 'Cozinha' | 'Gestão' | 'Plataforma';
 
@@ -26,6 +26,8 @@ export interface NavItem {
   icon: LucideIcon;
   screen: Screen;
   group: NavGroup;
+  /** Módulo opcional que precisa estar ligado no restaurante para o item aparecer. */
+  module?: RestaurantModule;
   isActive: (hash: string) => boolean;
 }
 
@@ -36,6 +38,7 @@ const controlItem = (section: ControlSection, label: string, icon: LucideIcon): 
   icon,
   screen: 'controle',
   group: 'Gestão',
+  module: controlSectionModule(section),
   isActive: (hash) => screenFromHash(hash) === 'controle' && controlSectionFromHash(hash) === section,
 });
 
@@ -103,10 +106,13 @@ export interface NavSection {
   items: readonly NavItem[];
 }
 
-/** Itens que o papel acessa, agrupados na ordem do menu. */
-export const navSectionsFor = (role: Role): NavSection[] => {
+/** Itens que o papel acessa e cujo módulo está ligado, agrupados na ordem do menu. */
+export const navSectionsFor = (role: Role, modules: RestaurantModules = NO_MODULES): NavSection[] => {
   const sections: NavSection[] = [];
-  for (const item of NAV_ITEMS.filter((entry) => canAccess(role, entry.screen))) {
+  const visible = NAV_ITEMS.filter(
+    (entry) => canAccess(role, entry.screen) && (entry.module === undefined || modules[entry.module]),
+  );
+  for (const item of visible) {
     const last = sections[sections.length - 1];
     if (last?.group === item.group) sections[sections.length - 1] = { group: item.group, items: [...last.items, item] };
     else sections.push({ group: item.group, items: [item] });

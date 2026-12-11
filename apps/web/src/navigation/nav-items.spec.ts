@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { NAV_ITEMS, navSectionsFor } from './nav-items';
 
-const labels = (role: Parameters<typeof navSectionsFor>[0]) =>
-  navSectionsFor(role).map((section) => [section.group, section.items.map((item) => item.label)]);
+const labels = (role: Parameters<typeof navSectionsFor>[0], modules?: Parameters<typeof navSectionsFor>[1]) =>
+  navSectionsFor(role, modules).map((section) => [section.group, section.items.map((item) => item.label)]);
 
 describe('navSectionsFor', () => {
   it('garçom vê só o atendimento', () => {
@@ -13,11 +13,24 @@ describe('navSectionsFor', () => {
     expect(labels('cook')).toEqual([['Cozinha', ['Cozinha']]]);
   });
 
-  it('gerente vê atendimento, cozinha e gestão, sem a plataforma', () => {
+  it('gerente vê atendimento, cozinha e gestão, sem a plataforma e sem o financeiro desligado', () => {
     expect(labels('manager')).toEqual([
       ['Atendimento', ['Novo pedido', 'Pedidos enviados', 'Reservas']],
       ['Cozinha', ['Cozinha']],
-      ['Gestão', ['Painel', 'Financeiro', 'Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico']],
+      ['Gestão', ['Painel', 'Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico']],
+    ]);
+  });
+
+  it('com o módulo financeiro ligado, o gerente ganha o item logo após o painel', () => {
+    expect(labels('manager', { finance: true })[2]).toEqual([
+      'Gestão',
+      ['Painel', 'Financeiro', 'Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico'],
+    ]);
+  });
+
+  it('o módulo ligado não dá o item a quem não tem acesso à tela', () => {
+    expect(labels('waiter', { finance: true })).toEqual([
+      ['Atendimento', ['Novo pedido', 'Pedidos enviados', 'Reservas']],
     ]);
   });
 

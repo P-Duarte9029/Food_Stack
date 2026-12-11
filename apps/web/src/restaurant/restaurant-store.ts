@@ -1,9 +1,12 @@
 import {
+  NO_MODULES,
   REALTIME_EVENTS,
   menuItemSchema,
-  restaurantSettingsSchema,
+  restaurantSettingsViewSchema,
   type CreateMenuItemInput,
   type MenuItem,
+  type RestaurantModules,
+  type RestaurantSettingsView,
 } from '@food-stack/shared';
 import { z } from 'zod';
 import { request } from '../api/client';
@@ -17,13 +20,10 @@ const menuStore = createRemoteStore<MenuItem[]>([], () => request('GET', '/menu'
   schema: menuSchema,
 });
 
-const settingsStore = createRemoteStore<number | null>(
+const settingsStore = createRemoteStore<RestaurantSettingsView | null>(
   null,
-  () =>
-    request('GET', '/restaurant/settings', restaurantSettingsSchema).then(
-      (settings) => settings.tablesCount,
-    ),
-  { key: 'tables', schema: z.number().int().nullable() },
+  () => request('GET', '/restaurant/settings', restaurantSettingsViewSchema),
+  { key: 'settings', schema: restaurantSettingsViewSchema.nullable() },
 );
 
 socket.on(REALTIME_EVENTS.menuChanged, (payload: unknown) => {
@@ -32,13 +32,17 @@ socket.on(REALTIME_EVENTS.menuChanged, (payload: unknown) => {
 });
 
 socket.on(REALTIME_EVENTS.settingsChanged, (payload: unknown) => {
-  const parsed = restaurantSettingsSchema.safeParse(payload);
-  if (parsed.success) settingsStore.set(parsed.data.tablesCount);
+  const parsed = restaurantSettingsViewSchema.safeParse(payload);
+  if (parsed.success) settingsStore.set(parsed.data);
 });
 
 export const useMenu = menuStore.use;
 export const useMenuLoaded = menuStore.useLoaded;
-export const useTablesCount = settingsStore.use;
+export const useTablesCount = (): number | null => settingsStore.use()?.tablesCount ?? null;
+
+/** Módulos opcionais ligados no restaurante; tudo desligado até as configurações chegarem. */
+export const useModules = (): RestaurantModules => settingsStore.use()?.modules ?? NO_MODULES;
+export const useSettingsLoaded = settingsStore.useLoaded;
 
 const reloadMenu = async (): Promise<void> =>
   menuStore.set(await request('GET', '/menu', menuSchema));
@@ -59,8 +63,8 @@ export async function removeMenuItem(id: string): Promise<void> {
 }
 
 export async function setTablesCount(tablesCount: number): Promise<void> {
-  const settings = await request('PUT', '/restaurant/settings', restaurantSettingsSchema, {
+  const settings = await request('PUT', '/restaurant/settings', restaurantSettingsViewSchema, {
     tablesCount,
   });
-  settingsStore.set(settings.tablesCount);
+  settingsStore.set(settings);
 }

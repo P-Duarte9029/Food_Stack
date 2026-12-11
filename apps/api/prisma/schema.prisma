@@ -29,12 +29,14 @@ enum ReservationStatus {
 }
 
 model Restaurant {
-  id          String   @id @default(uuid())
-  name        String
-  tablesCount Int      @default(12)
+  id             String   @id @default(uuid())
+  name           String
+  tablesCount    Int      @default(12)
   // Restaurante desativado: ninguém dele consegue entrar.
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  active         Boolean  @default(true)
+  // Módulo Financeiro ligado pelo super admin. Desligado por padrão (restaurantes antigos, sem backfill).
+  financeEnabled Boolean  @default(false)
+  createdAt      DateTime @default(now())
 
   menuItems     MenuItem[]
   addons        Addon[]

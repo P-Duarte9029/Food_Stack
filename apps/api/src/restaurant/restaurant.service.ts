@@ -1,7 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { REALTIME_EVENTS, type RestaurantSettings } from '@food-stack/shared';
+import {
+  REALTIME_EVENTS,
+  type RestaurantSettings,
+  type RestaurantSettingsView,
+} from '@food-stack/shared';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+
+const settingsSelect = { tablesCount: true, financeEnabled: true } as const;
+
+/** Configurações como o cliente as lê: número de mesas e módulos ligados. */
+export const toSettingsView = (record: {
+  tablesCount: number;
+  financeEnabled: boolean;
+}): RestaurantSettingsView => ({
+  tablesCount: record.tablesCount,
+  modules: { finance: record.financeEnabled },
+});
 
 @Injectable()
 export class RestaurantService {
@@ -10,24 +25,24 @@ export class RestaurantService {
     private readonly realtime: RealtimeGateway,
   ) {}
 
-  async getSettings(restaurantId: string): Promise<RestaurantSettings> {
+  async getSettings(restaurantId: string): Promise<RestaurantSettingsView> {
     const restaurant = await this.prisma.restaurant.findUniqueOrThrow({
       where: { id: restaurantId },
-      select: { tablesCount: true },
+      select: settingsSelect,
     });
-    return { tablesCount: restaurant.tablesCount };
+    return toSettingsView(restaurant);
   }
 
   async updateSettings(
     restaurantId: string,
     settings: RestaurantSettings,
-  ): Promise<RestaurantSettings> {
+  ): Promise<RestaurantSettingsView> {
     const restaurant = await this.prisma.restaurant.update({
       where: { id: restaurantId },
       data: { tablesCount: settings.tablesCount },
-      select: { tablesCount: true },
+      select: settingsSelect,
     });
-    const result = { tablesCount: restaurant.tablesCount };
+    const result = toSettingsView(restaurant);
     this.realtime.publish(restaurantId, REALTIME_EVENTS.settingsChanged, result);
     return result;
   }
