@@ -265,7 +265,7 @@ function OpenView({
         <Row label="Vendas em dinheiro" cents={session.cashSalesCents} />
         <Row label="Suprimentos" cents={session.suppliesCents} />
         <Row label="Sangrias" cents={-session.withdrawalsCents} />
-        <Row label="Esperado em caixa" cents={session.expectedCents} strong />
+        <Row label="Fundo de caixa" cents={session.expectedCents} strong />
       </dl>
 
       {session.movements.length > 0 && (
@@ -345,7 +345,7 @@ function OpenView({
         <form onSubmit={onClose} noValidate className="space-y-3 rounded-xl bg-slate-50 p-3">
           <MoneyField id={`${id}-counted`} label="Valor contado na gaveta" value={counted} onChange={onCounted} />
           <p role="status" className="text-sm font-semibold text-slate-900">
-            Esperado {formatPriceCents(session.expectedCents)}
+            Fundo de caixa {formatPriceCents(session.expectedCents)}
             {preview ? ` · ${preview}` : ''}
           </p>
           <p className="text-xs text-slate-600">Ao fechar, a contagem fica registrada e não pode ser alterada.</p>
