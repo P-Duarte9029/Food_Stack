@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  PAYMENT_METHOD_LABEL,
   formatPriceCents,
   orderItemDescription,
   orderPlaceLabel,
@@ -183,6 +184,14 @@ export function HistoryScreen() {
                   {order.notes && (
                     <p className="mt-1 break-words text-sm text-slate-700">
                       <span className="font-semibold">Obs.:</span> {order.notes}
+                    </p>
+                  )}
+                  {order.payments.length > 0 && (
+                    <p className="mt-1 break-words text-sm text-slate-600">
+                      {order.paymentScope === 'check' ? 'Pago na comanda' : 'Pago na mesa'}:{' '}
+                      {order.payments
+                        .map((payment) => `${PAYMENT_METHOD_LABEL[payment.method]} ${formatPriceCents(payment.amountCents)}`)
+                        .join(' + ')}
                     </p>
                   )}
                   {order.createdByName && (

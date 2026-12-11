@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paymentMethodSchema } from './payment';
 import { dishIngredients, ingredientLabel, sameName, type DishIngredient } from './menu';
 
 export const orderStatusSchema = z.enum(['placed', 'in_preparation', 'ready', 'delivered']);
@@ -190,6 +191,10 @@ export const orderSchema = orderInputShape.extend({
   createdByName: z.string().nullable().default(null),
   // Quem fez o último avanço de status na cozinha; nulo antes do primeiro avanço e nos pedidos antigos.
   advancedByName: z.string().nullable().default(null),
+  // Como a conta foi paga, para o histórico. Vazio em pedido de balcão, em mesa ainda aberta e nas contas
+  // fechadas antes do registro de pagamento. `paymentScope` diz se o pagamento foi da comanda ou da mesa.
+  payments: z.array(z.object({ method: paymentMethodSchema, amountCents: z.number().int().positive() })).default([]),
+  paymentScope: z.enum(['check', 'table']).nullable().default(null),
   createdAt: z.string().datetime(),
 });
 export type Order = z.infer<typeof orderSchema>;

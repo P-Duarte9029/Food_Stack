@@ -28,6 +28,13 @@ function onOrderEvent(payload: unknown): void {
 
 socket.on(REALTIME_EVENTS.orderCreated, onOrderEvent);
 socket.on(REALTIME_EVENTS.orderUpdated, onOrderEvent);
+// O pagamento é gravado ao fechar a mesa ou a comanda, depois do último evento do pedido: recarrega
+// para o histórico mostrar como foi pago.
+socket.on(REALTIME_EVENTS.tableSessionsChanged, () => {
+  request('GET', '/orders', ordersSchema)
+    .then((orders) => store.set(orders))
+    .catch(() => undefined);
+});
 
 export const useOrders = store.use;
 export const getOrders = store.get;

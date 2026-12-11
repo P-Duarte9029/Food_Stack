@@ -38,6 +38,8 @@ const order = (
   createdById: null,
   createdByName: null,
   advancedByName: null,
+  payments: [],
+  paymentScope: null,
   createdAt: at.toISOString(),
   items: lines.map((line) => ({
     menuItemId: line.id ?? 'lasanha',

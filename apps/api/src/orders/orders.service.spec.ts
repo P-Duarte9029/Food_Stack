@@ -49,6 +49,8 @@ describe('toOrder', () => {
       createdById: null,
       createdByName: null,
       advancedByName: null,
+      payments: [],
+      paymentScope: null,
       counterName: null,
       notes: null,
       items: [

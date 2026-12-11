@@ -53,7 +53,12 @@ const orderInclude = {
     },
     orderBy: [{ name: 'asc' }, { size: 'asc' }],
   },
-  tableSession: { select: { customerName: true } },
+  tableSession: {
+    select: {
+      customerName: true,
+      payments: { select: { checkId: true, method: true, amountCents: true }, orderBy: { createdAt: 'asc' } },
+    },
+  },
   check: { select: { name: true } },
   createdBy: { select: { name: true } },
   advancedBy: { select: { name: true } },

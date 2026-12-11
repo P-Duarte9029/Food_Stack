@@ -478,8 +478,12 @@ Estrutura e convenções do scaffold:
   igual (400 com os dois valores); o total enviado pelo cliente não existe. Fechamento e pagamento
   ficam na mesma transação; reenvio de conta já fechada passa sem gravar de novo. `GET /bill` devolve
   `dueCents`. No atendente, `PaymentForm` (+ `payments/payment-lines.ts`, lógica pura) aparece no passo
-  de confirmação, com divisão em várias formas e o restante já preenchido. Estorno e pagamento de
-  pedido de balcão não existem ainda.
+  de confirmação, com divisão em várias formas e o restante já preenchido. Histórico: `Order` expõe
+  `payments` e `paymentScope` (`check` ou `table`), montados no servidor por `orderPayments`
+  (`orders/order.mapper.ts`): vale o pagamento da comanda do pedido e, sem ele, o da mesa inteira; vazio
+  em balcão, mesa aberta e contas antigas. O histórico do Controle mostra "Pago na comanda/mesa: Pix R$ x
+  + ...", e o `orders-store` recarrega os pedidos a cada `tableSessionsChanged` (o pagamento nasce depois
+  do último evento do pedido). Estorno e pagamento de pedido de balcão não existem ainda.
 - Autor do pedido e aviso de pronto: `orders.createdById` (opcional, sem backfill)
   é gravado pelo servidor a partir da sessão, nunca do cliente; `Order` expõe
   `createdById` e `createdByName` (nulos nos pedidos antigos) e o histórico mostra o
