@@ -11,9 +11,13 @@ export type LiveState<T> =
 
 /**
  * Lê uma rota do Financeiro e a mantém atualizada: recarrega quando uma mesa ou comanda fecha (entra um
- * pagamento) e quando uma despesa muda. `retry` tenta de novo após falha.
+ * pagamento), quando uma despesa muda e quando o caixa muda. `retry` tenta de novo após falha; `apply` mostra
+ * já a resposta de uma ação (a recarga por evento chega depois e confirma).
  */
-export function useLiveResource<T>(path: string, schema: ZodType<T>): { state: LiveState<T>; retry: () => void } {
+export function useLiveResource<T>(
+  path: string,
+  schema: ZodType<T>,
+): { state: LiveState<T>; retry: () => void; apply: (data: T) => void } {
   const [state, setState] = useState<LiveState<T>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -37,12 +41,18 @@ export function useLiveResource<T>(path: string, schema: ZodType<T>): { state: L
     const reload = () => load(false);
     socket.on(REALTIME_EVENTS.tableSessionsChanged, reload);
     socket.on(REALTIME_EVENTS.expensesChanged, reload);
+    socket.on(REALTIME_EVENTS.cashChanged, reload);
     return () => {
       cancelled = true;
       socket.off(REALTIME_EVENTS.tableSessionsChanged, reload);
       socket.off(REALTIME_EVENTS.expensesChanged, reload);
+      socket.off(REALTIME_EVENTS.cashChanged, reload);
     };
   }, [path, schema, attempt]);
 
-  return { state, retry: () => setAttempt((current) => current + 1) };
+  return {
+    state,
+    retry: () => setAttempt((current) => current + 1),
+    apply: (data) => setState({ status: 'ready', data }),
+  };
 }

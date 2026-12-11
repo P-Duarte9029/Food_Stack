@@ -65,6 +65,7 @@ model Restaurant {
   payments      Payment[]
   expenses      Expense[]
   feeRates      PaymentFeeRate[]
+  cashSessions  CashSession[]
 
   @@map("restaurants")
 }
@@ -311,6 +312,52 @@ model Payment {
   @@index([tableSessionId])
   @@index([createdById])
   @@map("payments")
+}
+
+enum CashMovementKind {
+  withdrawal
+  supply
+}
+
+// Turno do caixa: abre com o troco na gaveta e fecha com a contagem. Um aberto por restaurante.
+model CashSession {
+  id           String    @id @default(uuid())
+  restaurantId String
+  openedAt     DateTime  @default(now())
+  openedById   String?
+  openingCents Int
+  // Igual ao restaurantId enquanto aberto e nulo ao fechar: o @unique garante um caixa aberto por restaurante.
+  openKey      String?   @unique
+  closedAt     DateTime?
+  closedById   String?
+  // Fotografia do fechamento (nulas enquanto aberto): o histórico não muda se os pagamentos mudarem depois.
+  cashSalesCents   Int?
+  suppliesCents    Int?
+  withdrawalsCents Int?
+  expectedCents    Int?
+  countedCents     Int?
+
+  restaurant Restaurant     @relation(fields: [restaurantId], references: [id])
+  movements  CashMovement[]
+
+  @@index([restaurantId, openedAt])
+  @@map("cash_sessions")
+}
+
+// Sangria (tira dinheiro da gaveta) ou suprimento (coloca), dentro de um turno.
+model CashMovement {
+  id            String           @id @default(uuid())
+  cashSessionId String
+  kind          CashMovementKind
+  amountCents   Int
+  note          String?
+  createdById   String?
+  createdAt     DateTime         @default(now())
+
+  cashSession CashSession @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+
+  @@index([cashSessionId])
+  @@map("cash_movements")
 }
 
 // Taxa cobrada sobre cada forma de pagamento do restaurante (cartão, vale-refeição etc.). Sem linha, a taxa é zero.

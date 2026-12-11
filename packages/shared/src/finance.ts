@@ -11,6 +11,7 @@ const moneyComparisonSchema = z.object({
   current: z.number().int().nonnegative(),
   previous: z.number().int().nonnegative(),
 });
+export type MoneyComparison = z.infer<typeof moneyComparisonSchema>;
 
 const signedComparisonSchema = z.object({ current: z.number().int(), previous: z.number().int() });
 

@@ -4,6 +4,7 @@ import {
   PAYMENT_METHOD_LABEL,
   formatPriceCents,
   type FinanceSummary,
+  type MoneyComparison,
 } from '@food-stack/shared';
 import { BarChart } from '../../components/charts/BarChart';
 import { seriesColor } from '../../components/charts/chart-colors';
@@ -17,14 +18,10 @@ import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
 import { useExpenses } from '../../expenses/expenses-store';
 import { dayShortLabel, momentLabel, monthLabel, monthShortLabel } from '../../finance/period-label';
 import { useFinanceTransactions } from '../../finance/use-finance-transactions';
-import { useHasUnsavedChanges } from '../../navigation/unsaved-changes';
-import { PaymentFeesCard } from './PaymentFeesCard';
 import { useFinanceSummary, type FinanceSummaryState } from '../../finance/use-finance-summary';
-import {
-  expectedCashCents,
-  sampleCashClose,
-  type Money,
-} from '../../finance/sample-data';
+import { useHasUnsavedChanges } from '../../navigation/unsaved-changes';
+import { CashCard } from './CashCard';
+import { PaymentFeesCard } from './PaymentFeesCard';
 
 const TRANSACTION_STATUS: Record<'in' | 'out', { label: string; classes: string }> = {
   in: { label: 'Recebido', classes: 'bg-success-soft text-success-strong' },
@@ -55,7 +52,7 @@ function Indicator({
   versus,
 }: {
   label: string;
-  money: Money;
+  money: MoneyComparison;
   upIsGood?: boolean;
   detail?: string;
   source: DataSource;
@@ -128,7 +125,7 @@ function LiveIndicator({
 }: {
   state: FinanceSummaryState;
   label: string;
-  money: (summary: FinanceSummary) => Money;
+  money: (summary: FinanceSummary) => MoneyComparison;
   upIsGood?: boolean;
   detail?: string;
 }) {
@@ -163,18 +160,7 @@ export function FinanceScreen() {
     finance.status === 'ready'
       ? sum(finance.summary.daily.map((point) => point.inflowCents - point.outflowCents))
       : 0;
-  const expectedCash = expectedCashCents(sampleCashClose);
-  const cashDifference = sampleCashClose.countedCents - expectedCash;
-
-  const cashRows: readonly { label: string; cents: number }[] = [
-    { label: 'Abertura', cents: sampleCashClose.openingCents },
-    { label: 'Vendas em dinheiro', cents: sampleCashClose.cashSalesCents },
-    { label: 'Sangrias', cents: -sampleCashClose.withdrawalsCents },
-    { label: 'Esperado em caixa', cents: expectedCash },
-    { label: 'Contado', cents: sampleCashClose.countedCents },
-  ];
-
-  const report: readonly { label: string; money: Money; upIsGood: boolean }[] =
+  const report: readonly { label: string; money: MoneyComparison; upIsGood: boolean }[] =
     finance.status === 'ready'
       ? [
           { label: 'Receita bruta', money: finance.summary.grossRevenue, upIsGood: true },
@@ -197,11 +183,6 @@ export function FinanceScreen() {
           </p>
         </div>
       </header>
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        Receita, taxas de pagamento, despesas, lucro, contas a pagar, gráficos e histórico vêm do que o sistema registra.
-        O fechamento de caixa ainda não existe no sistema, então aparece como exemplo.
-      </p>
-
       <section aria-label="Indicadores financeiros" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <LiveIndicator
           state={finance}
@@ -512,24 +493,7 @@ export function FinanceScreen() {
         </ChartCard>
 
         <div className="space-y-5">
-          <ChartCard source="sample" title="Fechamento de caixa" subtitle="Dinheiro na gaveta, hoje">
-            <dl className="space-y-2 text-sm">
-              {cashRows.map((row) => (
-                <div key={row.label} className="flex items-baseline justify-between gap-3">
-                  <dt className="text-slate-700">{row.label}</dt>
-                  <dd className="tabular-nums text-slate-900">{formatPriceCents(row.cents)}</dd>
-                </div>
-              ))}
-              <div className="flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2 font-semibold">
-                <dt>Diferença</dt>
-                <dd className={`tabular-nums ${cashDifference === 0 ? 'text-success' : 'text-danger'}`}>
-                  {cashDifference === 0
-                    ? 'Caixa conferido'
-                    : `${signed(cashDifference)} (${cashDifference < 0 ? 'falta' : 'sobra'} no caixa)`}
-                </dd>
-              </div>
-            </dl>
-          </ChartCard>
+          <CashCard />
 
           <ChartCard
             source="real"
