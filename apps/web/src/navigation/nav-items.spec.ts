@@ -17,7 +17,7 @@ describe('navSectionsFor', () => {
     expect(labels('manager')).toEqual([
       ['Atendimento', ['Novo pedido', 'Pedidos enviados', 'Reservas']],
       ['Cozinha', ['Cozinha']],
-      ['Gestão', ['Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico']],
+      ['Gestão', ['Painel', 'Financeiro', 'Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico']],
     ]);
   });
 
@@ -39,8 +39,8 @@ describe('isActive', () => {
     expect(activeId('#/plataforma')).toEqual(['plataforma']);
   });
 
-  it('o controle sem seção cai no cardápio, como a tela', () => {
-    expect(activeId('#/controle')).toEqual(['cardapio']);
-    expect(activeId('#/controle/qualquer-coisa')).toEqual(['cardapio']);
+  it('o controle sem seção cai no painel, como a tela', () => {
+    expect(activeId('#/controle')).toEqual(['painel']);
+    expect(activeId('#/controle/qualquer-coisa')).toEqual(['painel']);
   });
 });

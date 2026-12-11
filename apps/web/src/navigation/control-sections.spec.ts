@@ -8,10 +8,12 @@ describe('controlSectionFromHash', () => {
     expect(controlSectionFromHash('#/controle/mesas')).toBe('mesas');
     expect(controlSectionFromHash('#/controle/historico')).toBe('historico');
     expect(controlSectionFromHash('#/controle/cardapio')).toBe('cardapio');
+    expect(controlSectionFromHash('#/controle/painel')).toBe('painel');
+    expect(controlSectionFromHash('#/controle/financeiro')).toBe('financeiro');
   });
 
-  it('usa o cardápio como seção padrão', () => {
-    expect(controlSectionFromHash('#/controle')).toBe('cardapio');
-    expect(controlSectionFromHash('#/controle/qualquer-coisa')).toBe('cardapio');
+  it('usa o painel como seção padrão', () => {
+    expect(controlSectionFromHash('#/controle')).toBe('painel');
+    expect(controlSectionFromHash('#/controle/qualquer-coisa')).toBe('painel');
   });
 });

@@ -529,8 +529,8 @@ Estrutura e convenções do scaffold:
 - Todo serviço recebe o `restaurantId` do usuário logado; o restaurante padrão
   e o primeiro gerente (`SEED_MANAGER_*` no `.env`) são criados por
   `bootstrap.service.ts`.
-- Telas: `#/atendente`, `#/cozinha` e `#/controle`. O controle tem cinco seções
-  (itens do menu lateral): `#/controle/cardapio` (padrão), `#/controle/adicionais`, `#/controle/mesas`,
+- Telas: `#/atendente`, `#/cozinha` e `#/controle`. O controle tem sete seções
+  (itens do menu lateral): `#/controle/painel` (padrão), `#/controle/financeiro`, `#/controle/cardapio`, `#/controle/adicionais`, `#/controle/mesas`,
   `#/controle/equipe` e `#/controle/historico`. Só mesas e cardápio têm rascunho, cada um o seu
   (`TablesScreen` e `MenuScreen`, com `DraftBar`/`DraftFeedback` em `control/DraftControls.tsx`, salvos
   separadamente); enquanto houver alteração não salva, `navigation/unsaved-changes.ts` impede qualquer
@@ -543,6 +543,18 @@ Estrutura e convenções do scaffold:
   `SectionLayout` nem `AttendantTabs`. O conteúdo ocupa a largura toda (fundo `bg-slate-100`; cartões com a
   utility `card-surface` de `index.css`, que reúne raio, borda e sombra: reutilize em vez de repetir classes;
   item ativo do menu em `brand-100`).
+- Painel central e Financeiro (gerente, `#/controle/painel` e `#/controle/financeiro`): o Painel usa dados
+  reais, calculados no cliente sobre o `orders-store`, o cardápio e as mesas abertas, em funções puras
+  (`dashboard/metrics.ts`). O faturamento conta só pedidos entregues e o instante é o de criação (o pedido
+  não guarda a hora da entrega); pedido sem preço completo conta como pedido mas não soma. O mês é
+  comparado com os mesmos dias corridos do mês anterior. Clientes atendidos = nomes distintos de comanda e
+  balcão no dia. Se o volume crescer, o próximo passo é agregar no servidor (`GET /orders` devolve tudo). O
+  Financeiro é só visual: o sistema não tem despesas, contas, formas de pagamento, caixa nem taxas de
+  plataforma, então tudo vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
+  real) e a tela avisa "Dados de exemplo"; o gráfico de despesas do Painel usa a mesma fonte. Gráficos são
+  SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,
+  com tabela `sr-only` para leitor de tela; `MetricCard`/`Change` e `ChartCard` padronizam cartões e
+  variação (ícone e sinal além da cor). Fonte do desenho: frame "Gestão · Painel" do Figma.
 - Categorias do cardápio: no atendente e no controle, os pratos ficam recolhidos por
   categoria (`components/CategoryAccordion.tsx`, fechado por padrão, com badge opcional
   de contagem). Reutilize o componente em novas listas por categoria.
