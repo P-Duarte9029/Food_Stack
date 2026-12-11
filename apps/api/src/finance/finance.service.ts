@@ -47,23 +47,28 @@ export class FinanceService {
     const today = new Date(`${zonedToday(now, timezone)}T00:00:00.000Z`);
     const unpaid = { restaurantId, paidAt: null };
 
-    const [byMethod, previousTotal, expensesNow, expensesBefore, byCategory, payable, overdue] = await Promise.all([
-      this.prisma.payment.groupBy({
-        by: ['method'],
-        where: inRange(current),
-        _sum: { amountCents: true },
-      }),
-      this.prisma.payment.aggregate({ where: inRange(previous), _sum: { amountCents: true } }),
-      this.prisma.expense.aggregate({ where: paidIn(current), _sum: { amountCents: true } }),
-      this.prisma.expense.aggregate({ where: paidIn(previous), _sum: { amountCents: true } }),
-      this.prisma.expense.groupBy({ by: ['category'], where: paidIn(current), _sum: { amountCents: true } }),
-      this.prisma.expense.aggregate({ where: unpaid, _sum: { amountCents: true }, _count: true }),
-      this.prisma.expense.aggregate({
-        where: { ...unpaid, dueDate: { lt: today } },
-        _sum: { amountCents: true },
-        _count: true,
-      }),
-    ]);
+    // Tudo o que não depende de outra consulta vai numa rodada só: com o banco distante, cada rodada em
+    // sequência custa uma ida e volta de rede.
+    const [byMethod, previousTotal, expensesNow, expensesBefore, byCategory, payable, overdue, { monthly, daily }, fees] =
+      await Promise.all([
+        this.prisma.payment.groupBy({
+          by: ['method'],
+          where: inRange(current),
+          _sum: { amountCents: true },
+        }),
+        this.prisma.payment.aggregate({ where: inRange(previous), _sum: { amountCents: true } }),
+        this.prisma.expense.aggregate({ where: paidIn(current), _sum: { amountCents: true } }),
+        this.prisma.expense.aggregate({ where: paidIn(previous), _sum: { amountCents: true } }),
+        this.prisma.expense.groupBy({ by: ['category'], where: paidIn(current), _sum: { amountCents: true } }),
+        this.prisma.expense.aggregate({ where: unpaid, _sum: { amountCents: true }, _count: true }),
+        this.prisma.expense.aggregate({
+          where: { ...unpaid, dueDate: { lt: today } },
+          _sum: { amountCents: true },
+          _count: true,
+        }),
+        this.series(restaurantId, timezone, now),
+        this.fees(restaurantId, current, previous),
+      ]);
 
     const cents = new Map(byMethod.map((row) => [row.method, row._sum.amountCents ?? 0]));
     const revenue = {
@@ -75,8 +80,6 @@ export class FinanceService {
       previous: expensesBefore._sum.amountCents ?? 0,
     };
     const spent = new Map(byCategory.map((row) => [row.category, row._sum.amountCents ?? 0]));
-    const { monthly, daily } = await this.series(restaurantId, timezone, now);
-    const fees = await this.fees(restaurantId, current, previous);
     const netRevenue = {
       current: revenue.current - fees.total.current,
       previous: revenue.previous - fees.total.previous,
@@ -177,11 +180,8 @@ export class FinanceService {
    * recente para a mais antiga. Cada fonte traz até o limite, e a união é cortada no limite.
    */
   async transactions(restaurantId: string): Promise<FinanceTransactions> {
-    const { timezone } = await this.prisma.restaurant.findUniqueOrThrow({
-      where: { id: restaurantId },
-      select: { timezone: true },
-    });
-    const [payments, expenses] = await Promise.all([
+    const [{ timezone }, payments, expenses] = await Promise.all([
+      this.prisma.restaurant.findUniqueOrThrow({ where: { id: restaurantId }, select: { timezone: true } }),
       this.prisma.payment.findMany({
         where: { restaurantId },
         orderBy: { createdAt: 'desc' },

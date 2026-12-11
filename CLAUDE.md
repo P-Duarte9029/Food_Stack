@@ -616,8 +616,17 @@ Estrutura e convenções do scaffold:
   no cliente com `/orders` e `/users`, que o gerente já lê, então o módulo é um interruptor de tela, não de dado. Se a performance
   passar a ser calculada no servidor, a rota nova deve levar `@RequiresModule('performance')`.
   Rotas do Financeiro no servidor levam `@RequiresModule('finance')` (`auth/module.guard.ts`, guard global depois
-  do `AuthGuard`; 403 com o módulo desligado), porque esconder a aba é só interface: rota nova do Financeiro deve repetir isso. Com o módulo desligado, o gráfico "Faturamento
+  do `AuthGuard`; 403 com o módulo desligado; o guard não consulta o banco: lê `request.modules`, que o `AuthGuard` preenche com
+  as flags que a própria consulta da sessão já traz, via `SessionService.find`, e sem elas falha fechado), porque esconder a aba é só interface: rota nova do Financeiro deve repetir isso. Com o módulo desligado, o gráfico "Faturamento
   e despesas" do Painel vira só "Faturamento" (dado real, 6 meses).
+- Latência com o banco distante (Render grátis em Oregon, Neon em São Paulo): cada consulta em sequência custa mais de uma ida e
+  volta, então o que pesa nas rotas é o número de consultas em série, não o cálculo. O `include` aninhado do Prisma vira uma
+  consulta por nível (a sessão, com usuário e restaurante, são 3): por isso a sessão traz os módulos na mesma leitura e o resumo e as
+  transações juntam as consultas independentes numa só rodada (`Promise.all`); rota nova deve seguir isso e evitar `await` em
+  sequência quando uma consulta não depende da outra. No front, `finance/use-live-resource.ts` guarda em memória a última resposta
+  de cada rota (`finance/last-seen.ts`, esquecida quando o usuário entra ou sai) e a mostra na hora ao voltar à aba, atualizando em
+  segundo plano. Medido com 180 ms de ida e volta simulados: resumo 1,60 s para 1,21 s. O que resta é a consulta da sessão (3 SQL,
+  ~0,4 s) em toda requisição.
 - Caixa (módulo Financeiro, só gerente, cartão "Fechamento de caixa" no Financeiro): `cash_sessions` (turno; um
   aberto por restaurante, garantido por `openKey` único, igual ao `restaurantId` enquanto aberto e nulo ao fechar) e
   `cash_movements` (sangria tira dinheiro da gaveta, suprimento coloca; motivo opcional de até 80 caracteres),

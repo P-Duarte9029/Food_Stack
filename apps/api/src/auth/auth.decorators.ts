@@ -1,13 +1,13 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
 import type { Request } from 'express';
-import type { RestaurantModule, Role } from '@food-stack/shared';
+import type { RestaurantModule, RestaurantModules, Role } from '@food-stack/shared';
 import type { AuthUser } from './session.service';
 
 export const IS_PUBLIC = 'isPublic';
 export const ROLES = 'roles';
 export const REQUIRED_MODULE = 'requiredModule';
 
-export type AuthenticatedRequest = Request & { user?: AuthUser };
+export type AuthenticatedRequest = Request & { user?: AuthUser; modules?: RestaurantModules };
 
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES, roles);

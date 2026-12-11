@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Global, Injectable, Module } from '@nestjs/common';
-import type { Role } from '@food-stack/shared';
+import type { RestaurantModules, Role } from '@food-stack/shared';
 import { PrismaService } from '../prisma.service';
+import { modulesSelect, toModules } from '../restaurant/modules';
 import { LoginRateLimiter } from './login-rate-limiter';
 import { SESSION_TTL_MS } from './cookies';
 
@@ -11,6 +12,12 @@ export interface AuthUser {
   name: string;
   email: string;
   role: Role;
+}
+
+/** Quem está logado e o que o restaurante dele tem ligado, lidos na mesma consulta da sessão. */
+export interface AuthSession {
+  user: AuthUser;
+  modules: RestaurantModules;
 }
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
@@ -29,10 +36,18 @@ export class SessionService {
   }
 
   async validate(token: string | undefined): Promise<AuthUser | null> {
+    return (await this.find(token))?.user ?? null;
+  }
+
+  /**
+   * Sessão válida com o usuário e os módulos do restaurante. Uma consulta só: com o banco distante, cada
+   * consulta em sequência por requisição pesa na resposta.
+   */
+  async find(token: string | undefined): Promise<AuthSession | null> {
     if (!token) return null;
     const session = await this.prisma.session.findUnique({
       where: { id: hashToken(token) },
-      include: { user: { include: { restaurant: { select: { active: true } } } } },
+      include: { user: { include: { restaurant: { select: { active: true, ...modulesSelect } } } } },
     });
     if (
       !session ||
@@ -44,11 +59,14 @@ export class SessionService {
     }
     const { user } = session;
     return {
-      id: user.id,
-      restaurantId: user.restaurantId,
-      name: user.name,
-      email: user.email,
-      role: user.role,
+      user: {
+        id: user.id,
+        restaurantId: user.restaurantId,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+      modules: toModules(user.restaurant),
     };
   }
 
