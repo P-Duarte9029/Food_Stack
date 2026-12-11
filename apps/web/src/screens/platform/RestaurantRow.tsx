@@ -8,6 +8,7 @@ import {
   type UpdateRestaurantInput,
 } from '@food-stack/shared';
 import { request } from '../../api/client';
+import { Switch } from '../../components/Switch';
 import { TeamSection } from '../TeamSection';
 
 const focusRing =
@@ -161,32 +162,47 @@ export function RestaurantRow({
               </div>
             </div>
           ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                aria-expanded={showTeam}
-                onClick={() => setShowTeam((current) => !current)}
-                className={secondaryButton}
-              >
-                <Users aria-hidden className="size-4" />
-                {showTeam ? 'Ocultar equipe' : 'Equipe'}
-              </button>
-              <button type="button" onClick={startEdit} className={secondaryButton}>
-                <Pencil aria-hidden className="size-4" />
-                Editar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setMode('confirm-toggle');
-                }}
-                className={secondaryButton}
-              >
-                <Power aria-hidden className="size-4" />
-                {restaurant.active ? 'Desativar' : 'Reativar'}
-              </button>
-            </div>
+            <>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-expanded={showTeam}
+                  onClick={() => setShowTeam((current) => !current)}
+                  className={secondaryButton}
+                >
+                  <Users aria-hidden className="size-4" />
+                  {showTeam ? 'Ocultar equipe' : 'Equipe'}
+                </button>
+                <button type="button" onClick={startEdit} className={secondaryButton}>
+                  <Pencil aria-hidden className="size-4" />
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('confirm-toggle');
+                  }}
+                  className={secondaryButton}
+                >
+                  <Power aria-hidden className="size-4" />
+                  {restaurant.active ? 'Desativar' : 'Reativar'}
+                </button>
+              </div>
+              <div className="mt-2 max-w-md">
+                <Switch
+                  id={`financeiro-${restaurant.id}`}
+                  label="Módulo Financeiro"
+                  checked={restaurant.financeEnabled}
+                  onChange={(next) => {
+                    if (!saving) void send({ financeEnabled: next });
+                  }}
+                />
+                <p className="text-xs text-slate-600">
+                  Mostra a aba Financeiro ao gerente deste restaurante. Desligado, ela some.
+                </p>
+              </div>
+            </>
           )}
           {error && (
             <p role="alert" className="mt-2 text-sm text-red-700">

@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from 'react';
-import { controlSectionFromHash } from '../navigation/control-sections';
+import { useEffect, useSyncExternalStore } from 'react';
+import { controlSectionFromHash, isControlSectionEnabled } from '../navigation/control-sections';
+import { useModules, useSettingsLoaded } from '../restaurant/restaurant-store';
 import { AddonsSection } from './control/AddonsSection';
 import { DashboardScreen } from './control/DashboardScreen';
 import { FinanceScreen } from './control/FinanceScreen';
@@ -15,6 +16,16 @@ const subscribe = (listener: () => void): (() => void) => {
 
 export function ControlScreen() {
   const section = controlSectionFromHash(useSyncExternalStore(subscribe, () => location.hash));
+  const modules = useModules();
+  const settingsLoaded = useSettingsLoaded();
+  const enabled = isControlSectionEnabled(section, modules);
+
+  // Seção de módulo desligado volta ao painel; antes de as configurações chegarem, não se decide nada.
+  useEffect(() => {
+    if (settingsLoaded && !enabled) location.replace('#/controle/painel');
+  }, [settingsLoaded, enabled]);
+
+  if (!enabled) return null;
 
   return (
     <>

@@ -9,6 +9,7 @@ import {
 import {
   DEFAULT_TABLES_COUNT,
   createRestaurantInputSchema,
+  platformRestaurantSchema,
   updateRestaurantInputSchema,
 } from './platform';
 
@@ -100,5 +101,23 @@ describe('platformUpdateUserInputSchema', () => {
 
   it('recusa senha curta', () => {
     expect(platformUpdateUserInputSchema.safeParse({ password: 'curta' }).success).toBe(false);
+  });
+});
+
+describe('módulo financeiro do restaurante', () => {
+  it('a edição aceita ligar ou desligar o módulo, sozinho', () => {
+    expect(updateRestaurantInputSchema.parse({ financeEnabled: true })).toEqual({ financeEnabled: true });
+    expect(updateRestaurantInputSchema.parse({ financeEnabled: false })).toEqual({ financeEnabled: false });
+  });
+
+  it('a leitura de um restaurante sem o campo (resposta antiga) vale desligado', () => {
+    const parsed = platformRestaurantSchema.parse({
+      id: 'r1',
+      name: 'Bistrô',
+      tablesCount: 12,
+      active: true,
+      createdAt: '2026-12-01T10:00:00.000Z',
+    });
+    expect(parsed.financeEnabled).toBe(false);
   });
 });

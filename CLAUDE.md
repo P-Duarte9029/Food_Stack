@@ -555,6 +555,20 @@ Estrutura e convenções do scaffold:
   SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,
   com tabela `sr-only` para leitor de tela; `MetricCard`/`Change` e `ChartCard` padronizam cartões e
   variação (ícone e sinal além da cor). Fonte do desenho: frame "Gestão · Painel" do Figma.
+- Módulos opcionais por restaurante: o Financeiro liga e desliga por restaurante, só pelo super admin
+  (`PATCH /platform/restaurants/:id` com `financeEnabled`; `Switch` "Módulo Financeiro" em
+  `screens/platform/RestaurantRow.tsx`). Banco: `restaurants.financeEnabled` (`Boolean`, default false;
+  restaurantes antigos nascem desligados, sem backfill). O gerente lê os módulos em
+  `GET /restaurant/settings` (`restaurantSettingsViewSchema`: `tablesCount` + `modules`, ausente vale
+  desligado) e o servidor republica a mesma forma em `REALTIME_EVENTS.settingsChanged`, então a aba some ou
+  aparece sem recarregar. O gerente não altera módulos: `PUT /restaurant/settings` continua só com mesas.
+  No front, `useModules()` (`restaurant-store`) alimenta `navSectionsFor(role, modules)` e
+  `isControlSectionEnabled` (`navigation/control-sections.ts`, fonte única de qual seção depende de qual
+  módulo); `#/controle/financeiro` com o módulo desligado volta ao painel, mas só depois de as configurações
+  carregarem. O que o módulo desligado não muda: o pagamento ao fechar a mesa (planejado) vale para todos.
+  Rotas de leitura do Financeiro no servidor ainda não existem; quando surgirem, devem ser barradas por um
+  guard de módulo (403), porque esconder a aba é só interface. Com o módulo desligado, o gráfico "Faturamento
+  e despesas" do Painel vira só "Faturamento" (dado real, 6 meses).
 - Categorias do cardápio: no atendente e no controle, os pratos ficam recolhidos por
   categoria (`components/CategoryAccordion.tsx`, fechado por padrão, com badge opcional
   de contagem). Reutilize o componente em novas listas por categoria.

@@ -10,12 +10,14 @@ import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { PLATFORM_RESTAURANT_ID } from '../restaurant/default-restaurant';
+import { toSettingsView } from '../restaurant/restaurant.service';
 
 const restaurantSelect = {
   id: true,
   name: true,
   tablesCount: true,
   active: true,
+  financeEnabled: true,
   createdAt: true,
 } as const;
 
@@ -24,6 +26,7 @@ interface RestaurantRecord {
   name: string;
   tablesCount: number;
   active: boolean;
+  financeEnabled: boolean;
   createdAt: Date;
 }
 
@@ -32,6 +35,7 @@ export const toPlatformRestaurant = (record: RestaurantRecord): PlatformRestaura
   name: record.name,
   tablesCount: record.tablesCount,
   active: record.active,
+  financeEnabled: record.financeEnabled,
   createdAt: record.createdAt.toISOString(),
 });
 
@@ -99,14 +103,17 @@ export class PlatformService {
 
     const record = await this.prisma.restaurant.update({
       where: { id },
-      data: { name: input.name, tablesCount: input.tablesCount, active: input.active },
+      data: {
+        name: input.name,
+        tablesCount: input.tablesCount,
+        active: input.active,
+        financeEnabled: input.financeEnabled,
+      },
       select: restaurantSelect,
     });
 
-    if (input.tablesCount !== undefined) {
-      this.realtime.publish(id, REALTIME_EVENTS.settingsChanged, {
-        tablesCount: record.tablesCount,
-      });
+    if (input.tablesCount !== undefined || input.financeEnabled !== undefined) {
+      this.realtime.publish(id, REALTIME_EVENTS.settingsChanged, toSettingsView(record));
     }
     if (input.active === false) await this.kickEveryone(id);
     return toPlatformRestaurant(record);
