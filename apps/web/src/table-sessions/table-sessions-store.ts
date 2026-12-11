@@ -2,6 +2,7 @@ import {
   REALTIME_EVENTS,
   tableBillSchema,
   tableSessionSchema,
+  type PaymentInput,
   type TableBill,
   type TableSession,
 } from '@food-stack/shared';
@@ -36,13 +37,17 @@ export async function reloadTableSessions(): Promise<void> {
   store.set(await request('GET', '/table-sessions', sessionsSchema));
 }
 
-export async function closeCheck(sessionId: string, checkId: string): Promise<void> {
-  await request('POST', `/table-sessions/${sessionId}/checks/${checkId}/close`, z.null());
+export async function closeCheck(
+  sessionId: string,
+  checkId: string,
+  payments?: readonly PaymentInput[],
+): Promise<void> {
+  await request('POST', `/table-sessions/${sessionId}/checks/${checkId}/close`, z.null(), { payments });
   await reloadTableSessions();
 }
 
-export async function closeTableSession(id: string): Promise<void> {
-  await request('POST', `/table-sessions/${id}/close`, z.null());
+export async function closeTableSession(id: string, payments?: readonly PaymentInput[]): Promise<void> {
+  await request('POST', `/table-sessions/${id}/close`, z.null(), { payments });
   store.set(store.get().filter((session) => session.id !== id));
 }
 

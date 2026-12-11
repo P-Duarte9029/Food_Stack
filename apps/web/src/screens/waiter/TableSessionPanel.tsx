@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { CalendarClock, CloudOff, DoorClosed, DoorOpen } from 'lucide-react';
 import {
   CUSTOMER_NAME_MAX_LENGTH,
   canCloseTableSession,
+  billDueCents,
   customerNameSchema,
+  type PaymentInput,
   type Reservation,
 } from '@food-stack/shared';
 import { useAuth } from '../../auth/auth-store';
@@ -14,7 +16,9 @@ import type { OpenCheck, OpenTable } from '../../table-sessions/use-open-tables'
 import { generateUuid } from '../../lib/uuid';
 import { formatReservationTime } from '../../reservations/reservation-time';
 import { useTableBill } from '../../table-sessions/use-table-bill';
+import { checkPayments, firstLine, type PaymentLine } from '../../payments/payment-lines';
 import { BillSummary } from './BillSummary';
+import { PaymentForm } from './PaymentForm';
 import { CheckPicker } from './CheckPicker';
 
 const focusRing =
@@ -148,13 +152,20 @@ function ConfirmClose({
   confirming: 'check' | 'table';
   isLastCheck: boolean;
   closing: boolean;
-  onConfirm: () => void;
+  onConfirm: (payments: PaymentInput[]) => void;
   onCancel: () => void;
 }) {
   const { state, retry } = useTableBill(
     session.id,
     confirming === 'check' ? activeCheck?.id : undefined,
   );
+  const dueCents = state.status === 'ready' ? billDueCents(state.bill) : 0;
+  const [lines, setLines] = useState<PaymentLine[]>([]);
+  // Recomeça com uma linha cheia sempre que o valor a pagar mudar (consumo recarregado).
+  useEffect(() => {
+    setLines(state.status === 'ready' ? [firstLine(generateUuid(), dueCents)] : []);
+  }, [state.status, dueCents]);
+  const payment = checkPayments(dueCents, lines);
 
   return (
     <div>
@@ -179,11 +190,14 @@ function ConfirmClose({
         </div>
       )}
       {state.status === 'ready' && <BillSummary bill={state.bill} />}
+      {state.status === 'ready' && dueCents > 0 && (
+        <PaymentForm dueCents={dueCents} lines={lines} onChange={setLines} disabled={closing} />
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={closing || state.status !== 'ready'}
-          onClick={onConfirm}
+          disabled={closing || state.status !== 'ready' || !payment.valid}
+          onClick={() => onConfirm(payment.payments)}
           className={dangerButton}
         >
           {closing
@@ -312,11 +326,11 @@ function OpenTableSummary({
             confirming={confirming}
             isLastCheck={isLastCheck}
             closing={closing}
-            onConfirm={() =>
+            onConfirm={(payments) =>
               void run(
                 confirming === 'table'
-                  ? () => closeTableSession(session.id)
-                  : () => closeCheck(session.id, activeCheck?.id ?? ''),
+                  ? () => closeTableSession(session.id, payments)
+                  : () => closeCheck(session.id, activeCheck?.id ?? '', payments),
                 confirming === 'table'
                   ? 'Não foi possível fechar a mesa.'
                   : 'Não foi possível fechar a comanda.',

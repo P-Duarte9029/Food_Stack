@@ -10,3 +10,4 @@ export * from './restaurant';
 export * from './platform';
 export * from './realtime';
 export * from './auth';
+export * from './payment';

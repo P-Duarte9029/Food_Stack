@@ -8,9 +8,13 @@ import {
 import {
   REALTIME_EVENTS,
   canCloseTableSession,
+  formatPriceCents,
+  paymentsTotalCents,
   type AddGuestCheckInput,
+  type CloseTableInput,
   type GuestCheck,
   type OpenTableSessionInput,
+  type PaymentInput,
   type TableBill,
   type TableSession,
 } from '@food-stack/shared';
@@ -19,7 +23,16 @@ import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { ReservationsService } from '../reservations/reservations.service';
 import { tableSessionSelect, toTableSession } from './table-session.mapper';
-import { buildTableBill, type BillGroup } from './table-bill';
+import { amountDueCents, buildTableBill, type BillGroup } from './table-bill';
+
+interface PaymentRow {
+  restaurantId: string;
+  tableSessionId: string;
+  checkId: string | null;
+  method: PaymentInput['method'];
+  amountCents: number;
+  createdById: string;
+}
 
 const isUniqueViolation = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
@@ -43,28 +56,38 @@ export class TableSessionsService {
 
   /**
    * Consumo da mesa (todas as comandas) ou de uma comanda, para o atendente conferir antes de
-   * fechar. Soma todos os pedidos, em qualquer status; o preço é o gravado no pedido.
+   * fechar. Soma todos os pedidos, em qualquer status; o preço é o gravado no pedido. `dueCents` é
+   * o que falta pagar ao fechar (as comandas já fechadas foram pagas).
    */
   async bill(restaurantId: string, sessionId: string, checkId?: string): Promise<TableBill> {
+    const { bill, dueCents } = await this.loadBill(restaurantId, sessionId, checkId);
+    return { ...bill, dueCents };
+  }
+
+  private async loadBill(
+    restaurantId: string,
+    sessionId: string,
+    checkId?: string,
+  ): Promise<{ bill: TableBill; dueCents: number; closed: boolean }> {
     const session = await this.prisma.tableSession.findFirst({
       where: { id: sessionId, restaurantId },
       select: {
         id: true,
         table: true,
         customerName: true,
-        checks: { orderBy: { openedAt: 'asc' }, select: { id: true, name: true } },
+        closedAt: true,
+        checks: { orderBy: { openedAt: 'asc' }, select: { id: true, name: true, closedAt: true } },
       },
     });
     if (!session) throw new NotFoundException('Mesa não encontrada');
 
-    let groups: BillGroup[] = session.checks.map((check) => ({ checkId: check.id, name: check.name }));
-    if (checkId) {
-      groups = groups.filter((group) => group.checkId === checkId);
-      if (groups.length === 0) throw new NotFoundException('Comanda não encontrada');
-    }
+    const checkGroups: BillGroup[] = session.checks.map((check) => ({ checkId: check.id, name: check.name }));
+    const target = checkId ? session.checks.find((check) => check.id === checkId) : undefined;
+    if (checkId && !target) throw new NotFoundException('Comanda não encontrada');
 
+    // Sempre lê a mesa toda: o valor a pagar depende das outras comandas, não só da que está no foco.
     const orders = await this.prisma.order.findMany({
-      where: { restaurantId, tableSessionId: sessionId, ...(checkId ? { checkId } : {}) },
+      where: { restaurantId, tableSessionId: sessionId },
       select: {
         checkId: true,
         status: true,
@@ -96,10 +119,45 @@ export class TableSessionsService {
     }));
 
     // Pedidos de antes das comandas não têm comanda: entram sob o nome de quem abriu a mesa.
-    if (!checkId && billOrders.some((order) => order.checkId === null)) {
-      groups = [{ checkId: null, name: session.customerName }, ...groups];
+    const hasLegacyOrders = billOrders.some((order) => order.checkId === null);
+    const allGroups = hasLegacyOrders
+      ? [{ checkId: null, name: session.customerName }, ...checkGroups]
+      : checkGroups;
+    const whole = buildTableBill(session, allGroups, billOrders);
+
+    const openCheckIds = session.checks.filter((check) => !check.closedAt).map((check) => check.id);
+    const dueCents = amountDueCents(whole, openCheckIds, checkId);
+    const bill = checkId
+      ? buildTableBill(
+          session,
+          checkGroups.filter((group) => group.checkId === checkId),
+          billOrders.filter((order) => order.checkId === checkId),
+        )
+      : whole;
+    return { bill, dueCents, closed: Boolean(checkId ? target?.closedAt : session.closedAt) };
+  }
+
+  /**
+   * Pagamentos a gravar no fechamento. Sem `payments` (cliente antigo) nada é gravado. Com eles, a soma
+   * tem que bater com o valor a pagar calculado aqui; o que o cliente enviar como total é ignorado. Conta
+   * já fechada (reenvio depois de uma resposta perdida) passa sem gravar de novo.
+   */
+  private async paymentsToRecord(
+    restaurantId: string,
+    sessionId: string,
+    checkId: string | undefined,
+    payments: readonly PaymentInput[] | undefined,
+  ): Promise<PaymentInput[]> {
+    if (!payments) return [];
+    const { dueCents, closed } = await this.loadBill(restaurantId, sessionId, checkId);
+    if (closed) return [];
+    const paid = paymentsTotalCents(payments);
+    if (paid !== dueCents) {
+      throw new BadRequestException(
+        `O total pago (${formatPriceCents(paid)}) não confere com o valor da conta (${formatPriceCents(dueCents)})`,
+      );
     }
-    return buildTableBill(session, groups, billOrders);
+    return [...payments];
   }
 
   async open(user: AuthUser, input: OpenTableSessionInput): Promise<TableSession> {
@@ -159,10 +217,11 @@ export class TableSessionsService {
   }
 
   /** Fecha a mesa e todas as comandas abertas dela; só quem abriu a mesa ou o gerente. */
-  async close(user: AuthUser, id: string): Promise<void> {
+  async close(user: AuthUser, id: string, input: CloseTableInput = {}): Promise<void> {
     const { restaurantId } = user;
     await this.assertCanClose(user, id, 'Mesa aberta não encontrada');
-    const closed = await this.closeSession(restaurantId, id);
+    const payments = await this.paymentsToRecord(restaurantId, id, undefined, input.payments);
+    const closed = await this.closeSession(restaurantId, id, this.paymentRows(user, id, undefined, payments));
     if (closed) await this.publishChange(restaurantId); // já fechada: fechar de novo não é erro
   }
 
@@ -214,19 +273,31 @@ export class TableSessionsService {
    * Fecha a comanda; ao fechar a última comanda aberta, a mesa também é fechada.
    * Mesma regra de autor do fechamento da mesa.
    */
-  async closeCheck(user: AuthUser, sessionId: string, checkId: string): Promise<void> {
+  async closeCheck(
+    user: AuthUser,
+    sessionId: string,
+    checkId: string,
+    input: CloseTableInput = {},
+  ): Promise<void> {
     const { restaurantId } = user;
     await this.assertCanClose(user, sessionId, 'Comanda não encontrada');
-    const { count } = await this.prisma.guestCheck.updateMany({
-      where: {
-        id: checkId,
-        tableSessionId: sessionId,
-        closedAt: null,
-        tableSession: { restaurantId, closedAt: null },
-      },
-      data: { closedAt: new Date() },
+    const payments = await this.paymentsToRecord(restaurantId, sessionId, checkId, input.payments);
+    const rows = this.paymentRows(user, sessionId, checkId, payments);
+    // A comanda fecha e o pagamento é gravado juntos: se ela já estava fechada, nada é gravado.
+    const closedNow = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.guestCheck.updateMany({
+        where: {
+          id: checkId,
+          tableSessionId: sessionId,
+          closedAt: null,
+          tableSession: { restaurantId, closedAt: null },
+        },
+        data: { closedAt: new Date() },
+      });
+      if (count > 0 && rows.length > 0) await tx.payment.createMany({ data: rows });
+      return count > 0;
     });
-    if (count === 0) {
+    if (!closedNow) {
       const exists = await this.prisma.guestCheck.findFirst({
         where: { id: checkId, tableSessionId: sessionId, tableSession: { restaurantId } },
         select: { id: true },
@@ -253,19 +324,42 @@ export class TableSessionsService {
     }
   }
 
-  private async closeSession(restaurantId: string, id: string): Promise<boolean> {
+  private paymentRows(
+    user: AuthUser,
+    sessionId: string,
+    checkId: string | undefined,
+    payments: readonly PaymentInput[],
+  ): PaymentRow[] {
+    return payments.map((payment) => ({
+      restaurantId: user.restaurantId,
+      tableSessionId: sessionId,
+      checkId: checkId ?? null,
+      method: payment.method,
+      amountCents: payment.amountCents,
+      createdById: user.id,
+    }));
+  }
+
+  /** Fecha a mesa e grava o pagamento na mesma transação; mesa já fechada não grava nada. */
+  private async closeSession(
+    restaurantId: string,
+    id: string,
+    payments: readonly PaymentRow[] = [],
+  ): Promise<boolean> {
     const now = new Date();
-    const [{ count }] = await this.prisma.$transaction([
-      this.prisma.tableSession.updateMany({
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.tableSession.updateMany({
         where: { id, restaurantId, closedAt: null },
         data: { closedAt: now, openTableKey: null },
-      }),
-      this.prisma.guestCheck.updateMany({
+      });
+      if (count === 0) return false;
+      await tx.guestCheck.updateMany({
         where: { tableSessionId: id, closedAt: null, tableSession: { restaurantId } },
         data: { closedAt: now },
-      }),
-    ]);
-    return count > 0;
+      });
+      if (payments.length > 0) await tx.payment.createMany({ data: [...payments] });
+      return true;
+    });
   }
 
   private async findForRetry(restaurantId: string, id: string): Promise<TableSession | null> {

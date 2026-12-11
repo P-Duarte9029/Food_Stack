@@ -467,6 +467,19 @@ Estrutura e convenções do scaffold:
   pedidos ainda não entregues também geram aviso, mas nenhum dos dois bloqueia o fechamento. O
   botão de confirmar só habilita com o consumo carregado (`useTableBill` + `BillSummary`,
   passo `ConfirmClose` do painel); sem conexão não há fechamento, como antes.
+- Pagamento ao fechar: vale para todos os restaurantes, com o Financeiro ligado ou não. `payments`
+  (tabela nova, só expand; `PaymentMethod`: pix, credit, debit, cash, meal_voucher) guarda uma linha por
+  forma (pagamento dividido, até `MAX_PAYMENTS_PER_CLOSE` = 5), com `checkId` (nulo ao fechar a mesa
+  inteira) e `createdById` gravado pelo servidor. `POST /table-sessions/:id/close` e
+  `.../checks/:checkId/close` aceitam corpo opcional `{ payments }` (`closeTableInputSchema`, shared);
+  sem corpo fecha como antes (cliente antigo) e não grava nada. Com pagamentos, o servidor recalcula o
+  valor a pagar (`amountDueCents`: a comanda, ou, na última comanda aberta e no fechamento da mesa, as
+  comandas ainda abertas mais os pedidos sem comanda; comandas já fechadas foram pagas) e exige soma
+  igual (400 com os dois valores); o total enviado pelo cliente não existe. Fechamento e pagamento
+  ficam na mesma transação; reenvio de conta já fechada passa sem gravar de novo. `GET /bill` devolve
+  `dueCents`. No atendente, `PaymentForm` (+ `payments/payment-lines.ts`, lógica pura) aparece no passo
+  de confirmação, com divisão em várias formas e o restante já preenchido. Estorno e pagamento de
+  pedido de balcão não existem ainda.
 - Autor do pedido e aviso de pronto: `orders.createdById` (opcional, sem backfill)
   é gravado pelo servidor a partir da sessão, nunca do cliente; `Order` expõe
   `createdById` e `createdByName` (nulos nos pedidos antigos) e o histórico mostra o

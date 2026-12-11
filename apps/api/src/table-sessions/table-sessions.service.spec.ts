@@ -37,12 +37,14 @@ const clientId = '6f1d2c3e-1111-4222-8333-444455556666';
 function setup(prisma: Record<string, unknown>) {
   const publish = vi.fn();
   const markSeated = vi.fn().mockResolvedValue(undefined);
+  const client: Record<string, unknown> = {
+    // Transação interativa: a função recebe o próprio cliente. Em lote: resolve cada operação.
+    $transaction: (work: ((tx: unknown) => Promise<unknown>) | Promise<unknown>[]) =>
+      typeof work === 'function' ? work(client) : Promise.all(work),
+    ...prisma,
+  };
   const service = new TableSessionsService(
-    {
-      // Transação em lote: resolve cada operação já criada, como o Prisma faz.
-      $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
-      ...prisma,
-    } as unknown as PrismaService,
+    client as unknown as PrismaService,
     { publish } as unknown as RealtimeGateway,
     { markSeated } as unknown as ReservationsService,
   );
@@ -477,11 +479,15 @@ describe('TableSessionsService.bill', () => {
   });
 
   it('com checkId, devolve só aquela comanda', async () => {
-    const { result, findMany } = run('check-2', [orderRow('check-2', 2)]);
+    const { result, findMany } = run('check-2', [orderRow('check-1'), orderRow('check-2', 2)]);
     const bill = await result;
     expect(bill.checks).toHaveLength(1);
     expect(bill.checks[0]).toMatchObject({ checkId: 'check-2', totalCents: 1600 });
-    expect(findMany.mock.calls[0]?.[0].where.checkId).toBe('check-2');
+    // Lê a mesa toda: o valor a pagar depende das outras comandas.
+    expect(findMany.mock.calls[0]?.[0].where).toEqual({
+      restaurantId: DEFAULT_RESTAURANT_ID,
+      tableSessionId: 'session-1',
+    });
   });
 
   it('recusa mesa inexistente ou de outro restaurante, e comanda que não é da mesa', async () => {
@@ -494,5 +500,202 @@ describe('TableSessionsService.bill', () => {
     const { result } = run(undefined, [orderRow(null, 3)], legacy);
     const bill = await result;
     expect(bill.checks).toEqual([expect.objectContaining({ checkId: null, name: 'Ana', totalCents: 2400 })]);
+  });
+});
+
+describe('valor a pagar no consumo', () => {
+  const sessionWith = (checks: { id: string; name: string; closedAt: Date | null }[], closedAt: Date | null = null) => ({
+    id: 'session-1',
+    table: 4,
+    customerName: 'Ana',
+    openedById: 'waiter-1',
+    closedAt,
+    checks,
+  });
+  const orderRow = (checkId: string | null, quantity: number) => ({
+    checkId,
+    status: 'delivered',
+    items: [{ menuItemId: 'm1', name: 'Suco', size: null, quantity, unitPriceCents: 800, addons: [], removedIngredients: [] }],
+  });
+  const open = [
+    { id: 'check-1', name: 'Ana', closedAt: null },
+    { id: 'check-2', name: 'Beto', closedAt: null },
+  ];
+  const billOf = (session: unknown, orders: unknown[], checkId?: string) => {
+    const { service } = setup({
+      tableSession: { findFirst: vi.fn().mockResolvedValue(session) },
+      order: { findMany: vi.fn().mockResolvedValue(orders) },
+    });
+    return service.bill(DEFAULT_RESTAURANT_ID, 'session-1', checkId);
+  };
+
+  it('a mesa cobra as comandas abertas; a comanda já fechada foi paga e fica de fora', async () => {
+    const checks = [{ id: 'check-1', name: 'Ana', closedAt: new Date() }, open[1]!];
+    const bill = await billOf(sessionWith(checks), [orderRow('check-1', 1), orderRow('check-2', 2)]);
+    expect(bill.totalCents).toBe(2400);
+    expect(bill.dueCents).toBe(1600);
+  });
+
+  it('uma comanda com outras abertas cobra só ela', async () => {
+    const bill = await billOf(sessionWith(open), [orderRow('check-1', 1), orderRow('check-2', 2)], 'check-1');
+    expect(bill.dueCents).toBe(800);
+  });
+});
+
+describe('fechar com pagamento', () => {
+  const session = (overrides: Record<string, unknown> = {}) => ({
+    id: 'session-1',
+    table: 4,
+    customerName: 'Ana',
+    openedById: 'waiter-1',
+    closedAt: null,
+    checks: [
+      { id: 'check-1', name: 'Ana', closedAt: null },
+      { id: 'check-2', name: 'Beto', closedAt: null },
+    ],
+    ...overrides,
+  });
+  // Ana 800 (1x) e Beto 1600 (2x): a mesa toda, 2400.
+  const orders = [
+    {
+      checkId: 'check-1',
+      status: 'delivered',
+      items: [{ menuItemId: 'm1', name: 'Suco', size: null, quantity: 1, unitPriceCents: 800, addons: [], removedIngredients: [] }],
+    },
+    {
+      checkId: 'check-2',
+      status: 'delivered',
+      items: [{ menuItemId: 'm1', name: 'Suco', size: null, quantity: 2, unitPriceCents: 800, addons: [], removedIngredients: [] }],
+    },
+  ];
+  const build = (found: unknown, sessionCount = 1, checkCount = 1, openChecks = 1) => {
+    const createMany = vi.fn().mockResolvedValue({ count: 0 });
+    const sessionUpdate = vi.fn().mockResolvedValue({ count: sessionCount });
+    const checkUpdate = vi.fn().mockResolvedValue({ count: checkCount });
+    const { service, publish } = setup({
+      tableSession: {
+        findFirst: vi.fn().mockResolvedValue(found),
+        updateMany: sessionUpdate,
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      order: { findMany: vi.fn().mockResolvedValue(orders) },
+      guestCheck: {
+        updateMany: checkUpdate,
+        count: vi.fn().mockResolvedValue(openChecks),
+        findFirst: vi.fn().mockResolvedValue({ id: 'check-1' }),
+      },
+      payment: { createMany },
+    });
+    return { service, publish, createMany, sessionUpdate, checkUpdate };
+  };
+  const pix = (amountCents: number) => ({ method: 'pix' as const, amountCents });
+
+  it('mesa: grava as linhas na mesma transação do fechamento, com autor e sem comanda', async () => {
+    const { service, createMany } = build(session());
+    await service.close(opener, 'session-1', { payments: [pix(1400), { method: 'cash', amountCents: 1000 }] });
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        { restaurantId: DEFAULT_RESTAURANT_ID, tableSessionId: 'session-1', checkId: null, method: 'pix', amountCents: 1400, createdById: 'waiter-1' },
+        { restaurantId: DEFAULT_RESTAURANT_ID, tableSessionId: 'session-1', checkId: null, method: 'cash', amountCents: 1000, createdById: 'waiter-1' },
+      ],
+    });
+  });
+
+  it('recusa soma diferente do total e não fecha nem grava nada', async () => {
+    const { service, createMany, sessionUpdate, publish } = build(session());
+    await expect(service.close(opener, 'session-1', { payments: [pix(2300)] })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.close(opener, 'session-1', { payments: [pix(2500)] })).rejects.toBeInstanceOf(BadRequestException);
+    expect(sessionUpdate).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('a mensagem de recusa diz o total pago e o valor da conta', async () => {
+    const { service } = build(session());
+    await expect(service.close(opener, 'session-1', { payments: [pix(2300)] })).rejects.toThrow(/23,00.*24,00/);
+  });
+
+  it('sem pagamentos no corpo (cliente antigo), fecha como antes sem consultar o consumo nem gravar', async () => {
+    const { service, createMany, sessionUpdate } = build(session());
+    await service.close(opener, 'session-1', {});
+    await service.close(opener, 'session-1');
+    expect(sessionUpdate).toHaveBeenCalledTimes(2);
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('mesa já fechada, reenviada com os mesmos pagamentos, não dá erro e não grava de novo', async () => {
+    const { service, createMany, publish } = build(session({ closedAt: new Date() }), 0);
+    await expect(service.close(opener, 'session-1', { payments: [pix(2400)] })).resolves.toBeUndefined();
+    expect(createMany).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('em corrida com outro fechamento da mesa, quem perde não grava', async () => {
+    const { service, createMany } = build(session(), 0);
+    await service.close(opener, 'session-1', { payments: [pix(2400)] });
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('só quem pode fechar registra pagamento', async () => {
+    const { service, createMany } = build(session());
+    await expect(service.close(otherWaiter, 'session-1', { payments: [pix(2400)] })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('o gerente registra o pagamento com o próprio nome', async () => {
+    const { service, createMany } = build(session());
+    await service.close(manager, 'session-1', { payments: [pix(2400)] });
+    expect(createMany.mock.calls[0]?.[0].data[0].createdById).toBe('manager-1');
+  });
+
+  it('comanda: cobra só a comanda, grava com o id dela e mantém as outras abertas', async () => {
+    const { service, createMany, sessionUpdate } = build(session(), 1, 1, 1);
+    await service.closeCheck(opener, 'session-1', 'check-1', { payments: [pix(800)] });
+    expect(createMany.mock.calls[0]?.[0].data).toEqual([
+      expect.objectContaining({ checkId: 'check-1', amountCents: 800, method: 'pix' }),
+    ]);
+    expect(sessionUpdate).not.toHaveBeenCalled();
+  });
+
+  it('comanda com valor errado é recusada sem fechar', async () => {
+    const { service, checkUpdate, createMany } = build(session());
+    await expect(service.closeCheck(opener, 'session-1', 'check-1', { payments: [pix(900)] })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(checkUpdate).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('comanda já fechada, reenviada, passa sem gravar de novo', async () => {
+    const closedCheck = session({
+      checks: [
+        { id: 'check-1', name: 'Ana', closedAt: new Date() },
+        { id: 'check-2', name: 'Beto', closedAt: null },
+      ],
+    });
+    const { service, createMany } = build(closedCheck, 1, 0, 1);
+    await expect(service.closeCheck(opener, 'session-1', 'check-1', { payments: [pix(800)] })).resolves.toBeUndefined();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('a última comanda cobra ela mais os pedidos antigos sem comanda', async () => {
+    const lastOpen = session({ checks: [{ id: 'check-2', name: 'Beto', closedAt: null }] });
+    const withLegacy = [...orders, { ...orders[0]!, checkId: null }];
+    const createMany = vi.fn().mockResolvedValue({ count: 0 });
+    const { service } = setup({
+      tableSession: {
+        findFirst: vi.fn().mockResolvedValue(lastOpen),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      order: { findMany: vi.fn().mockResolvedValue(withLegacy) },
+      guestCheck: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), count: vi.fn().mockResolvedValue(0) },
+      payment: { createMany },
+    });
+    await expect(service.closeCheck(opener, 'session-1', 'check-2', { payments: [pix(1600)] })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    await service.closeCheck(opener, 'session-1', 'check-2', { payments: [pix(2400)] });
+    expect(createMany).toHaveBeenCalledTimes(1);
   });
 });
