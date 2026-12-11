@@ -57,7 +57,6 @@ function RevenueAndExpensesChart() {
     <ChartCard
       title="Faturamento e despesas"
       subtitle="Últimos 6 meses, pagamentos recebidos e contas pagas"
-      source="real"
     >
       {state.status === 'loading' && (
         <p role="status" className="text-sm text-slate-600">

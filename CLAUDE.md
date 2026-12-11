@@ -566,7 +566,7 @@ Estrutura e convenções do scaffold:
   não guarda a hora da entrega); pedido sem preço completo conta como pedido mas não soma. O mês é
   comparado com os mesmos dias corridos do mês anterior. Clientes atendidos = nomes distintos de comanda e
   balcão no dia. Se o volume crescer, o próximo passo é agregar no servidor (`GET /orders` devolve tudo). O
-  Financeiro é todo real, e cada bloco diz a origem (`source` em `ChartCard`/`MetricCard`). Real: receita bruta, formas de pagamento, despesas, lucro, despesas por
+  Financeiro é todo real (não há mais dado de exemplo nem selo de origem nos cartões). Real: receita bruta, formas de pagamento, despesas, lucro, despesas por
   categoria, contas a pagar e o relatório do período, todos de `GET /finance/summary`
   (`finance/finance.service.ts`, só gerente e módulo ligado), que soma `payments` e as despesas pagas
   (`expenses.paidAt`) do mês até agora e compara com os mesmos dias do mês anterior. Receita líquida = receita

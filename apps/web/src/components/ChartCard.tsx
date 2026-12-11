@@ -5,13 +5,11 @@ interface ChartCardProps {
   subtitle?: string;
   /** Canto direito do cabeçalho: seletor, destaque ou aviso. */
   aside?: ReactNode;
-  /** Origem dos números do bloco, quando a tela mistura dados reais e de exemplo. */
-  source?: DataSource;
   className?: string;
   children: ReactNode;
 }
 
-export function ChartCard({ title, subtitle, aside, source, className = '', children }: ChartCardProps) {
+export function ChartCard({ title, subtitle, aside, className = '', children }: ChartCardProps) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={`card-surface flex min-w-0 flex-col gap-4 p-5 ${className}`}>
@@ -22,12 +20,7 @@ export function ChartCard({ title, subtitle, aside, source, className = '', chil
           </h3>
           {subtitle ? <p className="text-xs text-slate-600">{subtitle}</p> : null}
         </div>
-        {(aside || source) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {source && <DataSourceBadge source={source} />}
-            {aside}
-          </div>
-        )}
+        {aside && <div className="flex flex-wrap items-center gap-2">{aside}</div>}
       </header>
       {children}
     </section>
@@ -49,27 +42,5 @@ export function Legend({ items }: { items: readonly { name: string; swatch: stri
         </li>
       ))}
     </ul>
-  );
-}
-
-export type DataSource = 'real' | 'sample';
-
-/** Diz de onde vêm os números: do sistema ("Dados reais") ou de exemplo (sem dado real ainda). */
-export function DataSourceBadge({ source }: { source: DataSource }) {
-  return source === 'real' ? (
-    <span className="inline-flex items-center rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-strong">
-      Dados reais
-    </span>
-  ) : (
-    <SampleDataBadge />
-  );
-}
-
-/** Aviso fixo de que o bloco usa números de exemplo (sem dado real no sistema ainda). */
-export function SampleDataBadge() {
-  return (
-    <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">
-      Dados de exemplo
-    </span>
   );
 }
