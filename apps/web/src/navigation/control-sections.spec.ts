@@ -3,8 +3,19 @@ import {
   controlSectionFromHash,
   controlSectionModule,
   isControlSectionEnabled,
+  isTeamTabEnabled,
   teamTabFromHash,
 } from './control-sections';
+
+describe('isTeamTabEnabled', () => {
+  it('a lista de membros é sempre visível; a performance exige o módulo', () => {
+    const off = { finance: true, performance: false };
+    const on = { finance: false, performance: true };
+    expect(isTeamTabEnabled('membros', off)).toBe(true);
+    expect(isTeamTabEnabled('performance', off)).toBe(false);
+    expect(isTeamTabEnabled('performance', on)).toBe(true);
+  });
+});
 
 describe('teamTabFromHash', () => {
   it('a aba de performance tem rota própria; o resto da equipe é a lista de membros', () => {
@@ -45,11 +56,11 @@ describe('seções de módulo opcional', () => {
   });
 
   it('o financeiro só vale com o módulo ligado; as demais seções sempre valem', () => {
-    expect(isControlSectionEnabled('financeiro', { finance: false })).toBe(false);
-    expect(isControlSectionEnabled('financeiro', { finance: true })).toBe(true);
-    expect(isControlSectionEnabled('despesas', { finance: false })).toBe(false);
-    expect(isControlSectionEnabled('despesas', { finance: true })).toBe(true);
-    expect(isControlSectionEnabled('painel', { finance: false })).toBe(true);
-    expect(isControlSectionEnabled('historico', { finance: false })).toBe(true);
+    expect(isControlSectionEnabled('financeiro', { finance: false, performance: false })).toBe(false);
+    expect(isControlSectionEnabled('financeiro', { finance: true, performance: false })).toBe(true);
+    expect(isControlSectionEnabled('despesas', { finance: false, performance: false })).toBe(false);
+    expect(isControlSectionEnabled('despesas', { finance: true, performance: false })).toBe(true);
+    expect(isControlSectionEnabled('painel', { finance: false, performance: false })).toBe(true);
+    expect(isControlSectionEnabled('historico', { finance: false, performance: false })).toBe(true);
   });
 });

@@ -27,6 +27,10 @@ export type TeamTab = 'membros' | 'performance';
 export const teamTabFromHash = (hash: string): TeamTab =>
   hash.startsWith('#/controle/equipe/performance') ? 'performance' : 'membros';
 
+/** A aba de performance só existe com o módulo Performance ligado; a lista de membros é sempre visível. */
+export const isTeamTabEnabled = (tab: TeamTab, modules: RestaurantModules): boolean =>
+  tab === 'membros' || modules.performance;
+
 /** Seção que só existe com um módulo opcional ligado no restaurante. */
 const SECTION_MODULE: Partial<Record<ControlSection, RestaurantModule>> = {
   financeiro: 'finance',

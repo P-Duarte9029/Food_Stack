@@ -7,7 +7,7 @@ import { PLATFORM_RESTAURANT_ID } from '../restaurant/default-restaurant';
 import { PlatformService } from './platform.service';
 
 const createdAt = new Date('2026-11-25T12:00:00.000Z');
-const record = { id: 'r1', name: 'Bistrô', tablesCount: 8, active: true, financeEnabled: false, createdAt };
+const record = { id: 'r1', name: 'Bistrô', tablesCount: 8, active: true, financeEnabled: false, performanceEnabled: false, createdAt };
 
 function setup(prisma: Record<string, unknown>) {
   const publish = vi.fn();
@@ -33,6 +33,7 @@ describe('PlatformService.list', () => {
         tablesCount: 8,
         active: true,
         financeEnabled: false,
+        performanceEnabled: false,
         createdAt: '2026-11-25T12:00:00.000Z',
       },
     ]);
@@ -130,7 +131,7 @@ describe('PlatformService.update', () => {
     await service.update('r1', { tablesCount: 20 });
     expect(publish).toHaveBeenCalledWith('r1', REALTIME_EVENTS.settingsChanged, {
       tablesCount: 20,
-      modules: { finance: false },
+      modules: { finance: false, performance: false },
     });
   });
 
@@ -144,7 +145,7 @@ describe('PlatformService.update', () => {
     expect(update.mock.calls[0]?.[0].data.financeEnabled).toBe(true);
     expect(publish).toHaveBeenCalledWith('r1', REALTIME_EVENTS.settingsChanged, {
       tablesCount: 8,
-      modules: { finance: true },
+      modules: { finance: true, performance: false },
     });
   });
 
@@ -159,9 +160,24 @@ describe('PlatformService.update', () => {
     expect(publish).toHaveBeenCalledWith(
       'r1',
       REALTIME_EVENTS.settingsChanged,
-      expect.objectContaining({ modules: { finance: false } }),
+      expect.objectContaining({ modules: { finance: false, performance: false } }),
     );
     expect(disconnectRestaurant).not.toHaveBeenCalled();
+  });
+
+  it('ligar o módulo Performance grava a flag e avisa as telas abertas, sem mexer no Financeiro', async () => {
+    const update = vi.fn().mockResolvedValue({ ...record, performanceEnabled: true });
+    const { service, publish } = setup({ restaurant: { findFirst: found(), update } });
+
+    const updated = await service.update('r1', { performanceEnabled: true });
+
+    expect(updated.performanceEnabled).toBe(true);
+    expect(update.mock.calls[0]?.[0].data.performanceEnabled).toBe(true);
+    expect(update.mock.calls[0]?.[0].data.financeEnabled).toBeUndefined();
+    expect(publish).toHaveBeenCalledWith('r1', REALTIME_EVENTS.settingsChanged, {
+      tablesCount: 8,
+      modules: { finance: false, performance: true },
+    });
   });
 
   it('não mexe no módulo quando a edição não o menciona', async () => {
@@ -169,6 +185,7 @@ describe('PlatformService.update', () => {
     const { service } = setup({ restaurant: { findFirst: found(), update } });
     await service.update('r1', { name: 'Novo' });
     expect(update.mock.calls[0]?.[0].data.financeEnabled).toBeUndefined();
+    expect(update.mock.calls[0]?.[0].data.performanceEnabled).toBeUndefined();
   });
 
   it('ao desativar, apaga as sessões e derruba os sockets do restaurante', async () => {

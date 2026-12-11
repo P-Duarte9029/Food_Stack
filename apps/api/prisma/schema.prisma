@@ -52,6 +52,8 @@ model Restaurant {
   active         Boolean  @default(true)
   // Módulo Financeiro ligado pelo super admin. Desligado por padrão (restaurantes antigos, sem backfill).
   financeEnabled Boolean  @default(false)
+  // Módulo Performance (aba da equipe) ligado pelo super admin. Desligado por padrão, sem backfill.
+  performanceEnabled Boolean @default(false)
   // Fuso em que os dias e meses dos relatórios são cortados (nome IANA). Restaurantes antigos usam o padrão.
   timezone       String   @default("America/Sao_Paulo")
   createdAt      DateTime @default(now())

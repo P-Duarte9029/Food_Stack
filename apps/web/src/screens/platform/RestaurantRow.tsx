@@ -202,6 +202,19 @@ export function RestaurantRow({
                   Mostra a aba Financeiro ao gerente deste restaurante. Desligado, ela some.
                 </p>
               </div>
+              <div className="mt-2 max-w-md">
+                <Switch
+                  id={`performance-${restaurant.id}`}
+                  label="Módulo Performance"
+                  checked={restaurant.performanceEnabled}
+                  onChange={(next) => {
+                    if (!saving) void send({ performanceEnabled: next });
+                  }}
+                />
+                <p className="text-xs text-slate-600">
+                  Mostra a aba Performance, em Equipe, ao gerente deste restaurante. Desligado, ela some.
+                </p>
+              </div>
             </>
           )}
           {error && (

@@ -12,7 +12,7 @@ const contextOf = (user: unknown): ExecutionContext =>
     switchToHttp: () => ({ getRequest: () => ({ user }) }),
   }) as unknown as ExecutionContext;
 
-const guardWith = (required: string | undefined, restaurant: { financeEnabled: boolean } | null) => {
+const guardWith = (required: string | undefined, restaurant: { financeEnabled: boolean; performanceEnabled: boolean } | null) => {
   const reflector = { getAllAndOverride: vi.fn().mockReturnValue(required) } as unknown as Reflector;
   const findUnique = vi.fn().mockResolvedValue(restaurant);
   const guard = new ModuleGuard(reflector, { restaurant: { findUnique } } as unknown as PrismaService);
@@ -29,21 +29,33 @@ describe('ModuleGuard', () => {
   });
 
   it('lê o módulo exigido da rota ou do controller', async () => {
-    const { guard, reflector } = guardWith('finance', { financeEnabled: true });
+    const { guard, reflector } = guardWith('finance', { financeEnabled: true, performanceEnabled: false });
     await guard.canActivate(contextOf(user));
     expect(reflector.getAllAndOverride).toHaveBeenCalledWith(REQUIRED_MODULE, ['handler', 'class']);
   });
 
   it('com o módulo ligado no restaurante do usuário, passa', async () => {
-    const { guard, findUnique } = guardWith('finance', { financeEnabled: true });
+    const { guard, findUnique } = guardWith('finance', { financeEnabled: true, performanceEnabled: false });
     await expect(guard.canActivate(contextOf(user))).resolves.toBe(true);
     expect(findUnique.mock.calls[0]?.[0].where).toEqual({ id: 'r1' });
   });
 
   it('com o módulo desligado, 403 dizendo que não está configurado', async () => {
-    const { guard } = guardWith('finance', { financeEnabled: false });
+    const { guard } = guardWith('finance', { financeEnabled: false, performanceEnabled: false });
     await expect(guard.canActivate(contextOf(user))).rejects.toBeInstanceOf(ForbiddenException);
     await expect(guard.canActivate(contextOf(user))).rejects.toThrow('Este módulo não está configurado no seu restaurante');
+  });
+
+  it('cada módulo olha a própria flag: financeiro ligado não libera performance e vice-versa', async () => {
+    const onlyFinance = { financeEnabled: true, performanceEnabled: false };
+    await expect(guardWith('performance', onlyFinance).guard.canActivate(contextOf(user))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    const onlyPerformance = { financeEnabled: false, performanceEnabled: true };
+    await expect(guardWith('performance', onlyPerformance).guard.canActivate(contextOf(user))).resolves.toBe(true);
+    await expect(guardWith('finance', onlyPerformance).guard.canActivate(contextOf(user))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('restaurante inexistente ou sem usuário, 403', async () => {
@@ -51,7 +63,7 @@ describe('ModuleGuard', () => {
       ForbiddenException,
     );
     await expect(
-      guardWith('finance', { financeEnabled: true }).guard.canActivate(contextOf(undefined)),
+      guardWith('finance', { financeEnabled: true, performanceEnabled: false }).guard.canActivate(contextOf(undefined)),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
