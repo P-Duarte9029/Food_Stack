@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SessionUser } from '@food-stack/shared';
 import { logout as signOut, useAuth } from './auth/auth-store';
-import { canAccess, homeScreenOf, screenFromHash } from './auth/permissions';
+import { canAccess, homeScreenOf, isKnownRoute, screenFromHash } from './auth/permissions';
 import { useHasUnsavedChanges } from './navigation/unsaved-changes';
 import { useOutbox } from './offline/outbox';
 import './orders/ready-notifications';
@@ -11,6 +11,7 @@ import { NoticeToasts } from './components/NoticeToasts';
 import { ControlScreen } from './screens/ControlScreen';
 import { KitchenScreen } from './screens/KitchenScreen';
 import { LoginScreen } from './screens/LoginScreen';
+import { NotFoundScreen } from './screens/NotFoundScreen';
 import { PlatformScreen } from './screens/PlatformScreen';
 import { ReservationsScreen } from './screens/ReservationsScreen';
 import { SentOrdersScreen } from './screens/SentOrdersScreen';
@@ -23,6 +24,7 @@ const subscribe = (listener: () => void): (() => void) => {
 
 function Shell({ user }: { user: SessionUser }) {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
+  const known = isKnownRoute(location.pathname, hash);
   const screen = screenFromHash(hash);
   const allowed = canAccess(user.role, screen);
   const connected = useIsConnected();
@@ -39,8 +41,8 @@ function Shell({ user }: { user: SessionUser }) {
   };
 
   useEffect(() => {
-    if (!allowed || hash === '') location.replace(`#/${homeScreenOf(user.role)}`);
-  }, [allowed, hash, user.role]);
+    if (known && (!allowed || hash === '')) location.replace(`#/${homeScreenOf(user.role)}`);
+  }, [known, allowed, hash, user.role]);
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -56,9 +58,12 @@ function Shell({ user }: { user: SessionUser }) {
             {waitingToSend && ' Pedidos pendentes serão enviados ao reconectar.'}
           </p>
         )}
-        {allowed && screen === 'atendente' && <NoticeToasts />}
+        {known && allowed && screen === 'atendente' && <NoticeToasts />}
         <main className="lg:p-6">
-        {allowed && screen === 'atendente' &&
+        {!known && (
+          <NotFoundScreen href={`/#/${homeScreenOf(user.role)}`} actionLabel="Voltar ao painel" />
+        )}
+        {known && allowed && screen === 'atendente' &&
           (hash === '#/atendente/enviados' ? (
             <SentOrdersScreen />
           ) : hash === '#/atendente/reservas' ? (
@@ -66,9 +71,9 @@ function Shell({ user }: { user: SessionUser }) {
           ) : (
             <WaiterScreen />
           ))}
-        {allowed && screen === 'cozinha' && <KitchenScreen />}
-        {allowed && screen === 'controle' && <ControlScreen />}
-        {allowed && screen === 'plataforma' && <PlatformScreen />}
+        {known && allowed && screen === 'cozinha' && <KitchenScreen />}
+        {known && allowed && screen === 'controle' && <ControlScreen />}
+        {known && allowed && screen === 'plataforma' && <PlatformScreen />}
         </main>
       </div>
     </div>
@@ -83,6 +88,13 @@ export function App() {
       <p role="status" className="grid min-h-screen place-items-center text-slate-600">
         Carregando...
       </p>
+    );
+  }
+  if (!isKnownRoute(location.pathname, '')) {
+    return (
+      <main className="min-h-screen bg-slate-100">
+        <NotFoundScreen href="/" actionLabel={user ? 'Voltar ao painel' : 'Ir para o login'} />
+      </main>
     );
   }
   if (status === 'anonymous' || !user) return <LoginScreen />;

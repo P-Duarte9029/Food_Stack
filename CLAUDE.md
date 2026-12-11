@@ -539,6 +539,12 @@ Estrutura e convenções do scaffold:
   Para trocar as fotos, basta trocar os arquivos dessa pasta. Os neutros quentes do Figma são tokens
   `canvas`, `surface`, `line`, `muted` e a sombra `raised` em `@theme`; só o login os usa, o resto do app segue em slate.
   O botão continua em pílula de 48 px (padrão do projeto) e a fonte é a do app.
+- Página 404 (`screens/NotFoundScreen.tsx`, desenho "v3 · 404" do Figma): `isKnownRoute` (`auth/permissions.ts`, com spec)
+  diz se a URL existe: caminho `/` (ou `/index.html`) e hash vazio ou uma das telas (`#/atendente`, `#/cozinha`, `#/controle`,
+  `#/plataforma`, com ou sem subrota). Caminho desconhecido (`/qualquer`) mostra a 404 sozinha, com ou sem sessão; hash
+  desconhecido mostra a 404 dentro do menu lateral, só para quem está logado (anônimo cai no login). Rota nova precisa entrar em
+  `SCREEN_ROOTS`. O servidor ainda devolve o JSON padrão do Nest para caminho desconhecido na primeira visita (sem service
+  worker); só o front trata a 404.
 - Uso offline: `remote-store` guarda o último cardápio, mesas e pedidos por
   usuário (limpo no logout) e a identidade da sessão fica em cache para o app
   abrir sem rede; o service worker (vite-plugin-pwa) cuida da casca do app e

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAccess, homeScreenOf, screenFromHash } from './permissions';
+import { canAccess, homeScreenOf, isKnownRoute, screenFromHash } from './permissions';
 
 describe('permissions', () => {
   it('garçom acessa só o atendente e cozinheiro só a cozinha', () => {
@@ -39,5 +39,17 @@ describe('permissions', () => {
     expect(screenFromHash('#/cozinha')).toBe('cozinha');
     expect(screenFromHash('#/plataforma')).toBe('plataforma');
     expect(screenFromHash('')).toBe('atendente');
+  });
+
+  it('reconhece só as rotas que existem', () => {
+    expect(isKnownRoute('/', '')).toBe(true);
+    expect(isKnownRoute('/', '#/')).toBe(true);
+    expect(isKnownRoute('/', '#/controle')).toBe(true);
+    expect(isKnownRoute('/', '#/atendente/reservas')).toBe(true);
+    expect(isKnownRoute('/index.html', '#/cozinha')).toBe(true);
+    expect(isKnownRoute('/', '#/nao-existe')).toBe(false);
+    expect(isKnownRoute('/', '#/cozinhas')).toBe(false);
+    expect(isKnownRoute('/qualquer', '')).toBe(false);
+    expect(isKnownRoute('/qualquer', '#/controle')).toBe(false);
   });
 });
