@@ -533,8 +533,10 @@ Estrutura e convenções do scaffold:
   front reaproveita `TeamSection` (`basePath`) no botão "Equipe" de cada restaurante.
 - Tela de login (`screens/LoginScreen.tsx`, desenho do Figma "Login"): no desktop (`lg`) são duas colunas, foto à
   esquerda (5/9) com degradê e a frase da marca, e o cartão do formulário à direita; no celular a foto fica no topo
-  e o formulário embaixo, sem cartão. A foto é `apps/web/src/images/login-hero.<extensão>` (carregada por
-  `import.meta.glob`; sem o arquivo o painel fica só no fundo escuro). Os neutros quentes do Figma são tokens
+  e o formulário embaixo, sem cartão. As fotos são `apps/web/src/images/login-hero*.<extensão>` (em WebP de ~1600 px, centenas de KB;
+  não suba o original de câmera), carregadas por `import.meta.glob` e alternadas por `components/HeroSlideshow.tsx`
+  (fusão a cada 6 s; com `prefers-reduced-motion` fica parada na primeira; sem arquivo o painel fica só no fundo escuro).
+  Para trocar as fotos, basta trocar os arquivos dessa pasta. Os neutros quentes do Figma são tokens
   `canvas`, `surface`, `line`, `muted` e a sombra `raised` em `@theme`; só o login os usa, o resto do app segue em slate.
   O botão continua em pílula de 48 px (padrão do projeto) e a fonte é a do app.
 - Uso offline: `remote-store` guarda o último cardápio, mesas e pedidos por

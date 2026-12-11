@@ -3,14 +3,17 @@ import { Flame, LogIn } from 'lucide-react';
 import { loginInputSchema } from '@food-stack/shared';
 import { login } from '../auth/auth-store';
 import { Collapsible } from '../components/Collapsible';
+import { HeroSlideshow } from '../components/HeroSlideshow';
 
-// A foto do painel fica em src/images/login-hero.<extensão>. Sem ela, o painel mostra só o fundo escuro.
-const heroImages = import.meta.glob<string>('../images/login-hero.*', {
+// Fotos do painel: qualquer arquivo src/images/login-hero*.<extensão>, em ordem alfabética. Sem nenhum, só o fundo escuro.
+const heroImages = import.meta.glob<string>('../images/login-hero*.*', {
   eager: true,
   query: '?url',
   import: 'default',
 });
-const heroUrl = Object.values(heroImages)[0];
+const heroUrls = Object.entries(heroImages)
+  .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+  .map(([, url]) => url);
 
 const labelClasses = 'text-[13px] font-medium text-muted';
 // 16 px (text-base): abaixo disso o Safari do iPhone dá zoom ao focar o campo.
@@ -46,7 +49,7 @@ export function LoginScreen() {
     <main className="flex min-h-dvh flex-col bg-canvas lg:flex-row">
       {/* No celular a foto fica no topo (até 320 px, ou 38% da altura em telas baixas); no desktop vira a coluna da esquerda. */}
       <div className="relative h-[min(20rem,38dvh)] shrink-0 overflow-hidden bg-stone-900 lg:h-auto lg:basis-5/9">
-        {heroUrl && <img src={heroUrl} alt="" className="absolute inset-0 size-full object-cover" />}
+        <HeroSlideshow urls={heroUrls} />
         <div
           aria-hidden
           className="absolute inset-0 hidden bg-linear-to-b from-stone-900/0 via-stone-900/35 via-55% to-stone-900/90 lg:block"
