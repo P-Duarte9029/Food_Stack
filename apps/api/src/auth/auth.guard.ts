@@ -23,9 +23,11 @@ export class AuthGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC, targets)) return true;
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const user = await this.sessions.validate(readCookie(request.headers.cookie, SESSION_COOKIE));
-    if (!user) throw new UnauthorizedException('Faça login para continuar');
+    const session = await this.sessions.find(readCookie(request.headers.cookie, SESSION_COOKIE));
+    if (!session) throw new UnauthorizedException('Faça login para continuar');
+    const { user } = session;
     request.user = user;
+    request.modules = session.modules;
 
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, targets);
     if (roles && !roles.includes(user.role)) {
