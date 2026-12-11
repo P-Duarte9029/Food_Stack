@@ -3,7 +3,10 @@ import { Global, Injectable, Module } from '@nestjs/common';
 import type { RestaurantModules, Role } from '@food-stack/shared';
 import { PrismaService } from '../prisma.service';
 import { modulesSelect, toModules } from '../restaurant/modules';
+import { MailService, mailConfigFromEnv } from '../mail/mail.service';
+import { parseEnv } from '../env';
 import { LoginRateLimiter } from './login-rate-limiter';
+import { PasswordResetService } from './password-reset.service';
 import { SESSION_TTL_MS } from './cookies';
 
 export interface AuthUser {
@@ -82,7 +85,17 @@ export class SessionService {
 
 @Global()
 @Module({
-  providers: [SessionService, LoginRateLimiter],
-  exports: [SessionService, LoginRateLimiter],
+  providers: [
+    SessionService,
+    LoginRateLimiter,
+    { provide: MailService, useFactory: () => new MailService(mailConfigFromEnv()) },
+    {
+      provide: PasswordResetService,
+      inject: [PrismaService, MailService],
+      useFactory: (prisma: PrismaService, mail: MailService) =>
+        new PasswordResetService(prisma, mail, parseEnv(process.env).WEB_ORIGIN),
+    },
+  ],
+  exports: [SessionService, LoginRateLimiter, PasswordResetService],
 })
 export class AuthModule {}

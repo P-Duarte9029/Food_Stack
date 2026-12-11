@@ -59,11 +59,17 @@ Como os usuários vêm do banco restaurado, não há seed nem variável `SEED_*`
 |---|---|
 | `DATABASE_URL` | connection string direta do Neon |
 | `WEB_ORIGIN` | `https://<nome-do-serviço>.onrender.com` (veja abaixo) |
+| `RESEND_API_KEY` | chave da API do Resend, para o e-mail de recuperação de senha (opcional; sem ela o "Esqueci a senha" não envia nada) |
+| `MAIL_FROM` | remetente, ex.: `Food Stack <no-reply@seu-dominio.com>`; exige domínio verificado no Resend (opcional) |
 
 A URL final só é conhecida após criar o serviço. Se o nome `food-stack` estiver livre, será
 `https://food-stack.onrender.com`; caso contrário, crie com um valor provisório em `WEB_ORIGIN`
 e corrija em **Environment** com a URL exibida (o serviço reinicia). Sem `WEB_ORIGIN` correto o
-login e o tempo real são recusados (anti-CSRF).
+login e o tempo real são recusados (anti-CSRF). O link do e-mail de recuperação de senha também
+usa o `WEB_ORIGIN` (a primeira origem da lista).
+
+O Render grátis bloqueia SMTP, por isso o envio usa a API HTTP do Resend. Sem domínio verificado
+lá, o Resend só entrega ao e-mail do dono da conta (serve para testar).
 
 ## Operação
 

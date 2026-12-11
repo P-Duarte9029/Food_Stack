@@ -10,7 +10,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { loginInputSchema, type LoginInput, type SessionUser } from '@food-stack/shared';
+import {
+  forgotPasswordInputSchema,
+  loginInputSchema,
+  resetPasswordInputSchema,
+  type ForgotPasswordInput,
+  type LoginInput,
+  type ResetPasswordInput,
+  type SessionUser,
+} from '@food-stack/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
@@ -18,6 +26,7 @@ import { CurrentUser, Public, type AuthenticatedRequest } from './auth.decorator
 import { readCookie, SESSION_COOKIE, SESSION_TTL_MS } from './cookies';
 import { LoginRateLimiter } from './login-rate-limiter';
 import { DUMMY_HASH, verifyPassword } from './password';
+import { PasswordResetService } from './password-reset.service';
 import { SessionService, type AuthUser } from './session.service';
 
 const toSessionUser = ({ id, name, email, role }: AuthUser): SessionUser => ({
@@ -34,6 +43,7 @@ export class AuthController {
     private readonly sessions: SessionService,
     private readonly limiter: LoginRateLimiter,
     private readonly realtime: RealtimeGateway,
+    private readonly passwordResets: PasswordResetService,
   ) {}
 
   @Public()
@@ -72,6 +82,37 @@ export class AuthController {
       maxAge: SESSION_TTL_MS,
     });
     return toSessionUser(user);
+  }
+
+  /** Sempre 204, exista o e-mail ou não. Limita por IP+e-mail e por e-mail, contando cada pedido. */
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(204)
+  async forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordInputSchema)) body: ForgotPasswordInput,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<void> {
+    const keys = [`reset|${request.ip ?? 'desconhecido'}|${body.email}`, `reset|${body.email}`];
+    for (const key of keys) this.limiter.assertAllowed(key);
+    for (const key of keys) this.limiter.registerFailure(key);
+    await this.passwordResets.request(body.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  async resetPassword(
+    @Body(new ZodValidationPipe(resetPasswordInputSchema)) body: ResetPasswordInput,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<void> {
+    const key = `reset-token|${request.ip ?? 'desconhecido'}`;
+    this.limiter.assertAllowed(key);
+    try {
+      await this.passwordResets.reset(body);
+    } catch (failure) {
+      this.limiter.registerFailure(key);
+      throw failure;
+    }
   }
 
   @Get('me')

@@ -38,13 +38,15 @@ export const sessionUserSchema = z.object({
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 
+const newPasswordSchema = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, `A senha deve ter ao menos ${MIN_PASSWORD_LENGTH} caracteres`)
+  .max(MAX_PASSWORD_LENGTH, `Máximo de ${MAX_PASSWORD_LENGTH} caracteres`);
+
 export const createUserInputSchema = z.object({
   name: z.string().trim().min(1, 'Informe o nome').max(60, 'Máximo de 60 caracteres'),
   email: emailSchema,
-  password: z
-    .string()
-    .min(MIN_PASSWORD_LENGTH, `A senha deve ter ao menos ${MIN_PASSWORD_LENGTH} caracteres`)
-    .max(MAX_PASSWORD_LENGTH, `Máximo de ${MAX_PASSWORD_LENGTH} caracteres`),
+  password: newPasswordSchema,
   role: staffRoleSchema,
 });
 export type CreateUserInput = z.infer<typeof createUserInputSchema>;
@@ -73,3 +75,14 @@ export const platformUpdateUserInputSchema = z.union([
   createUserInputSchema.partial().strict().pipe(updateUserProfileInputSchema),
 ]);
 export type PlatformUpdateUserInput = z.infer<typeof platformUpdateUserInputSchema>;
+
+export const forgotPasswordInputSchema = z.object({ email: emailSchema });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordInputSchema>;
+
+export const RESET_TOKEN_MAX_LENGTH = 200;
+
+export const resetPasswordInputSchema = z.object({
+  token: z.string().min(1, 'Link inválido').max(RESET_TOKEN_MAX_LENGTH, 'Link inválido'),
+  password: newPasswordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordInputSchema>;

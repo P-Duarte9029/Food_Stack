@@ -1,7 +1,9 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import type { SessionUser } from '@food-stack/shared';
 import { logout as signOut, useAuth } from './auth/auth-store';
 import { canAccess, homeScreenOf, isKnownRoute, screenFromHash } from './auth/permissions';
+import { authRouteFromHash } from './navigation/auth-routes';
+import { useHash } from './navigation/use-hash';
 import { useHasUnsavedChanges } from './navigation/unsaved-changes';
 import { useOutbox } from './offline/outbox';
 import './orders/ready-notifications';
@@ -9,21 +11,18 @@ import { useIsConnected } from './realtime/socket';
 import { DesktopSidebar, MobileTopBar, type LogoutControl } from './components/AppSidebar';
 import { NoticeToasts } from './components/NoticeToasts';
 import { ControlScreen } from './screens/ControlScreen';
+import { ForgotPasswordScreen } from './screens/ForgotPasswordScreen';
 import { KitchenScreen } from './screens/KitchenScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 import { PlatformScreen } from './screens/PlatformScreen';
+import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { ReservationsScreen } from './screens/ReservationsScreen';
 import { SentOrdersScreen } from './screens/SentOrdersScreen';
 import { WaiterScreen } from './screens/WaiterScreen';
 
-const subscribe = (listener: () => void): (() => void) => {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-};
-
 function Shell({ user }: { user: SessionUser }) {
-  const hash = useSyncExternalStore(subscribe, () => location.hash);
+  const hash = useHash();
   const known = isKnownRoute(location.pathname, hash);
   const screen = screenFromHash(hash);
   const allowed = canAccess(user.role, screen);
@@ -82,6 +81,7 @@ function Shell({ user }: { user: SessionUser }) {
 
 export function App() {
   const { status, user } = useAuth();
+  const authRoute = authRouteFromHash(useHash());
 
   if (status === 'loading') {
     return (
@@ -97,6 +97,10 @@ export function App() {
       </main>
     );
   }
-  if (status === 'anonymous' || !user) return <LoginScreen />;
+  if (status === 'anonymous' || !user) {
+    if (authRoute?.name === 'forgot') return <ForgotPasswordScreen />;
+    if (authRoute?.name === 'reset') return <ResetPasswordScreen token={authRoute.token} />;
+    return <LoginScreen />;
+  }
   return <Shell user={user} />;
 }

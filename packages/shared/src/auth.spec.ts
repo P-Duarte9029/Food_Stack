@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createUserInputSchema, loginInputSchema } from './auth';
+import {
+  createUserInputSchema,
+  forgotPasswordInputSchema,
+  loginInputSchema,
+  resetPasswordInputSchema,
+} from './auth';
 
 describe('loginInputSchema', () => {
   it('normaliza o e-mail', () => {
@@ -24,5 +29,23 @@ describe('createUserInputSchema', () => {
   it('rejeita senha curta e papel desconhecido', () => {
     expect(createUserInputSchema.safeParse({ ...valid, password: '123456789' }).success).toBe(false);
     expect(createUserInputSchema.safeParse({ ...valid, role: 'cashier' }).success).toBe(false);
+  });
+});
+
+describe('recuperação de senha', () => {
+  it('normaliza o e-mail e recusa e-mail inválido', () => {
+    expect(forgotPasswordInputSchema.parse({ email: ' Ana@Exemplo.COM ' }).email).toBe('ana@exemplo.com');
+    expect(forgotPasswordInputSchema.safeParse({ email: 'ana' }).success).toBe(false);
+  });
+
+  it('a nova senha segue o mesmo mínimo e máximo do cadastro', () => {
+    expect(resetPasswordInputSchema.safeParse({ token: 'abc', password: '1234567890' }).success).toBe(true);
+    expect(resetPasswordInputSchema.safeParse({ token: 'abc', password: 'curta' }).success).toBe(false);
+    expect(resetPasswordInputSchema.safeParse({ token: 'abc', password: 'x'.repeat(129) }).success).toBe(false);
+  });
+
+  it('exige o token e limita o tamanho', () => {
+    expect(resetPasswordInputSchema.safeParse({ token: '', password: '1234567890' }).success).toBe(false);
+    expect(resetPasswordInputSchema.safeParse({ token: 'a'.repeat(201), password: '1234567890' }).success).toBe(false);
   });
 });
