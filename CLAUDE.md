@@ -566,8 +566,12 @@ Estrutura e convenções do scaffold:
   não guarda a hora da entrega); pedido sem preço completo conta como pedido mas não soma. O mês é
   comparado com os mesmos dias corridos do mês anterior. Clientes atendidos = nomes distintos de comanda e
   balcão no dia. Se o volume crescer, o próximo passo é agregar no servidor (`GET /orders` devolve tudo). O
-  Financeiro é só visual: o sistema não tem despesas, contas, formas de pagamento, caixa nem taxas de
-  plataforma, então tudo vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
+  Financeiro mistura dado real e de exemplo, e cada bloco diz qual (`source` em `ChartCard`/`MetricCard`: "Dados
+  reais" ou "Dados de exemplo"). Real: receita bruta e formas de pagamento, de `GET /finance/summary`
+  (`finance/finance.service.ts`, só gerente e módulo ligado), que soma `payments` do mês até agora e compara com
+  os mesmos dias do mês anterior. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
+  `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (despesas, contas,
+  caixa, taxas de plataforma) não tem modelagem, então vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
   real) e a tela avisa "Dados de exemplo"; o gráfico de despesas do Painel usa a mesma fonte. Gráficos são
   SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,
   com tabela `sr-only` para leitor de tela; `MetricCard`/`Change` e `ChartCard` padronizam cartões e
@@ -583,8 +587,8 @@ Estrutura e convenções do scaffold:
   `isControlSectionEnabled` (`navigation/control-sections.ts`, fonte única de qual seção depende de qual
   módulo); `#/controle/financeiro` com o módulo desligado volta ao painel, mas só depois de as configurações
   carregarem. O que o módulo desligado não muda: o pagamento ao fechar a mesa (planejado) vale para todos.
-  Rotas de leitura do Financeiro no servidor ainda não existem; quando surgirem, devem ser barradas por um
-  guard de módulo (403), porque esconder a aba é só interface. Com o módulo desligado, o gráfico "Faturamento
+  Rotas do Financeiro no servidor levam `@RequiresModule('finance')` (`auth/module.guard.ts`, guard global depois
+  do `AuthGuard`; 403 com o módulo desligado), porque esconder a aba é só interface: rota nova do Financeiro deve repetir isso. Com o módulo desligado, o gráfico "Faturamento
   e despesas" do Painel vira só "Faturamento" (dado real, 6 meses).
 - Categorias do cardápio: no atendente e no controle, os pratos ficam recolhidos por
   categoria (`components/CategoryAccordion.tsx`, fechado por padrão, com badge opcional

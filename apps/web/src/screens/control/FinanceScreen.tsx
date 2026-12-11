@@ -1,12 +1,14 @@
-import { formatPriceCents } from '@food-stack/shared';
+import { PAYMENT_METHOD_LABEL, formatPriceCents } from '@food-stack/shared';
 import { BarChart } from '../../components/charts/BarChart';
 import { seriesColor } from '../../components/charts/chart-colors';
 import { DonutChart } from '../../components/charts/DonutChart';
 import { HorizontalBars } from '../../components/charts/HorizontalBars';
 import { LineChart } from '../../components/charts/LineChart';
-import { ChartCard, Legend, SampleDataBadge } from '../../components/ChartCard';
+import { ChartCard, Legend, type DataSource } from '../../components/ChartCard';
 import { Change, MetricCard } from '../../components/MetricCard';
 import { percentChange } from '../../dashboard/metrics';
+import { monthLabel } from '../../finance/period-label';
+import { useFinanceSummary } from '../../finance/use-finance-summary';
 import {
   SAMPLE_COMPARISON_LABEL,
   SAMPLE_PERIOD_LABEL,
@@ -18,7 +20,6 @@ import {
   sampleExpenseCategories,
   sampleIndicators,
   sampleMonthly,
-  samplePaymentMethods,
   samplePlatformFees,
   sampleTransactions,
   type DueBill,
@@ -44,20 +45,25 @@ function Indicator({
   money,
   upIsGood = true,
   detail,
+  source = 'sample',
+  versus = SAMPLE_COMPARISON_LABEL,
 }: {
   label: string;
   money: Money;
   upIsGood?: boolean;
   detail?: string;
+  source?: DataSource;
+  versus?: string;
 }) {
   return (
     <MetricCard
       label={label}
+      source={source}
       value={formatPriceCents(money.current)}
       highlight={
         <Change
           percent={percentChange(money.current, money.previous)}
-          versus={SAMPLE_COMPARISON_LABEL}
+          versus={versus}
           upIsGood={upIsGood}
         />
       }
@@ -93,6 +99,7 @@ function DueList({ title, bills, tone }: { title: string; bills: readonly DueBil
 export function FinanceScreen() {
   const { grossRevenue, platformFees, netRevenue, expenses, estimatedProfit, accountsPayable, accountsReceivable } =
     sampleIndicators;
+  const { state: finance, retry } = useFinanceSummary();
   const cashNet = sum(sampleCashFlow.map((point) => point.inflow - point.outflow));
   const expectedCash = expectedCashCents(sampleCashClose);
   const cashDifference = sampleCashClose.countedCents - expectedCash;
@@ -119,18 +126,34 @@ export function FinanceScreen() {
         <div>
           <h2 className="text-2xl font-bold sm:text-3xl">Financeiro</h2>
           <p className="text-sm text-slate-600">
-            {SAMPLE_PERIOD_LABEL} · comparação {SAMPLE_COMPARISON_LABEL}
+            {finance.status === 'ready'
+              ? `${monthLabel(finance.summary.period.from, finance.summary.timezone)}, até agora · comparação com os mesmos dias do mês anterior`
+              : 'Mês atual até agora'}
           </p>
         </div>
-        <SampleDataBadge />
       </header>
       <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        Esta tela é uma proposta visual. O sistema ainda não registra despesas, contas, formas de pagamento
-        nem caixa, então todos os números abaixo são de exemplo.
+        A receita bruta e as formas de pagamento vêm dos pagamentos registrados ao fechar mesas e comandas.
+        O sistema ainda não registra despesas, contas nem caixa, então os demais números são de exemplo.
       </p>
 
       <section aria-label="Indicadores financeiros" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Indicator label="Receita bruta" money={grossRevenue} />
+        {finance.status === 'ready' ? (
+          <Indicator
+            label="Receita bruta"
+            source="real"
+            money={finance.summary.grossRevenue}
+            versus="vs. mesmos dias do mês anterior"
+            detail="Soma dos pagamentos do mês"
+          />
+        ) : (
+          <MetricCard
+            label="Receita bruta"
+            source="real"
+            value={finance.status === 'loading' ? 'Carregando...' : 'Indisponível'}
+            detail={finance.status === 'error' ? finance.message : undefined}
+          />
+        )}
         <Indicator label="Receita líquida" money={netRevenue} detail="Bruta menos taxas de plataformas e cartão" />
         <Indicator label="Despesas" money={expenses} upIsGood={false} />
         <Indicator label="Lucro estimado" money={estimatedProfit} detail="Receita líquida menos despesas" />
@@ -141,6 +164,7 @@ export function FinanceScreen() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <ChartCard
           className="xl:col-span-2"
+          source="sample"
           title="Fluxo de caixa"
           subtitle="Últimos 14 dias"
           aside={
@@ -165,7 +189,7 @@ export function FinanceScreen() {
           />
         </ChartCard>
 
-        <ChartCard title="Despesas por categoria" subtitle="Estrutura de custos do mês">
+        <ChartCard source="sample" title="Despesas por categoria" subtitle="Estrutura de custos do mês">
           <DonutChart
             slices={sampleExpenseCategories.map((slice) => ({ label: slice.label, cents: slice.cents }))}
             totalLabel="em despesas"
@@ -176,16 +200,41 @@ export function FinanceScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <ChartCard title="Formas de pagamento" subtitle="Receita bruta do mês">
-          <HorizontalBars
-            money
-            bars={samplePaymentMethods.map((method) => ({ label: method.label, value: method.cents }))}
-          />
+        <ChartCard title="Formas de pagamento" subtitle="Receita bruta do mês" source="real">
+          {finance.status === 'loading' && (
+            <p role="status" className="text-sm text-slate-600">
+              Carregando...
+            </p>
+          )}
+          {finance.status === 'error' && (
+            <div role="alert">
+              <p className="text-sm text-red-700">{finance.message}</p>
+              <button
+                type="button"
+                onClick={retry}
+                className="mt-2 min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                Tentar de novo
+              </button>
+            </div>
+          )}
+          {finance.status === 'ready' &&
+            (finance.summary.byMethod.length === 0 ? (
+              <p className="text-sm text-slate-600">Nenhum pagamento registrado neste mês.</p>
+            ) : (
+              <HorizontalBars
+                money
+                bars={finance.summary.byMethod.map((method) => ({
+                  label: PAYMENT_METHOD_LABEL[method.method],
+                  value: method.cents,
+                }))}
+              />
+            ))}
         </ChartCard>
 
         <ChartCard
           className="xl:col-span-2"
-          title="Receitas e despesas"
+          source="sample" title="Receitas e despesas"
           subtitle="Comparação dos últimos 6 meses"
         >
           <Legend
@@ -204,7 +253,7 @@ export function FinanceScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <ChartCard title="Relatório do período" subtitle={`${SAMPLE_PERIOD_LABEL} ${SAMPLE_COMPARISON_LABEL}`}>
+        <ChartCard source="sample" title="Relatório do período" subtitle={`${SAMPLE_PERIOD_LABEL} ${SAMPLE_COMPARISON_LABEL}`}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-96">
               <caption className="sr-only">Comparação de receitas e despesas com o mês anterior</caption>
@@ -236,7 +285,7 @@ export function FinanceScreen() {
           </div>
         </ChartCard>
 
-        <ChartCard title="Taxas de delivery e plataformas" subtitle="Quanto cada canal custou no mês">
+        <ChartCard source="sample" title="Taxas de delivery e plataformas" subtitle="Quanto cada canal custou no mês">
           <div className="overflow-x-auto">
             <table className="w-full min-w-96">
               <caption className="sr-only">Taxas cobradas por plataforma de delivery e por cartão</caption>
@@ -272,7 +321,7 @@ export function FinanceScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <ChartCard className="xl:col-span-2" title="Histórico de transações" subtitle="Movimentações mais recentes">
+        <ChartCard className="xl:col-span-2" source="sample" title="Histórico de transações" subtitle="Movimentações mais recentes">
           <div className="overflow-x-auto">
             <table className="w-full min-w-xl">
               <caption className="sr-only">Histórico de transações financeiras</caption>
@@ -316,7 +365,7 @@ export function FinanceScreen() {
         </ChartCard>
 
         <div className="space-y-5">
-          <ChartCard title="Fechamento de caixa" subtitle="Dinheiro na gaveta, hoje">
+          <ChartCard source="sample" title="Fechamento de caixa" subtitle="Dinheiro na gaveta, hoje">
             <dl className="space-y-2 text-sm">
               {cashRows.map((row) => (
                 <div key={row.label} className="flex items-baseline justify-between gap-3">
@@ -335,7 +384,7 @@ export function FinanceScreen() {
             </dl>
           </ChartCard>
 
-          <ChartCard title="Contas" subtitle="Próximos vencimentos">
+          <ChartCard source="sample" title="Contas" subtitle="Próximos vencimentos">
             <DueList title="A pagar" bills={sampleBillsToPay} tone="text-danger" />
             <DueList title="A receber" bills={sampleBillsToReceive} tone="text-success" />
           </ChartCard>

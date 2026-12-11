@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_TIMEZONE, financeSummarySchema } from './finance';
+
+const summary = {
+  timezone: DEFAULT_TIMEZONE,
+  period: { from: '2026-12-01T03:00:00.000Z', to: '2026-12-11T18:00:00.000Z' },
+  previousPeriod: { from: '2026-11-01T03:00:00.000Z', to: '2026-11-11T18:00:00.000Z' },
+  grossRevenue: { current: 3750, previous: 0 },
+  byMethod: [{ method: 'pix', cents: 1250 }],
+};
+
+describe('financeSummarySchema', () => {
+  it('aceita o resumo do servidor', () => {
+    expect(financeSummarySchema.safeParse(summary).success).toBe(true);
+  });
+
+  it('recusa forma de pagamento desconhecida e valor negativo', () => {
+    expect(financeSummarySchema.safeParse({ ...summary, byMethod: [{ method: 'cheque', cents: 1 }] }).success).toBe(false);
+    expect(financeSummarySchema.safeParse({ ...summary, grossRevenue: { current: -1, previous: 0 } }).success).toBe(false);
+  });
+});
