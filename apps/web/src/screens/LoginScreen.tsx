@@ -57,7 +57,7 @@ export function LoginScreen() {
         <div className="absolute inset-x-12 bottom-36 hidden flex-col gap-2.5 lg:flex">
           <p className="text-lg font-bold text-orange-200">Food Stack</p>
           <p className="max-w-[700px] text-4xl leading-tight font-bold text-stone-50">
-            O salão e a cozinha, no mesmo pulso.
+            Da cozinha à mesa, na sua mão.
           </p>
         </div>
       </div>
