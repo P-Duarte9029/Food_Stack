@@ -573,9 +573,14 @@ Estrutura e convenções do scaffold:
   (`expenses.paidAt`) do mês até agora e compara com os mesmos dias do mês anterior. Lucro estimado = receita
   bruta menos despesas pagas (pode ser negativo; taxas de cartão/plataforma não são modeladas); contas a pagar
   = tudo o que está sem `paidAt`, de qualquer mês, com as vencidas à parte. `percentChange` usa a base em
-  módulo, para o lucro sair do prejuízo contar como melhora. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
+  módulo, para o lucro sair do prejuízo contar como melhora. As séries dos gráficos (`monthly`: 6 meses; `daily`: 14 dias) também vêm do
+  resumo: o servidor agrupa pagamentos (`createdAt`) e despesas pagas (`paidAt`) por mês e por dia em SQL no fuso do
+  restaurante (`AT TIME ZONE`), e preenche com zero o que não teve movimento (`finance/series.ts`). Fluxo de
+  caixa = pagamentos recebidos menos despesas pagas. Com o módulo ligado, o gráfico "Faturamento e despesas" do
+  Painel usa a mesma série (pagamentos recebidos), enquanto o "Faturamento do mês" do Painel segue contando
+  pedidos entregues: definições diferentes, e o gráfico diz qual usa. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
   `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (receita líquida, taxas de
-  plataforma, caixa, transações, contas a receber e as séries de 6 meses e 14 dias) não tem modelagem, então
+  plataforma, caixa, transações e contas a receber) não tem modelagem, então
   vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
   real) e a tela avisa "Dados de exemplo"; o gráfico de despesas do Painel usa a mesma fonte. Gráficos são
   SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,

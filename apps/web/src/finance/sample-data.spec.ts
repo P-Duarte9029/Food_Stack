@@ -5,7 +5,6 @@ import {
   sampleCashClose,
   sampleIndicators,
   samplePlatformFees,
-  sampleMonthly,
   sampleTransactions,
 } from './sample-data';
 
@@ -30,11 +29,6 @@ describe('números de exemplo do financeiro', () => {
     expect(sum(sampleBillsToReceive.map((bill) => bill.cents))).toBe(sampleIndicators.accountsReceivable.current);
   });
 
-  it('o último mês da série é o período atual', () => {
-    const last = sampleMonthly.at(-1);
-    expect(last?.revenue).toBe(sampleIndicators.grossRevenue.current);
-    expect(last?.expenses).toBe(sampleIndicators.expenses.current);
-  });
 
   it('todo valor é um inteiro em centavos', () => {
     const cents = [

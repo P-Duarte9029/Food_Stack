@@ -28,44 +28,6 @@ export interface Slice {
   cents: number;
 }
 
-export interface MonthPoint {
-  label: string;
-  revenue: number;
-  expenses: number;
-}
-
-export const sampleMonthly: readonly MonthPoint[] = [
-  { label: 'jul', revenue: brl(61200), expenses: brl(38900) },
-  { label: 'ago', revenue: brl(66800), expenses: brl(40100) },
-  { label: 'set', revenue: brl(70400), expenses: brl(41300) },
-  { label: 'out', revenue: brl(72900), expenses: brl(42800) },
-  { label: 'nov', revenue: brl(74100), expenses: brl(41800) },
-  { label: 'dez', revenue: brl(84250), expenses: brl(45200) },
-];
-
-export interface CashFlowPoint {
-  label: string;
-  inflow: number;
-  outflow: number;
-}
-
-export const sampleCashFlow: readonly CashFlowPoint[] = [
-  { label: '28/11', inflow: brl(2400), outflow: brl(1200) },
-  { label: '29/11', inflow: brl(2900), outflow: brl(900) },
-  { label: '30/11', inflow: brl(3100), outflow: brl(1600) },
-  { label: '01/12', inflow: brl(2600), outflow: brl(1100) },
-  { label: '02/12', inflow: brl(3300), outflow: brl(1500) },
-  { label: '03/12', inflow: brl(4200), outflow: brl(1300) },
-  { label: '04/12', inflow: brl(4600), outflow: brl(2100) },
-  { label: '05/12', inflow: brl(2500), outflow: brl(1000) },
-  { label: '06/12', inflow: brl(2800), outflow: brl(1400) },
-  { label: '07/12', inflow: brl(3000), outflow: brl(1200) },
-  { label: '08/12', inflow: brl(2700), outflow: brl(1100) },
-  { label: '09/12', inflow: brl(3400), outflow: brl(1500) },
-  { label: '10/12', inflow: brl(4400), outflow: brl(1700) },
-  { label: '11/12', inflow: brl(4800), outflow: brl(2300) },
-];
-
 export interface PlatformFee {
   name: string;
   salesCents: number;

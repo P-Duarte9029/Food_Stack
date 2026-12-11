@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthToDateRanges, zonedStartOfMonth, zonedToday } from './zoned-time';
+import { monthToDateRanges, zonedStartOfDay, zonedStartOfMonth, zonedToday } from './zoned-time';
 
 const SP = 'America/Sao_Paulo';
 
@@ -62,5 +62,15 @@ describe('zonedToday', () => {
 
   it('completa mês e dia com zero', () => {
     expect(zonedToday(new Date('2026-03-05T15:00:00.000Z'), SP)).toBe('2026-03-05');
+  });
+});
+
+describe('zonedStartOfDay', () => {
+  it('a meia-noite do dia em São Paulo é 03:00 em UTC', () => {
+    expect(zonedStartOfDay(2026, 11, 11, SP).toISOString()).toBe('2026-12-11T03:00:00.000Z');
+  });
+
+  it('dia fora do intervalo rola o mês', () => {
+    expect(zonedStartOfDay(2026, 11, -1, 'UTC').toISOString()).toBe('2026-11-29T00:00:00.000Z');
   });
 });

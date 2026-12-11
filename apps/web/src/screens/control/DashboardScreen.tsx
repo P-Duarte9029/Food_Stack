@@ -4,7 +4,7 @@ import { BarChart } from '../../components/charts/BarChart';
 import { seriesColor } from '../../components/charts/chart-colors';
 import { DonutChart } from '../../components/charts/DonutChart';
 import { HorizontalBars } from '../../components/charts/HorizontalBars';
-import { ChartCard, Legend, SampleDataBadge } from '../../components/ChartCard';
+import { ChartCard, Legend } from '../../components/ChartCard';
 import { Change, MetricCard } from '../../components/MetricCard';
 import { useAuth } from '../../auth/auth-store';
 import {
@@ -23,7 +23,8 @@ import {
   yesterdayRange,
   type Granularity,
 } from '../../dashboard/metrics';
-import { sampleMonthly } from '../../finance/sample-data';
+import { monthShortLabel } from '../../finance/period-label';
+import { useFinanceSummary } from '../../finance/use-finance-summary';
 import { useOrders } from '../../orders/orders-store';
 import { useMenu, useModules, useTablesCount } from '../../restaurant/restaurant-store';
 import { useTableSessions } from '../../table-sessions/table-sessions-store';
@@ -44,6 +45,59 @@ const countLabel = (count: number, one: string, many: string): string =>
   `${count} ${count === 1 ? one : many}`;
 
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
+
+/**
+ * Com o Financeiro ligado: faturamento (pagamentos recebidos) e despesas (contas pagas) dos últimos 6 meses.
+ * Vem do servidor, que corta os meses no fuso do restaurante. Difere do "Faturamento do mês" do painel, que
+ * conta pedidos entregues.
+ */
+function RevenueAndExpensesChart() {
+  const { state, retry } = useFinanceSummary();
+  return (
+    <ChartCard
+      title="Faturamento e despesas"
+      subtitle="Últimos 6 meses, pagamentos recebidos e contas pagas"
+      source="real"
+    >
+      {state.status === 'loading' && (
+        <p role="status" className="text-sm text-slate-600">
+          Carregando...
+        </p>
+      )}
+      {state.status === 'error' && (
+        <div role="alert">
+          <p className="text-sm text-red-700">{state.message}</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="mt-2 min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Tentar de novo
+          </button>
+        </div>
+      )}
+      {state.status === 'ready' && (
+        <>
+          <Legend
+            items={[
+              { name: 'Faturamento', swatch: seriesColor(0).swatch },
+              { name: 'Despesas', swatch: seriesColor(2).swatch },
+            ]}
+          />
+          <BarChart
+            groups={state.summary.monthly.map((point) => ({
+              label: monthShortLabel(point.month),
+              values: [point.revenueCents, point.expensesCents],
+            }))}
+            seriesNames={['Faturamento', 'Despesas']}
+            ariaLabel="Faturamento e despesas dos últimos seis meses"
+            colorIndexes={[0, 2]}
+          />
+        </>
+      )}
+    </ChartCard>
+  );
+}
 
 export function DashboardScreen() {
   const { user } = useAuth();
@@ -237,24 +291,7 @@ export function DashboardScreen() {
         </ChartCard>
 
         {finance ? (
-          <ChartCard
-            title="Faturamento e despesas"
-            subtitle="Últimos 6 meses"
-            aside={<SampleDataBadge />}
-          >
-            <Legend
-              items={[
-                { name: 'Faturamento', swatch: seriesColor(0).swatch },
-                { name: 'Despesas', swatch: seriesColor(2).swatch },
-              ]}
-            />
-            <BarChart
-              groups={sampleMonthly.map((point) => ({ label: point.label, values: [point.revenue, point.expenses] }))}
-              seriesNames={['Faturamento', 'Despesas']}
-              ariaLabel="Faturamento e despesas dos últimos seis meses, dados de exemplo"
-              colorIndexes={[0, 2]}
-            />
-          </ChartCard>
+          <RevenueAndExpensesChart />
         ) : (
           <ChartCard title="Faturamento" subtitle="Últimos 6 meses, pedidos entregues">
             <BarChart
