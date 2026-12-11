@@ -27,3 +27,11 @@ export const screenFromHash = (hash: string): Screen => {
   if (hash.startsWith('#/plataforma')) return 'plataforma';
   return 'atendente';
 };
+
+const SCREEN_ROOTS = ['#/atendente', '#/cozinha', '#/controle', '#/plataforma'];
+const HOME_PATHS = ['/', '/index.html'];
+
+/** A URL existe no app: caminho raiz e hash vazio ou uma das telas (com ou sem subrota). */
+export const isKnownRoute = (pathname: string, hash: string): boolean =>
+  HOME_PATHS.includes(pathname) &&
+  (['', '#', '#/'].includes(hash) || SCREEN_ROOTS.some((root) => hash === root || hash.startsWith(`${root}/`)));
