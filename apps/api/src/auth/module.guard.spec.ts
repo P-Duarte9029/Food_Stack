@@ -40,9 +40,10 @@ describe('ModuleGuard', () => {
     expect(findUnique.mock.calls[0]?.[0].where).toEqual({ id: 'r1' });
   });
 
-  it('com o módulo desligado, 403', async () => {
+  it('com o módulo desligado, 403 dizendo que não está configurado', async () => {
     const { guard } = guardWith('finance', { financeEnabled: false });
     await expect(guard.canActivate(contextOf(user))).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guard.canActivate(contextOf(user))).rejects.toThrow('Este módulo não está configurado no seu restaurante');
   });
 
   it('restaurante inexistente ou sem usuário, 403', async () => {
