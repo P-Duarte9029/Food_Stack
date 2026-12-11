@@ -39,6 +39,11 @@ function setup(prisma: Record<string, unknown>) {
 }
 
 describe('toOrder', () => {
+  it('expõe a sessão da mesa quando há, e omite quando o pedido é de balcão ou antigo', () => {
+    expect(toOrder({ ...record('placed'), tableSessionId: 'session-9' }).tableSessionId).toBe('session-9');
+    expect(toOrder({ ...record('placed'), tableSessionId: null })).not.toHaveProperty('tableSessionId');
+  });
+
   it('converte o registro para o contrato compartilhado', () => {
     expect(toOrder(record('placed'))).toEqual({
       id: 'order-1',
@@ -48,6 +53,7 @@ describe('toOrder', () => {
       customerName: null,
       createdById: null,
       createdByName: null,
+      advancedById: null,
       advancedByName: null,
       payments: [],
       paymentScope: null,
@@ -90,6 +96,8 @@ describe('toOrder (atendente)', () => {
 
   it('expõe quem avançou o status; pedidos antigos ficam sem nome', () => {
     expect(toOrder({ ...record('ready'), advancedBy: { name: 'Bia' } }).advancedByName).toBe('Bia');
+    expect(toOrder({ ...record('ready'), advancedById: 'cook-1' }).advancedById).toBe('cook-1');
+    expect(toOrder(record('placed')).advancedById).toBeNull();
     expect(toOrder(record('placed')).advancedByName).toBeNull();
   });
 });

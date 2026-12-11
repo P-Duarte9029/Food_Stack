@@ -29,6 +29,8 @@ export interface OrderRecord {
   status: OrderStatus;
   createdAt: Date;
   createdById?: string | null;
+  advancedById?: string | null;
+  tableSessionId?: string | null;
   notes?: string | null;
   createdBy?: { name: string } | null;
   advancedBy?: { name: string } | null;
@@ -64,7 +66,9 @@ export const toOrder = (record: OrderRecord): Order => ({
     record.check?.name ?? record.tableSession?.customerName ?? record.counterName ?? null,
   createdById: record.createdById ?? null,
   createdByName: record.createdBy?.name ?? null,
+  advancedById: record.advancedById ?? null,
   advancedByName: record.advancedBy?.name ?? null,
+  ...(record.tableSessionId ? { tableSessionId: record.tableSessionId } : {}),
   ...orderPayments(record.checkId, record.tableSession?.payments ?? []),
   notes: record.notes ?? null,
   items: record.items.map(

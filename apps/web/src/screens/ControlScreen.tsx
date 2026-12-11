@@ -8,7 +8,7 @@ import { FinanceScreen } from './control/FinanceScreen';
 import { HistoryScreen } from './control/HistoryScreen';
 import { MenuScreen } from './control/MenuScreen';
 import { TablesScreen } from './control/TablesScreen';
-import { TeamSection } from './TeamSection';
+import { TeamScreen } from './team/TeamScreen';
 
 const subscribe = (listener: () => void): (() => void) => {
   window.addEventListener('hashchange', listener);
@@ -36,11 +36,7 @@ export function ControlScreen() {
       {section === 'cardapio' && <MenuScreen />}
       {section === 'adicionais' && <AddonsSection />}
       {section === 'mesas' && <TablesScreen />}
-      {section === 'equipe' && (
-        <div className="p-4 lg:p-0">
-          <TeamSection />
-        </div>
-      )}
+      {section === 'equipe' && <TeamScreen />}
       {section === 'historico' && <HistoryScreen />}
     </>
   );

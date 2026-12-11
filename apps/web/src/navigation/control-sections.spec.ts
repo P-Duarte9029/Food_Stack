@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { controlSectionFromHash, controlSectionModule, isControlSectionEnabled } from './control-sections';
+import {
+  controlSectionFromHash,
+  controlSectionModule,
+  isControlSectionEnabled,
+  teamTabFromHash,
+} from './control-sections';
+
+describe('teamTabFromHash', () => {
+  it('a aba de performance tem rota própria; o resto da equipe é a lista de membros', () => {
+    expect(teamTabFromHash('#/controle/equipe/performance')).toBe('performance');
+    expect(teamTabFromHash('#/controle/equipe')).toBe('membros');
+    expect(teamTabFromHash('#/controle/equipe/outra')).toBe('membros');
+  });
+
+  it('a performance continua sendo a seção equipe do menu', () => {
+    expect(controlSectionFromHash('#/controle/equipe/performance')).toBe('equipe');
+  });
+});
 
 describe('controlSectionFromHash', () => {
   it('resolve cada seção do controle', () => {

@@ -37,6 +37,7 @@ const order = (
   customerName: extra.customerName ?? null,
   createdById: null,
   createdByName: null,
+  advancedById: null,
   advancedByName: null,
   payments: [],
   paymentScope: null,
