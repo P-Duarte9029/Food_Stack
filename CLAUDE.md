@@ -578,9 +578,13 @@ Estrutura e convenções do scaffold:
   restaurante (`AT TIME ZONE`), e preenche com zero o que não teve movimento (`finance/series.ts`). Fluxo de
   caixa = pagamentos recebidos menos despesas pagas. Com o módulo ligado, o gráfico "Faturamento e despesas" do
   Painel usa a mesma série (pagamentos recebidos), enquanto o "Faturamento do mês" do Painel segue contando
-  pedidos entregues: definições diferentes, e o gráfico diz qual usa. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
+  pedidos entregues: definições diferentes, e o gráfico diz qual usa. O histórico de transações vem de `GET /finance/transactions` (`FINANCE_TRANSACTIONS_LIMIT` = 30): une
+  pagamentos recebidos (entrada, com mesa, nome da comanda e forma) e despesas pagas (saída, com categoria e sem
+  forma, porque o sistema não registra como a despesa foi paga), da mais recente para a mais antiga; contas em
+  aberto não entram. A hora aparece no relógio do restaurante (`momentLabel`). `finance/use-live-resource.ts`
+  é o hook único das rotas do Financeiro (recarrega a cada `tableSessionsChanged` e `expensesChanged`). Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
   `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (receita líquida, taxas de
-  plataforma, caixa, transações e contas a receber) não tem modelagem, então
+  plataforma, caixa e contas a receber) não tem modelagem, então
   vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
   real) e a tela avisa "Dados de exemplo"; o gráfico de despesas do Painel usa a mesma fonte. Gráficos são
   SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,

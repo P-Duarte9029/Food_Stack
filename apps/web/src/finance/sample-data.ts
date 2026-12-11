@@ -42,30 +42,6 @@ export const samplePlatformFees: readonly PlatformFee[] = [
   { name: 'Cartão (crédito e débito)', salesCents: brl(42400), rate: '3%', feeCents: brl(1285) },
 ];
 
-export type TransactionStatus = 'Recebido' | 'Pago' | 'Pendente';
-
-export interface Transaction {
-  id: string;
-  when: string;
-  description: string;
-  category: string;
-  method: string;
-  /** Positivo é entrada, negativo é saída. */
-  cents: number;
-  status: TransactionStatus;
-}
-
-export const sampleTransactions: readonly Transaction[] = [
-  { id: 't1', when: '11/12 · 21:40', description: 'Fechamento da mesa 4', category: 'Vendas', method: 'Pix', cents: brl(236), status: 'Recebido' },
-  { id: 't2', when: '11/12 · 20:55', description: 'Pedido de balcão', category: 'Vendas', method: 'Cartão de crédito', cents: brl(87.9), status: 'Recebido' },
-  { id: 't3', when: '11/12 · 18:10', description: 'Hortifruti Sol', category: 'Insumos', method: 'Pix', cents: -brl(2840), status: 'Pago' },
-  { id: 't4', when: '11/12 · 14:32', description: 'Repasse iFood', category: 'Plataformas', method: 'Transferência', cents: brl(1900), status: 'Pendente' },
-  { id: 't5', when: '10/12 · 22:05', description: 'Fechamento da mesa 9', category: 'Vendas', method: 'Dinheiro', cents: brl(142.5), status: 'Recebido' },
-  { id: 't6', when: '10/12 · 16:20', description: 'Conta de energia', category: 'Aluguel e contas', method: 'Boleto', cents: -brl(1180), status: 'Pendente' },
-  { id: 't7', when: '10/12 · 12:48', description: 'Fechamento da mesa 2', category: 'Vendas', method: 'Cartão de débito', cents: brl(198), status: 'Recebido' },
-  { id: 't8', when: '09/12 · 09:15', description: 'Anúncios online', category: 'Marketing', method: 'Cartão de crédito', cents: -brl(450), status: 'Pago' },
-];
-
 export interface DueBill {
   id: string;
   name: string;

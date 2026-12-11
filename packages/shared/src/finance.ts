@@ -64,3 +64,29 @@ export const financeSummarySchema = z.object({
     .default({ totalCents: 0, count: 0, overdueCents: 0, overdueCount: 0 }),
 });
 export type FinanceSummary = z.infer<typeof financeSummarySchema>;
+
+/** Quantas movimentações o histórico do Financeiro traz. */
+export const FINANCE_TRANSACTIONS_LIMIT = 30;
+
+/**
+ * Movimentações de dinheiro, da mais recente para a mais antiga: pagamentos recebidos ao fechar mesas e comandas
+ * (`in`) e despesas pagas (`out`). Contas em aberto não entram: ainda não aconteceram.
+ */
+export const financeTransactionsSchema = z.object({
+  // Fuso do restaurante, para mostrar a hora da movimentação no relógio dele.
+  timezone: z.string().min(1),
+  items: z.array(
+    z.object({
+      id: z.string().min(1),
+      at: z.string().datetime(),
+      kind: z.enum(['in', 'out']),
+      description: z.string().min(1),
+      // Categoria da despesa; nulo nas entradas (vendas).
+      category: expenseCategorySchema.nullable(),
+      // Como o cliente pagou; nulo nas saídas (o sistema não registra como a despesa foi paga).
+      method: paymentMethodSchema.nullable(),
+      amountCents: z.number().int().positive(),
+    }),
+  ),
+});
+export type FinanceTransactions = z.infer<typeof financeTransactionsSchema>;

@@ -211,3 +211,118 @@ describe('FinanceService.summary', () => {
   });
 });
 
+
+describe('FinanceService.transactions', () => {
+  const at = (iso: string) => new Date(iso);
+  const payment = (id: string, iso: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    createdAt: at(iso),
+    method: 'pix',
+    amountCents: 2360,
+    checkId: null,
+    tableSession: { table: 4, customerName: 'Ana' },
+    ...extra,
+  });
+  const expense = (id: string, iso: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    paidAt: at(iso),
+    description: 'Hortifruti Sol',
+    category: 'supplies',
+    amountCents: 284000,
+    ...extra,
+  });
+
+  const build = (payments: unknown[], expenses: unknown[], checks: { id: string; name: string }[] = []) => {
+    const paymentFindMany = vi.fn().mockResolvedValue(payments);
+    const expenseFindMany = vi.fn().mockResolvedValue(expenses);
+    const checkFindMany = vi.fn().mockResolvedValue(checks);
+    const prisma = {
+      restaurant: { findUniqueOrThrow: vi.fn().mockResolvedValue({ timezone: 'America/Sao_Paulo' }) },
+      payment: { findMany: paymentFindMany },
+      expense: { findMany: expenseFindMany },
+      guestCheck: { findMany: checkFindMany },
+    } as unknown as PrismaService;
+    return { service: new FinanceService(prisma), paymentFindMany, expenseFindMany, checkFindMany };
+  };
+
+  it('junta entradas e saídas da mais recente para a mais antiga', async () => {
+    const { service } = build(
+      [payment('p1', '2026-12-11T21:40:00.000Z'), payment('p2', '2026-12-10T12:00:00.000Z')],
+      [expense('e1', '2026-12-11T18:10:00.000Z')],
+    );
+    const { items, timezone } = await service.transactions(DEFAULT_RESTAURANT_ID);
+    expect(timezone).toBe('America/Sao_Paulo');
+    expect(items.map((item) => [item.id, item.kind])).toEqual([
+      ['p1', 'in'],
+      ['e1', 'out'],
+      ['p2', 'in'],
+    ]);
+    expect(items[0]?.at).toBe('2026-12-11T21:40:00.000Z');
+  });
+
+  it('entrada mostra mesa e cliente, com a forma e sem categoria', async () => {
+    const { items } = await build([payment('p1', '2026-12-11T21:40:00.000Z')], []).service.transactions(
+      DEFAULT_RESTAURANT_ID,
+    );
+    expect(items[0]).toMatchObject({
+      description: 'Mesa 4 · Ana',
+      method: 'pix',
+      category: null,
+      amountCents: 2360,
+    });
+  });
+
+  it('pagamento de comanda mostra o nome da comanda no lugar do cliente da mesa', async () => {
+    const { service, checkFindMany } = build(
+      [payment('p1', '2026-12-11T21:40:00.000Z', { checkId: 'c1' })],
+      [],
+      [{ id: 'c1', name: 'Beto' }],
+    );
+    const { items } = await service.transactions(DEFAULT_RESTAURANT_ID);
+    expect(items[0]?.description).toBe('Mesa 4 · Beto');
+    expect(checkFindMany.mock.calls[0]?.[0].where).toEqual({
+      id: { in: ['c1'] },
+      tableSession: { restaurantId: DEFAULT_RESTAURANT_ID },
+    });
+  });
+
+  it('sem pagamento de comanda, não consulta comandas', async () => {
+    const { service, checkFindMany } = build([payment('p1', '2026-12-11T21:40:00.000Z')], []);
+    await service.transactions(DEFAULT_RESTAURANT_ID);
+    expect(checkFindMany).not.toHaveBeenCalled();
+  });
+
+  it('saída mostra a descrição e a categoria, sem forma', async () => {
+    const { items } = await build([], [expense('e1', '2026-12-11T18:10:00.000Z')]).service.transactions(
+      DEFAULT_RESTAURANT_ID,
+    );
+    expect(items[0]).toMatchObject({
+      kind: 'out',
+      description: 'Hortifruti Sol',
+      category: 'supplies',
+      method: null,
+      amountCents: 284000,
+    });
+  });
+
+  it('só do restaurante do usuário e só despesas já pagas', async () => {
+    const { service, paymentFindMany, expenseFindMany } = build([], []);
+    await service.transactions(DEFAULT_RESTAURANT_ID);
+    expect(paymentFindMany.mock.calls[0]?.[0].where).toEqual({ restaurantId: DEFAULT_RESTAURANT_ID });
+    expect(expenseFindMany.mock.calls[0]?.[0].where).toEqual({
+      restaurantId: DEFAULT_RESTAURANT_ID,
+      paidAt: { not: null },
+    });
+  });
+
+  it('corta a união no limite', async () => {
+    const many = Array.from({ length: 30 }, (_, index) =>
+      payment(`p${index}`, `2026-12-10T${String(index % 24).padStart(2, '0')}:00:00.000Z`),
+    );
+    const { items } = await build(many, [expense('e1', '2026-12-11T18:10:00.000Z')]).service.transactions(
+      DEFAULT_RESTAURANT_ID,
+    );
+    expect(items).toHaveLength(30);
+    expect(items[0]?.id).toBe('e1');
+  });
+});

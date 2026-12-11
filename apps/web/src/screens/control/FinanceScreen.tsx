@@ -15,7 +15,8 @@ import { Change, MetricCard } from '../../components/MetricCard';
 import { percentChange } from '../../dashboard/metrics';
 import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
 import { useExpenses } from '../../expenses/expenses-store';
-import { dayShortLabel, monthLabel, monthShortLabel } from '../../finance/period-label';
+import { dayShortLabel, momentLabel, monthLabel, monthShortLabel } from '../../finance/period-label';
+import { useFinanceTransactions } from '../../finance/use-finance-transactions';
 import { useFinanceSummary, type FinanceSummaryState } from '../../finance/use-finance-summary';
 import {
   SAMPLE_COMPARISON_LABEL,
@@ -24,16 +25,13 @@ import {
   sampleCashClose,
   sampleIndicators,
   samplePlatformFees,
-  sampleTransactions,
   type DueBill,
   type Money,
-  type TransactionStatus,
 } from '../../finance/sample-data';
 
-const STATUS_CLASSES: Record<TransactionStatus, string> = {
-  Recebido: 'bg-success-soft text-success-strong',
-  Pago: 'bg-slate-200 text-slate-800',
-  Pendente: 'bg-amber-100 text-amber-900',
+const TRANSACTION_STATUS: Record<'in' | 'out', { label: string; classes: string }> = {
+  in: { label: 'Recebido', classes: 'bg-success-soft text-success-strong' },
+  out: { label: 'Pago', classes: 'bg-slate-200 text-slate-800' },
 };
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
@@ -186,6 +184,7 @@ function LiveIndicator({
 export function FinanceScreen() {
   const { netRevenue, platformFees, accountsReceivable } = sampleIndicators;
   const { state: finance, retry } = useFinanceSummary();
+  const { state: transactions, retry: retryTransactions } = useFinanceTransactions();
   const cashNet =
     finance.status === 'ready'
       ? sum(finance.summary.daily.map((point) => point.inflowCents - point.outflowCents))
@@ -478,47 +477,81 @@ export function FinanceScreen() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <ChartCard className="xl:col-span-2" source="sample" title="Histórico de transações" subtitle="Movimentações mais recentes">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-xl">
-              <caption className="sr-only">Histórico de transações financeiras</caption>
-              <thead className="border-b border-slate-200">
-                <tr>
-                  <th scope="col" className={th}>Quando</th>
-                  <th scope="col" className={th}>Descrição</th>
-                  <th scope="col" className={th}>Forma</th>
-                  <th scope="col" className={th}>Situação</th>
-                  <th scope="col" className={`${th} text-right`}>Valor</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {sampleTransactions.map((transaction) => (
-                  <tr key={transaction.id}>
-                    <td className={`${td} whitespace-nowrap text-slate-600`}>{transaction.when}</td>
-                    <th scope="row" className={`${td} text-left font-medium`}>
-                      {transaction.description}
-                      <span className="block text-xs font-normal text-slate-600">{transaction.category}</span>
-                    </th>
-                    <td className={td}>{transaction.method}</td>
-                    <td className={td}>
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASSES[transaction.status]}`}
-                      >
-                        {transaction.status}
-                      </span>
-                    </td>
-                    <td
-                      className={`${td} text-right font-semibold tabular-nums ${
-                        transaction.cents > 0 ? 'text-success' : 'text-slate-900'
-                      }`}
-                    >
-                      {signed(transaction.cents)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <ChartCard
+          className="xl:col-span-2"
+          source="real"
+          title="Histórico de transações"
+          subtitle="Pagamentos recebidos e despesas pagas, mais recentes primeiro"
+        >
+          {transactions.status === 'loading' && (
+            <p role="status" className="text-sm text-slate-600">
+              Carregando...
+            </p>
+          )}
+          {transactions.status === 'error' && (
+            <div role="alert">
+              <p className="text-sm text-red-700">{transactions.message}</p>
+              <button
+                type="button"
+                onClick={retryTransactions}
+                className="mt-2 min-h-11 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                Tentar de novo
+              </button>
+            </div>
+          )}
+          {transactions.status === 'ready' &&
+            (transactions.data.items.length === 0 ? (
+              <p className="text-sm text-slate-600">Nenhuma movimentação ainda.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-xl">
+                  <caption className="sr-only">Histórico de transações financeiras</caption>
+                  <thead className="border-b border-slate-200">
+                    <tr>
+                      <th scope="col" className={th}>Quando</th>
+                      <th scope="col" className={th}>Descrição</th>
+                      <th scope="col" className={th}>Forma</th>
+                      <th scope="col" className={th}>Situação</th>
+                      <th scope="col" className={`${th} text-right`}>Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {transactions.data.items.map((item) => {
+                      const status = TRANSACTION_STATUS[item.kind];
+                      return (
+                        <tr key={item.id}>
+                          <td className={`${td} whitespace-nowrap text-slate-600`}>
+                            {momentLabel(item.at, transactions.data.timezone)}
+                          </td>
+                          <th scope="row" className={`${td} text-left font-medium`}>
+                            {item.description}
+                            <span className="block text-xs font-normal text-slate-600">
+                              {item.category ? EXPENSE_CATEGORY_LABEL[item.category] : 'Vendas'}
+                            </span>
+                          </th>
+                          <td className={td}>{item.method ? PAYMENT_METHOD_LABEL[item.method] : '—'}</td>
+                          <td className={td}>
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${status.classes}`}
+                            >
+                              {status.label}
+                            </span>
+                          </td>
+                          <td
+                            className={`${td} text-right font-semibold tabular-nums ${
+                              item.kind === 'in' ? 'text-success' : 'text-slate-900'
+                            }`}
+                          >
+                            {signed(item.kind === 'in' ? item.amountCents : -item.amountCents)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ))}
         </ChartCard>
 
         <div className="space-y-5">
