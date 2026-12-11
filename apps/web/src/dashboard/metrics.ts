@@ -117,9 +117,12 @@ export const summarize = (delivered: readonly Order[]): PeriodSummary => {
   };
 };
 
-/** Variação percentual com uma casa; nulo quando não há base de comparação. */
+/**
+ * Variação percentual com uma casa; nulo quando não há base de comparação. A base entra em módulo: sair de
+ * um prejuízo de 50 para um lucro de 100 é uma melhora (+300%), não uma queda.
+ */
 export const percentChange = (current: number, previous: number): number | null =>
-  previous === 0 ? null : Math.round(((current - previous) / previous) * 1000) / 10;
+  previous === 0 ? null : Math.round(((current - previous) / Math.abs(previous)) * 1000) / 10;
 
 export interface OpenOrdersSummary {
   total: number;

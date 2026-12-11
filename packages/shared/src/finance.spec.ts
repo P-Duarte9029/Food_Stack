@@ -18,4 +18,24 @@ describe('financeSummarySchema', () => {
     expect(financeSummarySchema.safeParse({ ...summary, byMethod: [{ method: 'cheque', cents: 1 }] }).success).toBe(false);
     expect(financeSummarySchema.safeParse({ ...summary, grossRevenue: { current: -1, previous: 0 } }).success).toBe(false);
   });
+
+  it('resposta de servidor antigo, sem despesas, vale como zero', () => {
+    const parsed = financeSummarySchema.parse(summary);
+    expect(parsed.expenses).toEqual({ current: 0, previous: 0 });
+    expect(parsed.profit).toEqual({ current: 0, previous: 0 });
+    expect(parsed.expensesByCategory).toEqual([]);
+    expect(parsed.payable).toEqual({ totalCents: 0, count: 0, overdueCents: 0, overdueCount: 0 });
+  });
+
+  it('o lucro pode ser negativo, a despesa não', () => {
+    expect(financeSummarySchema.safeParse({ ...summary, profit: { current: -500, previous: 0 } }).success).toBe(true);
+    expect(financeSummarySchema.safeParse({ ...summary, expenses: { current: -1, previous: 0 } }).success).toBe(false);
+  });
+
+  it('recusa categoria de despesa desconhecida', () => {
+    expect(
+      financeSummarySchema.safeParse({ ...summary, expensesByCategory: [{ category: 'lazer', cents: 1 }] }).success,
+    ).toBe(false);
+  });
 });
+

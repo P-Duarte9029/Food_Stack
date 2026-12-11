@@ -11,7 +11,6 @@ export interface Money {
   previous: number;
 }
 
-export const SAMPLE_PERIOD_LABEL = 'Dezembro de 2026';
 export const SAMPLE_COMPARISON_LABEL = 'vs. novembro';
 
 export const sampleIndicators = {
@@ -28,22 +27,6 @@ export interface Slice {
   label: string;
   cents: number;
 }
-
-export const sampleExpenseCategories: readonly Slice[] = [
-  { label: 'Insumos', cents: brl(26450) },
-  { label: 'Pessoal', cents: brl(9850) },
-  { label: 'Aluguel e contas', cents: brl(3450) },
-  { label: 'Marketing', cents: brl(2150) },
-  { label: 'Outros', cents: brl(3300) },
-];
-
-export const samplePaymentMethods: readonly Slice[] = [
-  { label: 'Pix', cents: brl(31200) },
-  { label: 'Cartão de crédito', cents: brl(27800) },
-  { label: 'Cartão de débito', cents: brl(14600) },
-  { label: 'Dinheiro', cents: brl(8350) },
-  { label: 'Vale-refeição', cents: brl(2300) },
-];
 
 export interface MonthPoint {
   label: string;
@@ -127,13 +110,6 @@ export interface DueBill {
   dueOn: string;
   cents: number;
 }
-
-export const sampleBillsToPay: readonly DueBill[] = [
-  { id: 'p1', name: 'Hortifruti Sol', dueOn: '12/12', cents: brl(2840) },
-  { id: 'p2', name: 'Aluguel do salão', dueOn: '15/12', cents: brl(3450) },
-  { id: 'p3', name: 'Conta de energia', dueOn: '18/12', cents: brl(1180) },
-  { id: 'p4', name: 'Folha de pagamento', dueOn: '20/12', cents: brl(4870) },
-];
 
 export const sampleBillsToReceive: readonly DueBill[] = [
   { id: 'r1', name: 'Cartão de crédito a liquidar', dueOn: '14/12', cents: brl(4990) },

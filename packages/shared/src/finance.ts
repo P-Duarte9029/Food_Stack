@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { expenseCategorySchema } from './expense';
 import { paymentMethodSchema } from './payment';
 
 /** Fuso em que o restaurante corta os dias e os meses. Cada restaurante guarda o seu; este é o padrão. */
@@ -11,9 +12,12 @@ const moneyComparisonSchema = z.object({
   previous: z.number().int().nonnegative(),
 });
 
+const signedComparisonSchema = z.object({ current: z.number().int(), previous: z.number().int() });
+
 /**
- * Resumo da receita do Financeiro, calculado pelo servidor a partir dos pagamentos registrados.
- * O período é o mês corrente até agora, comparado com os mesmos dias corridos do mês anterior.
+ * Resumo do Financeiro, calculado pelo servidor: receita pelos pagamentos recebidos e despesas pelas contas
+ * pagas, ambas pela data em que o dinheiro se moveu. O período é o mês corrente até agora, comparado com os
+ * mesmos dias corridos do mês anterior. Os campos de despesa têm padrão para tolerar servidor antigo.
  */
 export const financeSummarySchema = z.object({
   timezone: z.string().min(1),
@@ -22,5 +26,21 @@ export const financeSummarySchema = z.object({
   grossRevenue: moneyComparisonSchema,
   // Receita do período corrente por forma de pagamento; só as formas que tiveram pagamento.
   byMethod: z.array(z.object({ method: paymentMethodSchema, cents: z.number().int().positive() })),
+  // Despesas pagas no período, e o que sobra da receita bruta depois delas (pode ser negativo).
+  expenses: moneyComparisonSchema.default({ current: 0, previous: 0 }),
+  profit: signedComparisonSchema.default({ current: 0, previous: 0 }),
+  // Despesas pagas no período corrente por categoria; só as que tiveram gasto.
+  expensesByCategory: z
+    .array(z.object({ category: expenseCategorySchema, cents: z.number().int().positive() }))
+    .default([]),
+  // Contas ainda não pagas, de qualquer mês; as vencidas já estão incluídas no total.
+  payable: z
+    .object({
+      totalCents: z.number().int().nonnegative(),
+      count: z.number().int().nonnegative(),
+      overdueCents: z.number().int().nonnegative(),
+      overdueCount: z.number().int().nonnegative(),
+    })
+    .default({ totalCents: 0, count: 0, overdueCents: 0, overdueCount: 0 }),
 });
 export type FinanceSummary = z.infer<typeof financeSummarySchema>;
