@@ -531,6 +531,12 @@ Estrutura e convenções do scaffold:
   e reaproveita `UsersService`, com as mesmas regras (e-mail único, último gerente ativo,
   inclusive ao rebaixar). A edição é só do super admin; o gerente não edita perfis. O
   front reaproveita `TeamSection` (`basePath`) no botão "Equipe" de cada restaurante.
+- Tela de login (`screens/LoginScreen.tsx`, desenho do Figma "Login"): no desktop (`lg`) são duas colunas, foto à
+  esquerda (5/9) com degradê e a frase da marca, e o cartão do formulário à direita; no celular a foto fica no topo
+  e o formulário embaixo, sem cartão. A foto é `apps/web/src/images/login-hero.<extensão>` (carregada por
+  `import.meta.glob`; sem o arquivo o painel fica só no fundo escuro). Os neutros quentes do Figma são tokens
+  `canvas`, `surface`, `line`, `muted` e a sombra `raised` em `@theme`; só o login os usa, o resto do app segue em slate.
+  O botão continua em pílula de 48 px (padrão do projeto) e a fonte é a do app.
 - Uso offline: `remote-store` guarda o último cardápio, mesas e pedidos por
   usuário (limpo no logout) e a identidade da sessão fica em cache para o app
   abrir sem rede; o service worker (vite-plugin-pwa) cuida da casca do app e

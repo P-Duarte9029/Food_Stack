@@ -14,6 +14,13 @@
   --color-success-faint: var(--color-teal-50);
   --color-warning: var(--color-amber-500);
   --color-danger: var(--color-red-600);
+
+  /* Neutros quentes da tela de login (Figma). O resto do app segue em slate. */
+  --color-canvas: #f7f3ee;
+  --color-surface: #fffbf8;
+  --color-line: #e8dfd3;
+  --color-muted: #6b5e52;
+  --shadow-raised: 0 4px 10px #1c191714, 0 18px 40px -8px #1c191729;
 }
 
 /* Superfície de card: o mesmo raio, borda e sombra em todas as telas. */
