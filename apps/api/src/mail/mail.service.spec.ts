@@ -19,8 +19,11 @@ describe('MailService', () => {
   });
 
   it('erro do provedor vira exceção', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }));
-    await expect(new MailService({ apiKey: 're_chave', from: 'x@y.co', production: true }).send(message)).rejects.toThrow('403');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 403, text: async () => '{"message":"domínio não verificado"}' }),
+    );
+    await expect(new MailService({ apiKey: 're_chave', from: 'x@y.co', production: true }).send(message)).rejects.toThrow(/403.*domínio não verificado/);
   });
 
   it('sem chave não chama a rede', async () => {

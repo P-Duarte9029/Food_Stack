@@ -51,6 +51,9 @@ export class MailService {
         html: message.html,
       }),
     });
-    if (!response.ok) throw new Error(`Resend respondeu ${response.status}`);
+    if (!response.ok) {
+      const detail = (await response.text().catch(() => '')).slice(0, 300);
+      throw new Error(`Resend respondeu ${response.status}${detail ? `: ${detail}` : ''}`);
+    }
   }
 }
