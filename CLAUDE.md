@@ -737,6 +737,15 @@ Estrutura e convenções do scaffold:
   o do fuso do navegador. O filtro é no cliente, sobre os pedidos que o `orders-store` já tem
   (`GET /orders` devolve todos); a lógica pura está em `orders/history-period.ts`. Além das datas, há faixa de horário (`Das`/`Até às`, inputs `time`, inclusiva, vale em todos os dias do período, hora local; início depois do fim atravessa a meia-noite, ex.: 22:00 às 02:00, por horário do dia, não por turno; `Limpar filtros` zera datas e horários). Se o volume
   crescer, o próximo passo é filtrar no servidor.
+- Performance da equipe (gerente, `#/controle/equipe/performance`): a seção Equipe tem duas abas (`TeamScreen`: "Equipe",
+  a lista de membros, e "Performance"; `teamTabFromHash`). O ranking é calculado no cliente, em funções puras
+  (`team/performance.ts`), sobre os pedidos do `orders-store` e a equipe de `GET /users`, com o mesmo filtro de período
+  e horário do histórico (`usePeriodFilter` + `PeriodFilter`, compartilhados com `HistoryScreen`; vale a hora de criação
+  do pedido, no fuso do navegador). Atendentes: atendimentos (mesa por sessão, `Order.tableSessionId`, ou balcão por
+  pedido; mesa antiga sem sessão conta uma vez por mesa e dia) e valor arrecadado (pedidos que a pessoa lançou e já foram
+  entregues; sem preço completo não soma), ordenáveis por qualquer um dos dois. Cozinheiros: pratos e pedidos que a pessoa
+  levou até "pronto" (`Order.advancedById`, só o último avanço; pedido em preparo não conta), ordenados por pratos. Entram
+  os ativos (com zero) e os inativos só com movimento. Se o volume crescer, o próximo passo é agregar no servidor.
 - Contador de prontos: o item "Pedidos enviados" do menu lateral (`OrdersBadges`) mostra um badge verde com os
   pedidos prontos que o usuário pode entregar; ao entregar, o pedido sai da contagem. A regra
   "quem pode entregar" fica em `orders/delivery-rule.ts` (`canDeliverOrder`,

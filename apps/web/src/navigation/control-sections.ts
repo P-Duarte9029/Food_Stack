@@ -21,6 +21,12 @@ export const controlSectionFromHash = (hash: string): ControlSection => {
   return 'painel';
 };
 
+export type TeamTab = 'membros' | 'performance';
+
+/** A seção Equipe tem duas abas: a lista de membros (padrão) e a performance. */
+export const teamTabFromHash = (hash: string): TeamTab =>
+  hash.startsWith('#/controle/equipe/performance') ? 'performance' : 'membros';
+
 /** Seção que só existe com um módulo opcional ligado no restaurante. */
 const SECTION_MODULE: Partial<Record<ControlSection, RestaurantModule>> = {
   financeiro: 'finance',

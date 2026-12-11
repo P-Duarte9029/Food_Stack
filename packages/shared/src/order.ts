@@ -190,6 +190,7 @@ export const orderSchema = orderInputShape.extend({
   createdById: z.string().nullable().default(null),
   createdByName: z.string().nullable().default(null),
   // Quem fez o último avanço de status na cozinha; nulo antes do primeiro avanço e nos pedidos antigos.
+  advancedById: z.string().nullable().default(null),
   advancedByName: z.string().nullable().default(null),
   // Como a conta foi paga, para o histórico. Vazio em pedido de balcão, em mesa ainda aberta e nas contas
   // fechadas antes do registro de pagamento. `paymentScope` diz se o pagamento foi da comanda ou da mesa.
