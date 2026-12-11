@@ -8,6 +8,7 @@
     "start": "node --env-file=../../.env dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
+    "seed:demo": "nest build && node --env-file=../../.env dist/seed/demo-seed.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev"
   },
