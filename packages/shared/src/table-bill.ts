@@ -38,5 +38,12 @@ export const tableBillSchema = z.object({
   hasUnpricedItems: z.boolean(),
   // Pedidos do consumo que ainda não foram entregues.
   undeliveredOrders: z.number().int().nonnegative(),
+  // Quanto falta pagar ao fechar, calculado pelo servidor: comandas ainda abertas (as já fechadas foram
+  // pagas). Ausente em respostas de servidores antigos; aí vale `totalCents`.
+  dueCents: z.number().int().nonnegative().optional(),
 });
 export type TableBill = z.infer<typeof tableBillSchema>;
+
+/** Valor a pagar ao fechar: o que o servidor calculou ou, em resposta antiga, o total do consumo. */
+export const billDueCents = (bill: Pick<TableBill, 'totalCents' | 'dueCents'>): number =>
+  bill.dueCents ?? bill.totalCents;

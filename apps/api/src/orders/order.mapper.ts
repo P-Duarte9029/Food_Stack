@@ -1,4 +1,26 @@
-import type { Order, OrderStatus } from '@food-stack/shared';
+import type { Order, OrderStatus, PaymentMethod } from '@food-stack/shared';
+
+interface PaymentRecord {
+  checkId: string | null;
+  method: PaymentMethod;
+  amountCents: number;
+}
+
+/**
+ * Pagamento do pedido: o da comanda dele; se a comanda não foi paga à parte (ou o pedido é de antes das
+ * comandas), o da mesa inteira. Vazio enquanto não houver pagamento registrado.
+ */
+export function orderPayments(
+  checkId: string | null | undefined,
+  payments: readonly PaymentRecord[],
+): Pick<Order, 'payments' | 'paymentScope'> {
+  const ofCheck = checkId ? payments.filter((payment) => payment.checkId === checkId) : [];
+  const lines = ofCheck.length > 0 ? ofCheck : payments.filter((payment) => payment.checkId === null);
+  return {
+    payments: lines.map(({ method, amountCents }) => ({ method, amountCents })),
+    paymentScope: lines.length === 0 ? null : ofCheck.length > 0 ? 'check' : 'table',
+  };
+}
 
 export interface OrderRecord {
   id: string;
@@ -10,7 +32,8 @@ export interface OrderRecord {
   notes?: string | null;
   createdBy?: { name: string } | null;
   advancedBy?: { name: string } | null;
-  tableSession?: { customerName: string } | null;
+  checkId?: string | null;
+  tableSession?: { customerName: string; payments?: readonly PaymentRecord[] } | null;
   check?: { name: string } | null;
   items: ReadonlyArray<{
     menuItemId: string;
@@ -42,6 +65,7 @@ export const toOrder = (record: OrderRecord): Order => ({
   createdById: record.createdById ?? null,
   createdByName: record.createdBy?.name ?? null,
   advancedByName: record.advancedBy?.name ?? null,
+  ...orderPayments(record.checkId, record.tableSession?.payments ?? []),
   notes: record.notes ?? null,
   items: record.items.map(
     ({

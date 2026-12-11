@@ -10,8 +10,10 @@ import {
 } from '@nestjs/common';
 import {
   addGuestCheckInputSchema,
+  closeTableInputSchema,
   openTableSessionInputSchema,
   type AddGuestCheckInput,
+  type CloseTableInput,
   type GuestCheck,
   type OpenTableSessionInput,
   type TableBill,
@@ -53,8 +55,12 @@ export class TableSessionsController {
   @Post(':id/close')
   @Roles('waiter', 'manager')
   @HttpCode(204)
-  close(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.sessions.close(user, id);
+  close(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(closeTableInputSchema.default({}))) body: CloseTableInput,
+  ): Promise<void> {
+    return this.sessions.close(user, id, body);
   }
 
   @Post(':id/checks')
@@ -74,7 +80,8 @@ export class TableSessionsController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('checkId', ParseUUIDPipe) checkId: string,
+    @Body(new ZodValidationPipe(closeTableInputSchema.default({}))) body: CloseTableInput,
   ): Promise<void> {
-    return this.sessions.closeCheck(user, id, checkId);
+    return this.sessions.closeCheck(user, id, checkId, body);
   }
 }

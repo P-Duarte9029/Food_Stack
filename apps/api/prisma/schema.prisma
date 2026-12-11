@@ -28,6 +28,14 @@ enum ReservationStatus {
   cancelled
 }
 
+enum PaymentMethod {
+  pix
+  credit
+  debit
+  cash
+  meal_voucher
+}
+
 model Restaurant {
   id             String   @id @default(uuid())
   name           String
@@ -44,6 +52,7 @@ model Restaurant {
   users         User[]
   tableSessions TableSession[]
   reservations  Reservation[]
+  payments      Payment[]
 
   @@map("restaurants")
 }
@@ -141,6 +150,7 @@ model TableSession {
   opener     User?        @relation("TableSessionOpener", fields: [openedById], references: [id])
   orders     Order[]
   checks     GuestCheck[]
+  payments   Payment[]
 
   @@index([restaurantId, closedAt])
   @@index([openedById])
@@ -221,6 +231,7 @@ model User {
   advancedOrders Order[]        @relation("OrderAdvancer")
   openedTables   TableSession[] @relation("TableSessionOpener")
   reservations   Reservation[]  @relation("ReservationCreator")
+  payments       Payment[]      @relation("PaymentCreator")
 
   @@index([restaurantId])
   @@map("users")
@@ -260,4 +271,28 @@ model Reservation {
   @@index([restaurantId, status, reservedAt])
   @@index([createdById])
   @@map("reservations")
+}
+
+// Pagamento registrado ao fechar a mesa ou a comanda. Uma conta pode ter várias linhas (pagamento
+// dividido). Mesas fechadas antes deste registro não têm pagamento, e a leitura tolera isso.
+model Payment {
+  id             String        @id @default(uuid())
+  restaurantId   String
+  tableSessionId String
+  // Comanda paga; nulo quando a mesa inteira foi fechada de uma vez. Sem FK, como em reservas.
+  checkId        String?
+  method         PaymentMethod
+  amountCents    Int
+  // Quem fechou a conta (gravado pelo servidor).
+  createdById    String?
+  createdAt      DateTime      @default(now())
+
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id])
+  tableSession TableSession @relation(fields: [tableSessionId], references: [id])
+  createdBy    User?        @relation("PaymentCreator", fields: [createdById], references: [id])
+
+  @@index([restaurantId, createdAt])
+  @@index([tableSessionId])
+  @@index([createdById])
+  @@map("payments")
 }

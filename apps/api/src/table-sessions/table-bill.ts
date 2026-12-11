@@ -72,3 +72,22 @@ export function buildTableBill(
     undeliveredOrders: orders.filter((order) => order.status !== 'delivered').length,
   };
 }
+
+/**
+ * Quanto falta pagar ao fechar. `bill` traz todas as comandas da mesa (não só a que está sendo fechada).
+ * - Fechar uma comanda: só ela; as outras seguem abertas e serão pagas quando fecharem.
+ * - Fechar a última comanda aberta, ou a mesa inteira: as comandas ainda abertas mais os pedidos de antes
+ *   das comandas (sem comanda), que só fecham com a mesa. As comandas já fechadas foram pagas.
+ */
+export function amountDueCents(
+  bill: Pick<TableBill, 'checks'>,
+  openCheckIds: readonly string[],
+  checkId?: string,
+): number {
+  const isLastOpenCheck = checkId !== undefined && openCheckIds.length === 1 && openCheckIds[0] === checkId;
+  const counted: ReadonlyArray<string | null> =
+    checkId === undefined ? [...openCheckIds, null] : isLastOpenCheck ? [checkId, null] : [checkId];
+  return bill.checks
+    .filter((check) => counted.includes(check.checkId))
+    .reduce((sum, check) => sum + check.totalCents, 0);
+}

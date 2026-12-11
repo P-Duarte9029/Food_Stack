@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTableBill, type BillOrder } from './table-bill';
+import { amountDueCents, buildTableBill, type BillOrder } from './table-bill';
 
 const session = { id: 's1', table: 4 };
 const item = (
@@ -121,5 +121,33 @@ describe('buildTableBill', () => {
     ]);
     expect(bill.hasUnpricedItems).toBe(true);
     expect(bill.totalCents).toBe(0);
+  });
+});
+
+describe('amountDueCents', () => {
+  // Ana (check-1) 1000, Beto (check-2) 2000, pedido antigo sem comanda 500.
+  const bill = {
+    checks: [
+      { checkId: 'check-1', totalCents: 1000 },
+      { checkId: 'check-2', totalCents: 2000 },
+      { checkId: null, totalCents: 500 },
+    ],
+  } as Parameters<typeof amountDueCents>[0];
+
+  it('fechar uma comanda com outras abertas cobra só ela', () => {
+    expect(amountDueCents(bill, ['check-1', 'check-2'], 'check-1')).toBe(1000);
+  });
+
+  it('fechar a última comanda aberta cobra ela e os pedidos de antes das comandas', () => {
+    expect(amountDueCents(bill, ['check-2'], 'check-2')).toBe(2500);
+  });
+
+  it('fechar a mesa cobra as comandas ainda abertas e os pedidos sem comanda, não as já pagas', () => {
+    expect(amountDueCents(bill, ['check-2'])).toBe(2500);
+    expect(amountDueCents(bill, ['check-1', 'check-2'])).toBe(3500);
+  });
+
+  it('mesa sem nenhuma comanda aberta cobra só o que não tem comanda', () => {
+    expect(amountDueCents(bill, [])).toBe(500);
   });
 });
