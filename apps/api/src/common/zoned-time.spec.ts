@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthToDateRanges, zonedStartOfMonth } from './zoned-time';
+import { monthToDateRanges, zonedStartOfMonth, zonedToday } from './zoned-time';
 
 const SP = 'America/Sao_Paulo';
 
@@ -49,5 +49,18 @@ describe('monthToDateRanges', () => {
   it('janeiro compara com dezembro do ano anterior', () => {
     const { previous } = monthToDateRanges(new Date('2026-01-10T12:00:00.000Z'), 'UTC');
     expect(previous.from.toISOString()).toBe('2025-12-01T00:00:00.000Z');
+  });
+});
+
+describe('zonedToday', () => {
+  it('o dia é o do fuso, não o de UTC', () => {
+    // 02:30 UTC de 1º de dezembro ainda é 30 de novembro em São Paulo.
+    const instant = new Date('2026-12-01T02:30:00.000Z');
+    expect(zonedToday(instant, SP)).toBe('2026-11-30');
+    expect(zonedToday(instant, 'UTC')).toBe('2026-12-01');
+  });
+
+  it('completa mês e dia com zero', () => {
+    expect(zonedToday(new Date('2026-03-05T15:00:00.000Z'), SP)).toBe('2026-03-05');
   });
 });

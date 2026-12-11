@@ -5,6 +5,8 @@ import { AddonsService } from './addons/addons.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
 import { ModuleGuard } from './auth/module.guard';
+import { ExpensesController } from './expenses/expenses.controller';
+import { ExpensesService } from './expenses/expenses.service';
 import { FinanceController } from './finance/finance.controller';
 import { FinanceService } from './finance/finance.service';
 import { OriginGuard } from './auth/origin.guard';
@@ -43,6 +45,7 @@ import { UsersService } from './users/users.service';
     TableSessionsController,
     ReservationsController,
     FinanceController,
+    ExpensesController,
     UsersController,
   ],
   providers: [
@@ -55,6 +58,7 @@ import { UsersService } from './users/users.service';
     TableSessionsService,
     ReservationsService,
     FinanceService,
+    ExpensesService,
     UsersService,
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: AuthGuard },

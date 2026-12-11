@@ -61,3 +61,9 @@ export function monthToDateRanges(
     previous: { from: previousStart, to: previousEnd },
   };
 }
+
+/** O dia de hoje no fuso, como data de calendário ("2026-12-11"). */
+export function zonedToday(now: Date, timeZone: string): string {
+  const { year, month, day } = partsOf(now, timeZone);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}

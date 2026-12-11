@@ -3,6 +3,7 @@ export const REALTIME_EVENTS = {
   orderUpdated: 'order:updated',
   menuChanged: 'menu:changed',
   addonsChanged: 'addons:changed',
+  expensesChanged: 'expenses:changed',
   tableSessionsChanged: 'table-sessions:changed',
   reservationsChanged: 'reservations:changed',
   settingsChanged: 'settings:changed',

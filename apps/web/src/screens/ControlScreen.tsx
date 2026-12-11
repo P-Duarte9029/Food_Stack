@@ -3,6 +3,7 @@ import { controlSectionFromHash, isControlSectionEnabled } from '../navigation/c
 import { useModules, useSettingsLoaded } from '../restaurant/restaurant-store';
 import { AddonsSection } from './control/AddonsSection';
 import { DashboardScreen } from './control/DashboardScreen';
+import { ExpensesSection } from './control/ExpensesSection';
 import { FinanceScreen } from './control/FinanceScreen';
 import { HistoryScreen } from './control/HistoryScreen';
 import { MenuScreen } from './control/MenuScreen';
@@ -31,6 +32,7 @@ export function ControlScreen() {
     <>
       {section === 'painel' && <DashboardScreen />}
       {section === 'financeiro' && <FinanceScreen />}
+      {section === 'despesas' && <ExpensesSection />}
       {section === 'cardapio' && <MenuScreen />}
       {section === 'adicionais' && <AddonsSection />}
       {section === 'mesas' && <TablesScreen />}
