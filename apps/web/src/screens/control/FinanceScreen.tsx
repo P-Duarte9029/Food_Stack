@@ -17,6 +17,7 @@ import { filterExpenses, formatIsoDate } from '../../expenses/expense-filter';
 import { useExpenses } from '../../expenses/expenses-store';
 import { dayShortLabel, momentLabel, monthLabel, monthShortLabel } from '../../finance/period-label';
 import { useFinanceTransactions } from '../../finance/use-finance-transactions';
+import { useHasUnsavedChanges } from '../../navigation/unsaved-changes';
 import { PaymentFeesCard } from './PaymentFeesCard';
 import { useFinanceSummary, type FinanceSummaryState } from '../../finance/use-finance-summary';
 import {
@@ -185,6 +186,8 @@ function LiveIndicator({
 export function FinanceScreen() {
   const { platformFees, accountsReceivable } = sampleIndicators;
   const { state: finance, retry } = useFinanceSummary();
+  // A barra de salvar das taxas é fixa no rodapé: com ela aberta, o fim da tela ganha folga.
+  const editingFees = useHasUnsavedChanges();
   const { state: transactions, retry: retryTransactions } = useFinanceTransactions();
   const cashNet =
     finance.status === 'ready'
@@ -213,7 +216,7 @@ export function FinanceScreen() {
       : [];
 
   return (
-    <div className="space-y-5 p-4 lg:p-0">
+    <div className={`space-y-5 p-4 lg:p-0 ${editingFees ? 'pb-28' : ''}`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold sm:text-3xl">Financeiro</h2>

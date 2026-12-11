@@ -588,7 +588,9 @@ Estrutura e convenções do scaffold:
   100 = 1%, teto `MAX_FEE_BPS` = 30%; sem linha vale zero) e `payments.feeBps` (opcional, sem backfill). Ao gravar
   o pagamento, o servidor congela a taxa vigente da forma em `feeBps` (`TableSessionsService.paymentRows`), então
   mudar a taxa só vale dali em diante e não reescreve o passado; pagamentos antigos, sem `feeBps`, contam zero.
-  `GET/PUT /finance/fees` (gerente, módulo ligado; `PaymentFeesCard` no Financeiro). O resumo traz `fees`,
+  `GET/PUT /finance/fees` (gerente, módulo ligado; `PaymentFeesCard` no Financeiro). O campo de taxa tem máscara (`maskPercentInput`: só dígitos e vírgula, 2 casas, teto de 30%) e as
+  edições ficam num rascunho local só dos campos tocados: com alteração, o campo é marcado "Alterada", a `DraftBar`
+  pede para salvar ou descartar e `setUnsavedChanges` bloqueia a troca de tela. O resumo traz `fees`,
   `netRevenue` e `feesByMethod`, somando `ROUND(amountCents * feeBps / 10000)` por pagamento em SQL, a mesma
   conta de `paymentFeeCents` (shared). Não há taxa por delivery nem antecipação de recebíveis. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
   `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (taxas de plataformas
