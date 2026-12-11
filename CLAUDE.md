@@ -614,7 +614,7 @@ Estrutura e convenções do scaffold:
 - Caixa (módulo Financeiro, só gerente, cartão "Fechamento de caixa" no Financeiro): `cash_sessions` (turno; um
   aberto por restaurante, garantido por `openKey` único, igual ao `restaurantId` enquanto aberto e nulo ao fechar) e
   `cash_movements` (sangria tira dinheiro da gaveta, suprimento coloca; motivo opcional de até 80 caracteres),
-  tabelas novas, só expand. Esperado em caixa = abertura + pagamentos em dinheiro (`payments.method = cash`)
+  tabelas novas, só expand. Fundo de caixa (o valor esperado na gaveta, `expectedCents`) = abertura + pagamentos em dinheiro (`payments.method = cash`)
   recebidos desde a abertura + suprimentos − sangrias (`expectedCashCents`, shared), sempre calculado pelo
   servidor. Ao fechar, o servidor guarda a fotografia dos totais, o esperado e o contado (`cashSalesCents`,
   `suppliesCents`, `withdrawalsCents`, `expectedCents`, `countedCents`), então o histórico não muda se os
