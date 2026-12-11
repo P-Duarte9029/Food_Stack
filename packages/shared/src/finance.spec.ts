@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TIMEZONE, financeSummarySchema } from './finance';
+import { DEFAULT_TIMEZONE, financeSummarySchema, financeTransactionsSchema } from './finance';
 
 const summary = {
   timezone: DEFAULT_TIMEZONE,
@@ -39,3 +39,29 @@ describe('financeSummarySchema', () => {
   });
 });
 
+
+describe('financeTransactionsSchema', () => {
+  const item = {
+    id: 'p1',
+    at: '2026-12-11T18:00:00.000Z',
+    kind: 'in',
+    description: 'Mesa 4 · Ana',
+    category: null,
+    method: 'pix',
+    amountCents: 2360,
+  };
+
+  it('aceita entrada com forma e saída com categoria', () => {
+    const out = { ...item, id: 'e1', kind: 'out', category: 'supplies', method: null, description: 'Hortifruti' };
+    expect(financeTransactionsSchema.safeParse({ timezone: 'America/Sao_Paulo', items: [item, out] }).success).toBe(true);
+  });
+
+  it('recusa valor zero ou negativo, tipo desconhecido e forma inválida', () => {
+    const parse = (extra: object) =>
+      financeTransactionsSchema.safeParse({ timezone: 'UTC', items: [{ ...item, ...extra }] }).success;
+    expect(parse({ amountCents: 0 })).toBe(false);
+    expect(parse({ amountCents: -5 })).toBe(false);
+    expect(parse({ kind: 'transfer' })).toBe(false);
+    expect(parse({ method: 'cheque' })).toBe(false);
+  });
+});

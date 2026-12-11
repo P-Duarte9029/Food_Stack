@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS, type FinanceSummary } from '@food-stack/shared';
+import {
+  EXPENSE_CATEGORIES,
+  FINANCE_TRANSACTIONS_LIMIT,
+  PAYMENT_METHODS,
+  type FinanceSummary,
+  type FinanceTransactions,
+} from '@food-stack/shared';
 import { monthToDateRanges, zonedStartOfDay, zonedStartOfMonth, zonedToday } from '../common/zoned-time';
 import { PrismaService } from '../prisma.service';
 import { bucketTotals, dayKeys, monthKeys } from './series';
@@ -95,6 +101,82 @@ export class FinanceService {
         return value > 0 ? [{ method, cents: value }] : [];
       }),
     };
+  }
+
+  /**
+   * As últimas movimentações de dinheiro: pagamentos recebidos (entradas) e despesas pagas (saídas), da mais
+   * recente para a mais antiga. Cada fonte traz até o limite, e a união é cortada no limite.
+   */
+  async transactions(restaurantId: string): Promise<FinanceTransactions> {
+    const { timezone } = await this.prisma.restaurant.findUniqueOrThrow({
+      where: { id: restaurantId },
+      select: { timezone: true },
+    });
+    const [payments, expenses] = await Promise.all([
+      this.prisma.payment.findMany({
+        where: { restaurantId },
+        orderBy: { createdAt: 'desc' },
+        take: FINANCE_TRANSACTIONS_LIMIT,
+        select: {
+          id: true,
+          createdAt: true,
+          method: true,
+          amountCents: true,
+          checkId: true,
+          tableSession: { select: { table: true, customerName: true } },
+        },
+      }),
+      this.prisma.expense.findMany({
+        where: { restaurantId, paidAt: { not: null } },
+        orderBy: { paidAt: 'desc' },
+        take: FINANCE_TRANSACTIONS_LIMIT,
+        select: { id: true, paidAt: true, description: true, category: true, amountCents: true },
+      }),
+    ]);
+
+    // A comanda não tem relação no banco (só o id): busca os nomes das que foram pagas à parte.
+    const checkIds = [...new Set(payments.flatMap((payment) => (payment.checkId ? [payment.checkId] : [])))];
+    const checks =
+      checkIds.length === 0
+        ? []
+        : await this.prisma.guestCheck.findMany({
+            where: { id: { in: checkIds }, tableSession: { restaurantId } },
+            select: { id: true, name: true },
+          });
+    const checkName = new Map(checks.map((check) => [check.id, check.name]));
+
+    const incoming = payments.map((payment) => ({
+      id: payment.id,
+      at: payment.createdAt,
+      kind: 'in' as const,
+      description: `Mesa ${payment.tableSession.table} · ${
+        (payment.checkId ? checkName.get(payment.checkId) : undefined) ?? payment.tableSession.customerName
+      }`,
+      category: null,
+      method: payment.method,
+      amountCents: payment.amountCents,
+    }));
+    const outgoing = expenses.flatMap((expense) =>
+      expense.paidAt === null
+        ? []
+        : [
+            {
+              id: expense.id,
+              at: expense.paidAt,
+              kind: 'out' as const,
+              description: expense.description,
+              category: expense.category,
+              method: null,
+              amountCents: expense.amountCents,
+            },
+          ],
+    );
+
+    const items = [...incoming, ...outgoing]
+      .sort((a, b) => b.at.getTime() - a.at.getTime())
+      .slice(0, FINANCE_TRANSACTIONS_LIMIT)
+      .map((item) => ({ ...item, at: item.at.toISOString() }));
+    return { timezone, items };
   }
 
   /**

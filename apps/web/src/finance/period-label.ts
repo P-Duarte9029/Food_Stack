@@ -10,3 +10,17 @@ export const monthShortLabel = (monthKey: string): string =>
 
 /** "2026-12-11" como "11/12". */
 export const dayShortLabel = (isoDate: string): string => isoDate.slice(5).split('-').reverse().join('/');
+
+/** "11/12 · 21:40": dia e hora no relógio do restaurante, não no do navegador. */
+export const momentLabel = (isoInstant: string, timeZone: string): string => {
+  const parts = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
+  }).formatToParts(new Date(isoInstant));
+  const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('day')}/${part('month')} · ${part('hour')}:${part('minute')}`;
+};

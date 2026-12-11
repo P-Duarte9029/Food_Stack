@@ -5,7 +5,6 @@ import {
   sampleCashClose,
   sampleIndicators,
   samplePlatformFees,
-  sampleTransactions,
 } from './sample-data';
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
@@ -29,10 +28,8 @@ describe('números de exemplo do financeiro', () => {
     expect(sum(sampleBillsToReceive.map((bill) => bill.cents))).toBe(sampleIndicators.accountsReceivable.current);
   });
 
-
   it('todo valor é um inteiro em centavos', () => {
     const cents = [
-      ...sampleTransactions.map((transaction) => transaction.cents),
       ...samplePlatformFees.flatMap((fee) => [fee.salesCents, fee.feeCents]),
     ];
     expect(cents.every(Number.isInteger)).toBe(true);
