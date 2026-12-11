@@ -4,6 +4,9 @@ import { AddonsController } from './addons/addons.controller';
 import { AddonsService } from './addons/addons.service';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
+import { ModuleGuard } from './auth/module.guard';
+import { FinanceController } from './finance/finance.controller';
+import { FinanceService } from './finance/finance.service';
 import { OriginGuard } from './auth/origin.guard';
 import { AuthModule } from './auth/session.service';
 import { BootstrapService } from './bootstrap.service';
@@ -39,6 +42,7 @@ import { UsersService } from './users/users.service';
     RestaurantController,
     TableSessionsController,
     ReservationsController,
+    FinanceController,
     UsersController,
   ],
   providers: [
@@ -50,9 +54,12 @@ import { UsersService } from './users/users.service';
     RestaurantService,
     TableSessionsService,
     ReservationsService,
+    FinanceService,
     UsersService,
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
+    // Depois do AuthGuard: precisa do usuário já identificado.
+    { provide: APP_GUARD, useClass: ModuleGuard },
   ],
 })
 export class AppModule {}
