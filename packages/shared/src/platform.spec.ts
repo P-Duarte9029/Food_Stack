@@ -119,5 +119,11 @@ describe('módulo financeiro do restaurante', () => {
       createdAt: '2026-12-01T10:00:00.000Z',
     });
     expect(parsed.financeEnabled).toBe(false);
+    expect(parsed.performanceEnabled).toBe(false);
+  });
+
+  it('a edição aceita ligar o módulo Performance, sozinho ou junto de outro campo', () => {
+    expect(updateRestaurantInputSchema.parse({ performanceEnabled: true })).toEqual({ performanceEnabled: true });
+    expect(updateRestaurantInputSchema.safeParse({ performanceEnabled: 'sim' }).success).toBe(false);
   });
 });

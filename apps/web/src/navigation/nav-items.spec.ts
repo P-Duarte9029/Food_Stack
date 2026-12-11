@@ -22,14 +22,14 @@ describe('navSectionsFor', () => {
   });
 
   it('com o módulo financeiro ligado, o gerente ganha o item logo após o painel', () => {
-    expect(labels('manager', { finance: true })[2]).toEqual([
+    expect(labels('manager', { finance: true, performance: false })[2]).toEqual([
       'Gestão',
       ['Painel', 'Financeiro', 'Despesas', 'Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico'],
     ]);
   });
 
   it('o módulo ligado não dá o item a quem não tem acesso à tela', () => {
-    expect(labels('waiter', { finance: true })).toEqual([
+    expect(labels('waiter', { finance: true, performance: false })).toEqual([
       ['Atendimento', ['Novo pedido', 'Pedidos enviados', 'Reservas']],
     ]);
   });

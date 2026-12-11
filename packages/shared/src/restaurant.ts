@@ -10,11 +10,12 @@ export type RestaurantSettings = z.infer<typeof restaurantSettingsSchema>;
 /** Módulos opcionais do restaurante. Ausente (restaurante antigo, cache antigo) vale desligado. */
 export const restaurantModulesSchema = z.object({
   finance: z.boolean().default(false),
+  performance: z.boolean().default(false),
 });
 export type RestaurantModules = z.infer<typeof restaurantModulesSchema>;
 export type RestaurantModule = keyof RestaurantModules;
 
-export const NO_MODULES: RestaurantModules = { finance: false };
+export const NO_MODULES: RestaurantModules = { finance: false, performance: false };
 
 /** Configurações como o cliente as lê (e como o servidor as publica no tempo real). */
 export const restaurantSettingsViewSchema = restaurantSettingsSchema.extend({

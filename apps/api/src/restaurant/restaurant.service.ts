@@ -7,15 +7,16 @@ import {
 import { PrismaService } from '../prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
-const settingsSelect = { tablesCount: true, financeEnabled: true } as const;
+const settingsSelect = { tablesCount: true, financeEnabled: true, performanceEnabled: true } as const;
 
 /** Configurações como o cliente as lê: número de mesas e módulos ligados. */
 export const toSettingsView = (record: {
   tablesCount: number;
   financeEnabled: boolean;
+  performanceEnabled: boolean;
 }): RestaurantSettingsView => ({
   tablesCount: record.tablesCount,
-  modules: { finance: record.financeEnabled },
+  modules: { finance: record.financeEnabled, performance: record.performanceEnabled },
 });
 
 @Injectable()

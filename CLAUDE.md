@@ -608,6 +608,13 @@ Estrutura e convenções do scaffold:
   `isControlSectionEnabled` (`navigation/control-sections.ts`, fonte única de qual seção depende de qual
   módulo); `#/controle/financeiro` com o módulo desligado volta ao painel, mas só depois de as configurações
   carregarem. O que o módulo desligado não muda: o pagamento ao fechar a mesa (planejado) vale para todos.
+  Módulo Performance (aba da equipe): mesma mecânica, flag própria `restaurants.performanceEnabled` (default false; restaurantes
+  antigos nascem desligados, sem backfill), `PATCH /platform/restaurants/:id` com `performanceEnabled`, `modules.performance`
+  em `/restaurant/settings` e no tempo real, e `Switch` "Módulo Performance" em `RestaurantRow`. Só o super admin liga. A aba some
+  do `TeamScreen` e `#/controle/equipe/performance` volta para `#/controle/equipe` (`isTeamTabEnabled`, depois de as
+  configurações carregarem). Diferente do Financeiro, não há rota própria para proteger com `@RequiresModule`: o ranking é calculado
+  no cliente com `/orders` e `/users`, que o gerente já lê, então o módulo é um interruptor de tela, não de dado. Se a performance
+  passar a ser calculada no servidor, a rota nova deve levar `@RequiresModule('performance')`.
   Rotas do Financeiro no servidor levam `@RequiresModule('finance')` (`auth/module.guard.ts`, guard global depois
   do `AuthGuard`; 403 com o módulo desligado), porque esconder a aba é só interface: rota nova do Financeiro deve repetir isso. Com o módulo desligado, o gráfico "Faturamento
   e despesas" do Painel vira só "Faturamento" (dado real, 6 meses).

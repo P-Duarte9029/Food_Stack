@@ -24,6 +24,7 @@ export const updateRestaurantInputSchema = z
     tablesCount: tablesCountSchema.optional(),
     active: z.boolean().optional(),
     financeEnabled: z.boolean().optional(),
+    performanceEnabled: z.boolean().optional(),
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), {
     message: 'Informe ao menos um campo para alterar',
@@ -37,6 +38,8 @@ export const platformRestaurantSchema = z.object({
   active: z.boolean(),
   // Módulo Financeiro ligado; ausente (resposta antiga) vale desligado.
   financeEnabled: z.boolean().default(false),
+  // Módulo Performance (aba da equipe) ligado; ausente vale desligado.
+  performanceEnabled: z.boolean().default(false),
   createdAt: z.string().datetime(),
 });
 export type PlatformRestaurant = z.infer<typeof platformRestaurantSchema>;

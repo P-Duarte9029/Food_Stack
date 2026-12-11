@@ -18,6 +18,7 @@ const restaurantSelect = {
   tablesCount: true,
   active: true,
   financeEnabled: true,
+  performanceEnabled: true,
   createdAt: true,
 } as const;
 
@@ -27,6 +28,7 @@ interface RestaurantRecord {
   tablesCount: number;
   active: boolean;
   financeEnabled: boolean;
+  performanceEnabled: boolean;
   createdAt: Date;
 }
 
@@ -36,6 +38,7 @@ export const toPlatformRestaurant = (record: RestaurantRecord): PlatformRestaura
   tablesCount: record.tablesCount,
   active: record.active,
   financeEnabled: record.financeEnabled,
+  performanceEnabled: record.performanceEnabled,
   createdAt: record.createdAt.toISOString(),
 });
 
@@ -108,11 +111,16 @@ export class PlatformService {
         tablesCount: input.tablesCount,
         active: input.active,
         financeEnabled: input.financeEnabled,
+        performanceEnabled: input.performanceEnabled,
       },
       select: restaurantSelect,
     });
 
-    if (input.tablesCount !== undefined || input.financeEnabled !== undefined) {
+    if (
+      input.tablesCount !== undefined ||
+      input.financeEnabled !== undefined ||
+      input.performanceEnabled !== undefined
+    ) {
       this.realtime.publish(id, REALTIME_EVENTS.settingsChanged, toSettingsView(record));
     }
     if (input.active === false) await this.kickEveryone(id);

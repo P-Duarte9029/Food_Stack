@@ -14,6 +14,16 @@ describe('configurações do restaurante', () => {
     expect(restaurantSettingsViewSchema.parse({ tablesCount: 12, modules: { finance: true } }).modules.finance).toBe(true);
   });
 
+  it('lê o módulo Performance e, ausente, vale desligado', () => {
+    expect(restaurantSettingsViewSchema.parse({ tablesCount: 12, modules: { performance: true } }).modules).toEqual({
+      finance: false,
+      performance: true,
+    });
+    expect(restaurantSettingsViewSchema.parse({ tablesCount: 12, modules: { finance: true } }).modules.performance).toBe(
+      false,
+    );
+  });
+
   it('o gerente só envia o número de mesas: módulos enviados por ele são descartados', () => {
     expect(restaurantSettingsSchema.parse({ tablesCount: 8, modules: { finance: true } })).toEqual({ tablesCount: 8 });
   });

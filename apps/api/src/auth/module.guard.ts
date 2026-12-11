@@ -26,9 +26,12 @@ export class ModuleGuard implements CanActivate {
     if (!user) throw new ForbiddenException('Módulo indisponível');
     const restaurant = await this.prisma.restaurant.findUnique({
       where: { id: user.restaurantId },
-      select: { financeEnabled: true },
+      select: { financeEnabled: true, performanceEnabled: true },
     });
-    const enabled = { finance: restaurant?.financeEnabled === true } satisfies Record<RestaurantModule, boolean>;
+    const enabled = {
+      finance: restaurant?.financeEnabled === true,
+      performance: restaurant?.performanceEnabled === true,
+    } satisfies Record<RestaurantModule, boolean>;
     if (!enabled[required]) throw new ForbiddenException('Este módulo não está configurado no seu restaurante');
     return true;
   }
