@@ -24,7 +24,7 @@ describe('navSectionsFor', () => {
   it('com o módulo financeiro ligado, o gerente ganha o item logo após o painel', () => {
     expect(labels('manager', { finance: true })[2]).toEqual([
       'Gestão',
-      ['Painel', 'Financeiro', 'Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico'],
+      ['Painel', 'Financeiro', 'Despesas', 'Cardápio', 'Adicionais', 'Mesas', 'Equipe', 'Histórico'],
     ]);
   });
 

@@ -28,6 +28,14 @@ enum ReservationStatus {
   cancelled
 }
 
+enum ExpenseCategory {
+  supplies
+  payroll
+  rent_utilities
+  marketing
+  other
+}
+
 enum PaymentMethod {
   pix
   credit
@@ -55,6 +63,7 @@ model Restaurant {
   tableSessions TableSession[]
   reservations  Reservation[]
   payments      Payment[]
+  expenses      Expense[]
 
   @@map("restaurants")
 }
@@ -234,6 +243,7 @@ model User {
   openedTables   TableSession[] @relation("TableSessionOpener")
   reservations   Reservation[]  @relation("ReservationCreator")
   payments       Payment[]      @relation("PaymentCreator")
+  expenses       Expense[]      @relation("ExpenseCreator")
 
   @@index([restaurantId])
   @@map("users")
@@ -297,4 +307,30 @@ model Payment {
   @@index([tableSessionId])
   @@index([createdById])
   @@map("payments")
+}
+
+// Despesa ou conta a pagar. Sem `paidAt` está em aberto; com ele, foi paga e conta no mês do pagamento.
+model Expense {
+  id                 String          @id @default(uuid())
+  restaurantId       String
+  description        String
+  category           ExpenseCategory
+  amountCents        Int
+  // Data de calendário (sem hora, sem fuso).
+  dueDate            DateTime        @db.Date
+  paidAt             DateTime?
+  // Ao pagar, gera a conta do mês seguinte (uma só: `recurrenceSourceId` é único).
+  recurring          Boolean         @default(false)
+  // Conta que gerou esta; sem FK, para apagar a anterior sem afetar a série.
+  recurrenceSourceId String?         @unique
+  createdById        String?
+  createdAt          DateTime        @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+  createdBy  User?      @relation("ExpenseCreator", fields: [createdById], references: [id])
+
+  @@index([restaurantId, dueDate])
+  @@index([restaurantId, paidAt])
+  @@index([createdById])
+  @@map("expenses")
 }

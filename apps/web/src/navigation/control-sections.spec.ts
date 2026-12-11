@@ -10,6 +10,7 @@ describe('controlSectionFromHash', () => {
     expect(controlSectionFromHash('#/controle/cardapio')).toBe('cardapio');
     expect(controlSectionFromHash('#/controle/painel')).toBe('painel');
     expect(controlSectionFromHash('#/controle/financeiro')).toBe('financeiro');
+    expect(controlSectionFromHash('#/controle/despesas')).toBe('despesas');
   });
 
   it('usa o painel como seção padrão', () => {
@@ -19,8 +20,9 @@ describe('controlSectionFromHash', () => {
 });
 
 describe('seções de módulo opcional', () => {
-  it('só o financeiro depende de módulo', () => {
+  it('só o financeiro e as despesas dependem de módulo', () => {
     expect(controlSectionModule('financeiro')).toBe('finance');
+    expect(controlSectionModule('despesas')).toBe('finance');
     expect(controlSectionModule('painel')).toBeUndefined();
     expect(controlSectionModule('cardapio')).toBeUndefined();
   });
@@ -28,6 +30,8 @@ describe('seções de módulo opcional', () => {
   it('o financeiro só vale com o módulo ligado; as demais seções sempre valem', () => {
     expect(isControlSectionEnabled('financeiro', { finance: false })).toBe(false);
     expect(isControlSectionEnabled('financeiro', { finance: true })).toBe(true);
+    expect(isControlSectionEnabled('despesas', { finance: false })).toBe(false);
+    expect(isControlSectionEnabled('despesas', { finance: true })).toBe(true);
     expect(isControlSectionEnabled('painel', { finance: false })).toBe(true);
     expect(isControlSectionEnabled('historico', { finance: false })).toBe(true);
   });

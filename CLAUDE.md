@@ -590,6 +590,20 @@ Estrutura e convenções do scaffold:
   Rotas do Financeiro no servidor levam `@RequiresModule('finance')` (`auth/module.guard.ts`, guard global depois
   do `AuthGuard`; 403 com o módulo desligado), porque esconder a aba é só interface: rota nova do Financeiro deve repetir isso. Com o módulo desligado, o gráfico "Faturamento
   e despesas" do Painel vira só "Faturamento" (dado real, 6 meses).
+- Despesas e contas (módulo Financeiro, só gerente, `#/controle/despesas`): `expenses` (tabela nova, só
+  expand) guarda descrição, `category` (`ExpenseCategory`: supplies, payroll, rent_utilities, marketing,
+  other, com rótulos em `EXPENSE_CATEGORY_LABEL`), `amountCents`, `dueDate` (`@db.Date`: data de calendário,
+  trafega como "AAAA-MM-DD", sem fuso), `paidAt` (nulo = em aberto), `recurring` e `recurrenceSourceId`
+  (único, sem FK). Despesa e conta a pagar são a mesma coisa: paga ou não. `Expense.status` (`open`,
+  `overdue`, `paid`) é calculado pelo servidor com "hoje" no fuso do restaurante (`expenseStatus`, shared;
+  vencer hoje ainda é "a pagar"). `/expenses` leva `@Roles('manager')` e `@RequiresModule('finance')`:
+  listar, criar, editar, `POST :id/pay` (idempotente), `POST :id/unpay` (409 se a conta do mês seguinte já
+  foi gerada) e apagar, com `REALTIME_EVENTS.expensesChanged`. Recorrência mensal: ao pagar uma conta
+  recorrente, nasce na mesma transação a do mês seguinte (`nextMonthDate`: dia 31 cai no último dia do mês
+  curto; o dia não volta ao 31 depois, é uma limitação aceita), e o `recurrenceSourceId` único impede duas.
+  Editar vale só para a conta editada; para encerrar a série, edite a conta em aberto e desligue "repete".
+  O mês de uma despesa é o do pagamento (regime de caixa), o mesmo critério da receita, que conta por
+  pagamento recebido. `GET /expenses` devolve tudo (filtro no cliente, `expenses/expense-filter.ts`).
 - Categorias do cardápio: no atendente e no controle, os pratos ficam recolhidos por
   categoria (`components/CategoryAccordion.tsx`, fechado por padrão, com badge opcional
   de contagem). Reutilize o componente em novas listas por categoria.
