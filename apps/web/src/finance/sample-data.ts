@@ -1,6 +1,6 @@
 /**
- * Números de exemplo do Financeiro e do comparativo de despesas do Painel.
- * O sistema ainda não registra despesas, contas, formas de pagamento nem caixa: nada aqui vem do banco.
+ * Número de exemplo do fechamento de caixa do Financeiro: o sistema ainda não registra o caixa, então nada aqui
+ * vem do banco.
  * Tudo em centavos. Quando houver modelagem real, esta é a única fonte a substituir.
  */
 
@@ -10,43 +10,6 @@ export interface Money {
   current: number;
   previous: number;
 }
-
-export const SAMPLE_COMPARISON_LABEL = 'vs. novembro';
-
-export const sampleIndicators = {
-  platformFees: { current: brl(2695), previous: brl(2300) },
-  accountsReceivable: { current: brl(6890), previous: brl(7300) },
-} as const satisfies Record<string, Money>;
-
-export interface Slice {
-  label: string;
-  cents: number;
-}
-
-export interface PlatformFee {
-  name: string;
-  salesCents: number;
-  rate: string;
-  feeCents: number;
-}
-
-export const samplePlatformFees: readonly PlatformFee[] = [
-  { name: 'iFood', salesCents: brl(12600), rate: '12%', feeCents: brl(1512) },
-  { name: 'Rappi', salesCents: brl(5200), rate: '15%', feeCents: brl(780) },
-  { name: '99Food', salesCents: brl(3100), rate: '13%', feeCents: brl(403) },
-];
-
-export interface DueBill {
-  id: string;
-  name: string;
-  dueOn: string;
-  cents: number;
-}
-
-export const sampleBillsToReceive: readonly DueBill[] = [
-  { id: 'r1', name: 'Cartão de crédito a liquidar', dueOn: '14/12', cents: brl(4990) },
-  { id: 'r2', name: 'Repasse iFood', dueOn: '13/12', cents: brl(1900) },
-];
 
 export const sampleCashClose = {
   openingCents: brl(500),
