@@ -758,6 +758,13 @@ Estrutura e convenções do scaffold:
   "quem pode entregar" fica em `orders/delivery-rule.ts` (`canDeliverOrder`,
   `countReadyToDeliver`), usada pelo botão de entregar e pelo contador: reutilize, não
   duplique. O badge âmbar de "aguardando envio" (fila offline) continua separado.
+- Restaurante modelo (apresentações): `pnpm --filter @food-stack/api seed:demo` (`apps/api/src/seed/`) refaz o restaurante
+  "Cantina Modelo" (id fixo `DEMO_RESTAURANT_ID`, com Financeiro e Performance ligados) com cardápio, adicionais, taxas, seis
+  meses de mesas/pedidos/pagamentos, despesas, caixa, reservas e mesas abertas agora em todos os estágios da cozinha. Só toca nos
+  dados desse id, recusa `NODE_ENV=production` e gera uma senha aleatória a cada execução, mostrada uma vez no terminal (nunca
+  gravada nem versionada; os e-mails são `*@modelo.foodstack.test`). Os dados nascem de `buildDemoDataset` (pura, com spec das
+  invariantes: pagamento = consumo, taxa congelada, nada no futuro) e são relativos a "agora"; rodar de novo renova as datas. As
+  despesas são proporcionais ao faturamento de cada mês, então o lucro fica plausível.
 - Deploy: Google Cloud (Cloud Run + Cloud SQL PostgreSQL, região `southamerica-east1`).
   Uma imagem (`Dockerfile`, alvo `runtime`) serve a API e o front na mesma origem
   (`WEB_DIST_DIR`); o alvo `migrate` roda `prisma migrate deploy` como Cloud Run Job
