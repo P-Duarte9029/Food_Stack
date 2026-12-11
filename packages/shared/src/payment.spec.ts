@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_FEE_BPS,
   MAX_PAYMENTS_PER_CLOSE,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABEL,
   closeTableInputSchema,
   paymentDifferenceCents,
+  paymentFeeCents,
+  paymentFeeRateSchema,
   paymentInputSchema,
   paymentsTotalCents,
+  updatePaymentFeesInputSchema,
 } from './payment';
 import { billDueCents } from './table-bill';
 
@@ -73,5 +77,30 @@ describe('billDueCents', () => {
   it('usa o valor a pagar do servidor e, sem ele, o total do consumo', () => {
     expect(billDueCents({ totalCents: 5000, dueCents: 2000 })).toBe(2000);
     expect(billDueCents({ totalCents: 5000 })).toBe(5000);
+  });
+});
+
+describe('taxas de pagamento', () => {
+  it('calcula a taxa por pagamento, arredondando o meio centavo para cima', () => {
+    expect(paymentFeeCents(10_000, 320)).toBe(320);
+    expect(paymentFeeCents(2360, 320)).toBe(76); // 75,52
+    expect(paymentFeeCents(1250, 100)).toBe(13); // 12,5
+    expect(paymentFeeCents(1250, 0)).toBe(0);
+  });
+
+  it('aceita de 0 a 30% em pontos-base inteiros', () => {
+    expect(paymentFeeRateSchema.safeParse({ method: 'credit', rateBps: 320 }).success).toBe(true);
+    expect(paymentFeeRateSchema.safeParse({ method: 'pix', rateBps: 0 }).success).toBe(true);
+    expect(paymentFeeRateSchema.safeParse({ method: 'credit', rateBps: MAX_FEE_BPS }).success).toBe(true);
+    for (const rateBps of [-1, 3001, 3.5]) {
+      expect(paymentFeeRateSchema.safeParse({ method: 'credit', rateBps }).success).toBe(false);
+    }
+  });
+
+  it('recusa forma de pagamento repetida e forma desconhecida', () => {
+    const rate = { method: 'pix', rateBps: 0 } as const;
+    expect(updatePaymentFeesInputSchema.safeParse({ rates: [rate, rate] }).success).toBe(false);
+    expect(updatePaymentFeesInputSchema.safeParse({ rates: [{ method: 'cheque', rateBps: 0 }] }).success).toBe(false);
+    expect(updatePaymentFeesInputSchema.safeParse({ rates: [rate, { method: 'cash', rateBps: 0 }] }).success).toBe(true);
   });
 });

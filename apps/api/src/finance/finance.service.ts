@@ -5,6 +5,8 @@ import {
   PAYMENT_METHODS,
   type FinanceSummary,
   type FinanceTransactions,
+  type PaymentFeesView,
+  type UpdatePaymentFeesInput,
 } from '@food-stack/shared';
 import { monthToDateRanges, zonedStartOfDay, zonedStartOfMonth, zonedToday } from '../common/zoned-time';
 import { PrismaService } from '../prisma.service';
@@ -74,15 +76,26 @@ export class FinanceService {
     };
     const spent = new Map(byCategory.map((row) => [row.category, row._sum.amountCents ?? 0]));
     const { monthly, daily } = await this.series(restaurantId, timezone, now);
+    const fees = await this.fees(restaurantId, current, previous);
+    const netRevenue = {
+      current: revenue.current - fees.total.current,
+      previous: revenue.previous - fees.total.previous,
+    };
     return {
       timezone,
       period: { from: current.from.toISOString(), to: current.to.toISOString() },
       previousPeriod: { from: previous.from.toISOString(), to: previous.to.toISOString() },
       grossRevenue: revenue,
+      fees: fees.total,
+      netRevenue,
+      feesByMethod: PAYMENT_METHODS.flatMap((method) => {
+        const value = fees.byMethod.get(method) ?? 0;
+        return value > 0 ? [{ method, cents: value }] : [];
+      }),
       expenses,
       profit: {
-        current: revenue.current - expenses.current,
-        previous: revenue.previous - expenses.previous,
+        current: netRevenue.current - expenses.current,
+        previous: netRevenue.previous - expenses.previous,
       },
       expensesByCategory: EXPENSE_CATEGORIES.flatMap((category) => {
         const value = spent.get(category) ?? 0;
@@ -100,6 +113,62 @@ export class FinanceService {
         const value = cents.get(method) ?? 0;
         return value > 0 ? [{ method, cents: value }] : [];
       }),
+    };
+  }
+
+  /** Taxas vigentes por forma de pagamento; as não configuradas valem zero. */
+  async getFees(restaurantId: string): Promise<PaymentFeesView> {
+    const rows = await this.prisma.paymentFeeRate.findMany({
+      where: { restaurantId },
+      select: { method: true, rateBps: true },
+    });
+    const rates = new Map(rows.map((row) => [row.method, row.rateBps]));
+    return { rates: PAYMENT_METHODS.map((method) => ({ method, rateBps: rates.get(method) ?? 0 })) };
+  }
+
+  /**
+   * Troca as taxas. Vale só para os pagamentos feitos daqui em diante: cada pagamento guarda a taxa que
+   * estava vigente quando foi gravado, então o histórico não muda.
+   */
+  async updateFees(restaurantId: string, input: UpdatePaymentFeesInput): Promise<PaymentFeesView> {
+    await this.prisma.$transaction(
+      input.rates.map(({ method, rateBps }) =>
+        this.prisma.paymentFeeRate.upsert({
+          where: { restaurantId_method: { restaurantId, method } },
+          create: { restaurantId, method, rateBps },
+          update: { rateBps },
+        }),
+      ),
+    );
+    return this.getFees(restaurantId);
+  }
+
+  // Taxa por pagamento, arredondada por pagamento (a mesma conta de `paymentFeeCents`, no shared). Pagamentos
+  // antigos, sem taxa gravada, contam zero.
+  private async fees(
+    restaurantId: string,
+    current: { from: Date; to: Date },
+    previous: { from: Date; to: Date },
+  ) {
+    const [byMethodRows, previousRows] = await Promise.all([
+      this.prisma.$queryRaw<{ method: (typeof PAYMENT_METHODS)[number]; cents: bigint }[]>`
+        SELECT "method"::text AS method,
+               COALESCE(SUM(ROUND("amountCents" * COALESCE("feeBps", 0) / 10000.0)), 0)::bigint AS cents
+        FROM "payments"
+        WHERE "restaurantId" = ${restaurantId} AND "createdAt" >= ${current.from} AND "createdAt" < ${current.to}
+        GROUP BY 1`,
+      this.prisma.$queryRaw<{ cents: bigint }[]>`
+        SELECT COALESCE(SUM(ROUND("amountCents" * COALESCE("feeBps", 0) / 10000.0)), 0)::bigint AS cents
+        FROM "payments"
+        WHERE "restaurantId" = ${restaurantId} AND "createdAt" >= ${previous.from} AND "createdAt" < ${previous.to}`,
+    ]);
+    const byMethod = new Map(byMethodRows.map((row) => [row.method, Number(row.cents)]));
+    return {
+      byMethod,
+      total: {
+        current: [...byMethod.values()].reduce((sum, value) => sum + value, 0),
+        previous: Number(previousRows[0]?.cents ?? 0),
+      },
     };
   }
 

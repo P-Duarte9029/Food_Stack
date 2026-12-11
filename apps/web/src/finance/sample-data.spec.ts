@@ -11,18 +11,6 @@ const sum = (values: readonly number[]): number => values.reduce((total, value) 
 
 // Os exemplos precisam fechar a conta: um indicador que não bate com o detalhe passa a imagem de erro.
 describe('números de exemplo do financeiro', () => {
-  it('receita líquida é a bruta menos as taxas, nos dois períodos', () => {
-    const { grossRevenue, platformFees, netRevenue } = sampleIndicators;
-    expect(grossRevenue.current - platformFees.current).toBe(netRevenue.current);
-    expect(grossRevenue.previous - platformFees.previous).toBe(netRevenue.previous);
-  });
-
-  it('lucro estimado é a receita líquida menos as despesas, nos dois períodos', () => {
-    const { netRevenue, expenses, estimatedProfit } = sampleIndicators;
-    expect(netRevenue.current - expenses.current).toBe(estimatedProfit.current);
-    expect(netRevenue.previous - expenses.previous).toBe(estimatedProfit.previous);
-  });
-
   it('o detalhe bate com os indicadores', () => {
     expect(sum(samplePlatformFees.map((fee) => fee.feeCents))).toBe(sampleIndicators.platformFees.current);
     expect(sum(sampleBillsToReceive.map((bill) => bill.cents))).toBe(sampleIndicators.accountsReceivable.current);

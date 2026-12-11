@@ -23,6 +23,9 @@ describe('financeSummarySchema', () => {
     const parsed = financeSummarySchema.parse(summary);
     expect(parsed.expenses).toEqual({ current: 0, previous: 0 });
     expect(parsed.profit).toEqual({ current: 0, previous: 0 });
+    expect(parsed.fees).toEqual({ current: 0, previous: 0 });
+    expect(parsed.netRevenue).toEqual({ current: 0, previous: 0 });
+    expect(parsed.feesByMethod).toEqual([]);
     expect(parsed.expensesByCategory).toEqual([]);
     expect(parsed.payable).toEqual({ totalCents: 0, count: 0, overdueCents: 0, overdueCount: 0 });
   });

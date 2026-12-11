@@ -570,8 +570,9 @@ Estrutura e convenções do scaffold:
   reais" ou "Dados de exemplo"). Real: receita bruta, formas de pagamento, despesas, lucro, despesas por
   categoria, contas a pagar e o relatório do período, todos de `GET /finance/summary`
   (`finance/finance.service.ts`, só gerente e módulo ligado), que soma `payments` e as despesas pagas
-  (`expenses.paidAt`) do mês até agora e compara com os mesmos dias do mês anterior. Lucro estimado = receita
-  bruta menos despesas pagas (pode ser negativo; taxas de cartão/plataforma não são modeladas); contas a pagar
+  (`expenses.paidAt`) do mês até agora e compara com os mesmos dias do mês anterior. Receita líquida = receita
+  bruta menos as taxas das formas de pagamento; lucro estimado = receita líquida menos despesas pagas (pode ser
+  negativo; taxas de plataformas de delivery não são modeladas); contas a pagar
   = tudo o que está sem `paidAt`, de qualquer mês, com as vencidas à parte. `percentChange` usa a base em
   módulo, para o lucro sair do prejuízo contar como melhora. As séries dos gráficos (`monthly`: 6 meses; `daily`: 14 dias) também vêm do
   resumo: o servidor agrupa pagamentos (`createdAt`) e despesas pagas (`paidAt`) por mês e por dia em SQL no fuso do
@@ -582,9 +583,16 @@ Estrutura e convenções do scaffold:
   pagamentos recebidos (entrada, com mesa, nome da comanda e forma) e despesas pagas (saída, com categoria e sem
   forma, porque o sistema não registra como a despesa foi paga), da mais recente para a mais antiga; contas em
   aberto não entram. A hora aparece no relógio do restaurante (`momentLabel`). `finance/use-live-resource.ts`
-  é o hook único das rotas do Financeiro (recarrega a cada `tableSessionsChanged` e `expensesChanged`). Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
-  `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (receita líquida, taxas de
-  plataforma, caixa e contas a receber) não tem modelagem, então
+  é o hook único das rotas do Financeiro (recarrega a cada `tableSessionsChanged` e `expensesChanged`).
+  Taxas de pagamento: `payment_fee_rates` (tabela nova, só expand; uma taxa por restaurante e forma, em pontos-base,
+  100 = 1%, teto `MAX_FEE_BPS` = 30%; sem linha vale zero) e `payments.feeBps` (opcional, sem backfill). Ao gravar
+  o pagamento, o servidor congela a taxa vigente da forma em `feeBps` (`TableSessionsService.paymentRows`), então
+  mudar a taxa só vale dali em diante e não reescreve o passado; pagamentos antigos, sem `feeBps`, contam zero.
+  `GET/PUT /finance/fees` (gerente, módulo ligado; `PaymentFeesCard` no Financeiro). O resumo traz `fees`,
+  `netRevenue` e `feesByMethod`, somando `ROUND(amountCents * feeBps / 10000)` por pagamento em SQL, a mesma
+  conta de `paymentFeeCents` (shared). Não há taxa por delivery nem antecipação de recebíveis. Os meses são cortados no fuso do restaurante (`restaurants.timezone`, default
+  `America/Sao_Paulo`, só expand; `common/zoned-time.ts`), nunca no do navegador. O resto (taxas de plataformas
+  de delivery, fechamento de caixa e contas a receber) não tem modelagem, então
   vem de `finance/sample-data.ts` (única fonte a trocar quando houver modelagem
   real) e a tela avisa "Dados de exemplo"; o gráfico de despesas do Painel usa a mesma fonte. Gráficos são
   SVG/Tailwind próprios (`components/charts/`: barras, linhas, rosca, barras horizontais), sem biblioteca,

@@ -64,6 +64,7 @@ model Restaurant {
   reservations  Reservation[]
   payments      Payment[]
   expenses      Expense[]
+  feeRates      PaymentFeeRate[]
 
   @@map("restaurants")
 }
@@ -295,6 +296,9 @@ model Payment {
   checkId        String?
   method         PaymentMethod
   amountCents    Int
+  // Taxa da forma de pagamento (pontos-base, 100 = 1%) vigente quando o pagamento foi gravado; nulo nos
+  // pagamentos antigos, que contam como sem taxa (sem backfill).
+  feeBps         Int?
   // Quem fechou a conta (gravado pelo servidor).
   createdById    String?
   createdAt      DateTime      @default(now())
@@ -307,6 +311,21 @@ model Payment {
   @@index([tableSessionId])
   @@index([createdById])
   @@map("payments")
+}
+
+// Taxa cobrada sobre cada forma de pagamento do restaurante (cartão, vale-refeição etc.). Sem linha, a taxa é zero.
+model PaymentFeeRate {
+  id           String        @id @default(uuid())
+  restaurantId String
+  method       PaymentMethod
+  // Pontos-base: 100 = 1%, 320 = 3,2%.
+  rateBps      Int
+  updatedAt    DateTime      @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id])
+
+  @@unique([restaurantId, method])
+  @@map("payment_fee_rates")
 }
 
 // Despesa ou conta a pagar. Sem `paidAt` está em aberto; com ele, foi paga e conta no mês do pagamento.

@@ -31,6 +31,7 @@ interface PaymentRow {
   checkId: string | null;
   method: PaymentInput['method'];
   amountCents: number;
+  feeBps: number;
   createdById: string;
 }
 
@@ -221,7 +222,8 @@ export class TableSessionsService {
     const { restaurantId } = user;
     await this.assertCanClose(user, id, 'Mesa aberta não encontrada');
     const payments = await this.paymentsToRecord(restaurantId, id, undefined, input.payments);
-    const closed = await this.closeSession(restaurantId, id, this.paymentRows(user, id, undefined, payments));
+    const rows = await this.paymentRows(user, id, undefined, payments);
+    const closed = await this.closeSession(restaurantId, id, rows);
     if (closed) await this.publishChange(restaurantId); // já fechada: fechar de novo não é erro
   }
 
@@ -282,7 +284,7 @@ export class TableSessionsService {
     const { restaurantId } = user;
     await this.assertCanClose(user, sessionId, 'Comanda não encontrada');
     const payments = await this.paymentsToRecord(restaurantId, sessionId, checkId, input.payments);
-    const rows = this.paymentRows(user, sessionId, checkId, payments);
+    const rows = await this.paymentRows(user, sessionId, checkId, payments);
     // A comanda fecha e o pagamento é gravado juntos: se ela já estava fechada, nada é gravado.
     const closedNow = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.guestCheck.updateMany({
@@ -324,18 +326,29 @@ export class TableSessionsService {
     }
   }
 
-  private paymentRows(
+  /**
+   * Linhas de pagamento a gravar. A taxa da forma de pagamento vigente agora fica congelada em cada linha
+   * (`feeBps`), para mudar a taxa depois não reescrever o passado; sem taxa configurada vale zero.
+   */
+  private async paymentRows(
     user: AuthUser,
     sessionId: string,
     checkId: string | undefined,
     payments: readonly PaymentInput[],
-  ): PaymentRow[] {
+  ): Promise<PaymentRow[]> {
+    if (payments.length === 0) return [];
+    const rates = await this.prisma.paymentFeeRate.findMany({
+      where: { restaurantId: user.restaurantId },
+      select: { method: true, rateBps: true },
+    });
+    const rateOf = new Map(rates.map((rate) => [rate.method, rate.rateBps]));
     return payments.map((payment) => ({
       restaurantId: user.restaurantId,
       tableSessionId: sessionId,
       checkId: checkId ?? null,
       method: payment.method,
       amountCents: payment.amountCents,
+      feeBps: rateOf.get(payment.method) ?? 0,
       createdById: user.id,
     }));
   }
