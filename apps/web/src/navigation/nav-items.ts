@@ -7,8 +7,10 @@ import {
   ClipboardList,
   ConciergeBell,
   History,
+  LayoutDashboard,
   LayoutGrid,
   Users,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@food-stack/shared';
@@ -78,6 +80,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: 'Cozinha',
     isActive: (hash) => screenFromHash(hash) === 'cozinha',
   },
+  controlItem('painel', 'Painel', LayoutDashboard),
+  controlItem('financeiro', 'Financeiro', Wallet),
   controlItem('cardapio', 'Cardápio', BookOpen),
   controlItem('adicionais', 'Adicionais', CirclePlus),
   controlItem('mesas', 'Mesas', LayoutGrid),
